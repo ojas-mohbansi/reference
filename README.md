@@ -1,4 +1,4 @@
-# Animetro
+# Reference
 
 A collection of 70 interactive web projects and visual experiments, served through a self-contained GitHub Pages gallery in [`index.html`](./index.html).
 
