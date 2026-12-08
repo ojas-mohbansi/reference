@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' fill='%230C0C0D'/%3E%3Crect x='2' y='2' width='24' height='24' fill='none' stroke='%23F4F0E6' stroke-width='1.8'/%3E%3Cpath d='M11.7 21.4L12.6 11.6H15.4L16.3 21.4Z' fill='%23F4F0E6'/%3E%3Crect x='12.3' y='7.8' width='3.4' height='2.8' fill='%23F4F0E6'/%3E%3Cpath d='M6.5 21.6H21.5' stroke='%23F4F0E6' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <title>Skerry Press · Maritime cartography &amp; archival etchings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/skerry_engraving.webp" as="image" />
+  <style>
+    :root {
+      --bg: #0C0C0D;
+      --title: #EFEBE2;
+      --sub: #A4A198;
+      --link: #8E8B83;
+      --mono: #6F6C65;
+      --hair: rgba(255, 255, 255, 0.085);
+      --m: clamp(20px, 4.45vw, 76px);      /* outer margin: 64px at 1440 */
+      --inset: clamp(16px, 2.78vw, 48px);  /* column inset from its rule: 40px at 1440 */
+      --top: clamp(52px, 10vh, 108px);     /* datum line: 90px at 900 */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--title);
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    #sea {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      background: var(--bg);
+    }
+
+    #sea-fallback {
+      position: fixed;
+      left: 0;
+      bottom: -3vw;
+      width: 100vw;
+      z-index: 1;
+      display: none;
+      filter: sepia(0.25) brightness(0.96);
+    }
+
+    /* Architectural grid: datum line, column rules, registration marks */
+    .grid {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .datum {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: var(--top);
+      height: 1px;
+      background-image: repeating-linear-gradient(to right, var(--hair) 0 3px, transparent 3px 8px);
+      transform-origin: left center;
+    }
+
+    .rule {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: 1px;
+      background-image: repeating-linear-gradient(to bottom, var(--hair) 0 3px, transparent 3px 8px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 47%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 47%);
+      transform-origin: center top;
+    }
+    .rule.r1 { left: 25%; }
+    .rule.r2 { left: 50%; }
+    .rule.r3 { left: 75%; }
+
+    .mark {
+      position: absolute;
+      top: var(--top);
+      width: 11px;
+      height: 11px;
+      transform: translate(-50%, -50%);
+    }
+    .mark::before, .mark::after {
+      content: '';
+      position: absolute;
+      background: rgba(239, 235, 226, 0.5);
+    }
+    .mark::before { left: 5px; top: 0; width: 1px; height: 11px; }
+    .mark::after { top: 5px; left: 0; height: 1px; width: 11px; }
+    .mark.k0 { left: var(--m); }
+    .mark.k1 { left: 25%; }
+    .mark.k2 { left: 50%; }
+    .mark.k3 { left: 75%; }
+    .mark.k4 { left: calc(100% - var(--m)); }
+
+    /* Four-column directory */
+    .cols {
+      position: fixed;
+      z-index: 3;
+      left: 0;
+      right: 0;
+      top: calc(var(--top) + 46px);
+      display: grid;
+      grid-template-columns: repeat(4, 25%);
+    }
+
+    .col { padding-left: var(--inset); padding-right: 12px; }
+    .col-brand { padding-left: var(--m); }
+
+    .lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--title);
+      text-decoration: none;
+      outline: none;
+    }
+    .lockup svg { width: 26px; height: 26px; display: block; flex: none; }
+    .wordmark {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.26em;
+      line-height: 1;
+      margin-right: -0.26em;
+      color: #F4F0E6;
+    }
+
+    .tagline {
+      margin-top: 22px;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 400;
+      color: var(--sub);
+      max-width: 15.5em;
+      letter-spacing: -0.003em;
+    }
+
+    .copy {
+      margin-top: 24px;
+      font-family: 'Geist Mono', ui-monospace, monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.01em;
+      color: var(--mono);
+    }
+
+    .col h2 {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: 0.004em;
+      color: var(--title);
+      margin: 6px 0 22px;
+    }
+
+    .links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      margin-top: -6px;
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 18px 6px 0;
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 400;
+      letter-spacing: -0.002em;
+      color: var(--link);
+      text-decoration: none;
+      outline: none;
+      cursor: pointer;
+    }
+    .nav-link .dash {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 7px;
+      height: 1px;
+      margin-top: 0.5px;
+      background: #FBF8F1;
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    .nav-link .txt { display: inline-block; will-change: transform; }
+
+    .plate {
+      position: fixed;
+      z-index: 3;
+      right: var(--m);
+      top: calc(var(--top) - 30px);
+      font-family: 'Geist Mono', ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(239, 235, 226, 0.46);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      pointer-events: none;
+    }
+    .plate.on { opacity: 1; transform: none; }
+
+    /* Scripted cursor (capture only) */
+    #capture-cursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 40px;
+      height: 40px;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      opacity: 0;
+      transform: translate3d(-80px, -80px, 0);
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+      will-change: transform, opacity;
+    }
+    body.capture-mode.is-capture #capture-cursor { display: block; }
+    #capture-cursor svg { position: absolute; left: 0; top: 0; }
+    #capture-cursor .cur-hand { opacity: 0; }
+
+    @media (max-width: 760px) {
+      .cols { grid-template-columns: 1fr 1fr; row-gap: 34px; top: calc(var(--top) + 32px); }
+      .col-brand { grid-column: 1 / -1; padding-left: var(--m); }
+      .col { padding-left: var(--m); }
+      .col:nth-child(4) { padding-left: var(--m); }
+      .rule.r1, .rule.r3, .mark.k1, .mark.k3 { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sea" aria-label="Engraved night sea with a lighthouse on a skerry"></canvas>
+  <img id="sea-fallback" alt="" />
+
+  <div class="grid" aria-hidden="true">
+    <span class="datum" id="datum"></span>
+    <span class="rule r1"></span>
+    <span class="rule r2"></span>
+    <span class="rule r3"></span>
+    <span class="mark k0"></span>
+    <span class="mark k1"></span>
+    <span class="mark k2"></span>
+    <span class="mark k3"></span>
+    <span class="mark k4"></span>
+  </div>
+
+  <p class="plate" id="plate"></p>
+
+  <nav class="cols" aria-label="Skerry Press directory">
+    <div class="col col-brand">
+      <a class="lockup" id="lockup" href="#top" aria-label="Skerry Press, replay">
+        <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1.8" y="1.8" width="24.4" height="24.4" stroke="#F4F0E6" stroke-width="1.6" />
+          <path d="M11.9 21.6L12.75 12.9H15.25L16.1 21.6Z" fill="#F4F0E6" />
+          <rect x="11.5" y="11.6" width="5" height="1.3" fill="#F4F0E6" />
+          <rect x="12.55" y="8.5" width="2.9" height="2.6" fill="#F4F0E6" />
+          <path d="M12.35 8.5C12.6 7.2 13.2 6.6 14 6.6C14.8 6.6 15.4 7.2 15.65 8.5Z" fill="#F4F0E6" />
+          <path d="M16.9 9.6L22.6 8.6M11.1 9.6L5.4 8.6" stroke="#F4F0E6" stroke-width="1" stroke-linecap="round" opacity="0.62" />
+          <path d="M5.8 21.6H22.2" stroke="#F4F0E6" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span class="wordmark">SKERRY</span>
+      </a>
+      <div id="brand-meta">
+        <p class="tagline">Maritime cartography &amp; archival etchings.</p>
+        <p class="copy">© 2026 Skerry Press, Aberdeen</p>
+      </div>
+    </div>
+
+    <div class="col" id="col-2">
+      <h2>Editions</h2>
+      <ul class="links">
+        <li><a class="nav-link" id="link-soundings" href="#soundings" data-plate="Plate I · North Sea soundings"><span class="dash"></span><span class="txt">Soundings</span></a></li>
+        <li><a class="nav-link" id="link-chartfolios" href="#chartfolios" data-plate="Plate II · Folio charts, 1894"><span class="dash"></span><span class="txt">Chartfolios</span></a></li>
+        <li><a class="nav-link" href="#woodcuts" data-plate="Plate III · Copperplate woodcuts"><span class="dash"></span><span class="txt">Woodcuts</span></a></li>
+      </ul>
+    </div>
+
+    <div class="col" id="col-3">
+      <h2>Press</h2>
+      <ul class="links">
+        <li><a class="nav-link" id="link-atelier" href="#atelier" data-plate="Aberdeen press · Rolling mill"><span class="dash"></span><span class="txt">Atelier</span></a></li>
+        <li><a class="nav-link" href="#apprenticeships" data-plate="Autumn fellowships · 2026"><span class="dash"></span><span class="txt">Apprenticeships</span></a></li>
+        <li><a class="nav-link" href="#contact" data-plate="Harbour quay · Studio desk"><span class="dash"></span><span class="txt">Contact</span></a></li>
+      </ul>
+    </div>
+
+    <div class="col" id="col-4">
+      <h2>Archive</h2>
+      <ul class="links">
+        <li><a class="nav-link" href="#gazetteer" data-plate="Coastal gazetteer · Index"><span class="dash"></span><span class="txt">Gazetteer</span></a></li>
+        <li><a class="nav-link" id="link-catalog" href="#catalog" data-plate="Catalogue raisonné · Vol. IX"><span class="dash"></span><span class="txt">Catalog</span></a></li>
+        <li><a class="nav-link" href="#field-notes" data-plate="Tidal logs &amp; field notes"><span class="dash"></span><span class="txt">Field Notes</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div id="capture-cursor" aria-hidden="true">
+    <svg class="cur-hand" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14.6 6.6C14.6 5 15.8 3.8 17.3 3.8C18.8 3.8 20 5 20 6.6V15.6C20.4 14.8 21.3 14.2 22.4 14.2C23.8 14.2 25 15.3 25 16.8V17.5C25.4 16.8 26.3 16.3 27.3 16.3C28.7 16.3 29.9 17.4 29.9 18.9V19.9C30.3 19.3 31 18.9 31.8 18.9C33.1 18.9 34.2 20 34.2 21.3V27.6C34.2 32.8 30.4 36.6 25.2 36.6H22.8C19.9 36.6 17.6 35.4 15.8 33.1L10.1 25.5C9.3 24.4 9.5 22.9 10.6 22.1C11.7 21.3 13.2 21.5 14 22.5L14.6 23.3V6.6Z"
+            fill="#0A0A0A" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+      <path d="M20 15.6V22M25 17.5V22M29.9 19.9V22.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+    <svg class="cur-arrow" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M7 4.5L7 32.2L14.2 25.3L19.4 35.6L24.1 33.2L18.9 23.0L28.8 22.8L7 4.5Z"
+            fill="#0A0A0A" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+    </svg>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const params = new URLSearchParams(location.search);
+    const IS_CAPTURE = params.get('capture') === '1';
+    if (IS_CAPTURE) document.body.classList.add('capture-mode', 'is-capture');
+    const REDUCED = !IS_CAPTURE && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ------------------------------------------------------------------
+       Scene constants (image space: u right, v down, 0..1)
+    ------------------------------------------------------------------ */
+    const IMG_W = 3200, IMG_H = 1600;
+    const LANTERN = [0.780, 0.188];                 // centre of the lantern glass
+    const LANTERN_BOX = [0.763, 0.166, 0.797, 0.210];
+    const LH_TOP_V = 0.128;                         // top of the dome
+    const ROCK = [
+      [0.528, 0.742], [0.562, 0.680], [0.598, 0.618], [0.633, 0.562], [0.664, 0.526], [0.700, 0.490],
+      [0.731, 0.470], [0.800, 0.462], [0.835, 0.440], [0.857, 0.428], [0.884, 0.455], [0.910, 0.490],
+      [0.940, 0.530], [0.968, 0.572], [1.000, 0.598], [1.020, 0.600], [1.020, 0.744], [0.900, 0.750],
+      [0.800, 0.752], [0.700, 0.748], [0.600, 0.744]
+    ];
+    const TOWER = [[0.744, 0.115], [0.816, 0.115], [0.816, 0.475], [0.744, 0.475]];
+
+    // Timeline (seconds)
+    const ARR0 = 0.52, ARR_DUR = 1.6;    // ink arrival field: t = ARR0 + field * ARR_DUR
+    const RESOLVE = 0.85;                // engraving lines grow in over this after the grains land
+    const ASSEMBLY_END = 3.4;            // every grain has settled and faded by here
+    const LAMP_ON = 2.12;                // lantern ignites once the lighthouse has resolved
+    const BEAM_PHI0 = -0.55 * Math.PI;   // beam bearing when the lamp ignites (pointing left, slightly away)
+    const BEAM_OMEGA = (2 * Math.PI) / 9;  // one full turn every 9 s
+
+    /* ------------------------------------------------------------------
+       Helpers
+    ------------------------------------------------------------------ */
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const easeOut3 = (t) => { const u = 1 - clamp(t, 0, 1); return 1 - u * u * u; };
+    const easeOut5 = (t) => { const u = 1 - clamp(t, 0, 1); return 1 - u * u * u * u * u; };
+    const easeInOut3 = (t) => { const c = clamp(t, 0, 1); return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2; };
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /* ------------------------------------------------------------------
+       DOM
+    ------------------------------------------------------------------ */
+    const canvas = document.getElementById('sea');
+    const fallbackImg = document.getElementById('sea-fallback');
+    const cursorEl = document.getElementById('capture-cursor');
+    const handEl = cursorEl.querySelector('.cur-hand');
+    const arrowEl = cursorEl.querySelector('.cur-arrow');
+    const lockup = document.getElementById('lockup');
+    const brandMeta = document.getElementById('brand-meta');
+    const datum = document.getElementById('datum');
+    const rules = Array.from(document.querySelectorAll('.rule'));
+    const marks = Array.from(document.querySelectorAll('.mark'));
+    const cols = [document.getElementById('col-2'), document.getElementById('col-3'), document.getElementById('col-4')];
+    const plateEl = document.getElementById('plate');
+    const navEl = document.querySelector('.cols');
+
+    const links = Array.from(document.querySelectorAll('.nav-link')).map((el) => ({
+      el,
+      txt: el.querySelector('.txt'),
+      dash: el.querySelector('.dash'),
+      list: el.closest('.links'),
+      h: 0,
+      target: 0,
+      active: false,
+      last: ''
+    }));
+    const byId = (id) => links.find((l) => l.el.id === id);
+    const L_SOUND = byId('link-soundings');
+    const L_CHART = byId('link-chartfolios');
+    const L_ATEL = byId('link-atelier');
+    const L_CAT = byId('link-catalog');
+    const lists = cols.map((c) => c.querySelector('.links'));
+    const markBoost = [0, 0, 0, 0, 0];
+    const colItems = cols.map((c) => [c.querySelector('h2')].concat(Array.from(c.querySelectorAll('li'))));
+
+    // link colour ramp: #8E8B83 -> #FBF8F1, siblings dim toward #5E5C56
+    function linkColor(h, dim) {
+      let r = lerp(142, 251, h), g = lerp(139, 248, h), b = lerp(131, 241, h);
+      const d = dim * 0.85;
+      r = lerp(r, 94, d); g = lerp(g, 92, d); b = lerp(b, 86, d);
+      return `rgb(${r | 0},${g | 0},${b | 0})`;
+    }
+
+    function paintLinks() {
+      // per list: strongest hover drives a gentle dim of its siblings
+      const listMax = new Map();
+      for (const l of links) listMax.set(l.list, Math.max(listMax.get(l.list) || 0, l.h));
+      lists.forEach((list, i) => { markBoost[i + 1] = listMax.get(list) || 0; });
+      for (const l of links) {
+        const h = l.h;
+        const dim = (listMax.get(l.list) || 0) * (1 - h);
+        const key = h.toFixed(3) + '|' + dim.toFixed(3);
+        if (key === l.last) continue;
+        l.last = key;
+        l.txt.style.transform = `translate3d(${(h * 13).toFixed(2)}px,0,0)`;
+        l.dash.style.transform = `scaleX(${h.toFixed(3)})`;
+        l.dash.style.opacity = Math.min(1, h * 1.6).toFixed(3);
+        l.el.style.color = linkColor(h, dim);
+      }
+    }
+
+    /* ------------------------------------------------------------------
+       Ready gate
+    ------------------------------------------------------------------ */
+    let fontsReady = false, sceneReady = false, firstFrame = false;
+    const fontTimer = setTimeout(() => { fontsReady = true; }, 5000);
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { clearTimeout(fontTimer); fontsReady = true; layout(); if (IS_CAPTURE && sceneReady) render(0); });
+    window.__ready = () => fontsReady && sceneReady && firstFrame;
+
+    /* ------------------------------------------------------------------
+       WebGL2
+    ------------------------------------------------------------------ */
+    const gl = canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: false, stencil: false,
+      premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'
+    });
+
+    // Shared GLSL: hash, value noise and the ink arrival field (same in every pass)
+    const GLSL_COMMON = `
+      uniform vec2 uRes;      // canvas size, device px
+      uniform vec4 uImg;      // engraving rect: x0, y0 (y down), w, h in device px
+      uniform float uT;
+      uniform float uDpr;
+      uniform vec2 uArr;      // arrival start, arrival span
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      // When the ink lands at a point: a left-to-right front, bottom rows a beat early, frayed by noise.
+      float arrival(vec2 sp, vec2 uv) {
+        float n = vnoise(uv * vec2(7.0, 4.0)) * 0.62 + vnoise(uv * vec2(19.0, 11.0) + 7.3) * 0.38;
+        float f = sp.x * 0.90 + (0.80 - sp.y) * 0.20 + (n - 0.5) * 0.20;
+        return uArr.x + f * uArr.y;
+      }
+    `;
+
+    const SEA_VS = `#version 300 es
+      in vec2 aPos;
+      void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+    `;
+
+    const SEA_FS = `#version 300 es
+      precision highp float;
+      ${GLSL_COMMON}
+      uniform sampler2D uTex;
+      uniform sampler2D uMask;
+      uniform float uResolve;
+      uniform float uDone;
+      uniform float uMotion;
+      uniform vec4 uPtr;       // x, y (device px, y down), amount, radius px
+      uniform vec2 uLantern;   // device px
+      uniform vec4 uLBox;      // lantern glass box, device px
+      uniform vec4 uBeamA;     // side, length 0..1, facing -1..1, lamp 0..1
+      uniform vec4 uBeamB;
+      uniform float uTilt;     // beam elevation (+ = down)
+      uniform float uLodBias;  // sharper sampling on retina only
+      out vec4 outColor;
+
+      const vec3 BG = vec3(0.0471, 0.0471, 0.0510);
+      const vec3 INK = vec3(0.933, 0.910, 0.851);
+      const vec3 PEAK = vec3(0.985, 0.972, 0.935);
+      const vec3 WARM = vec3(1.0, 0.950, 0.855);
+
+      vec2 swell(vec2 uv, float t) {
+        float dep = smoothstep(0.45, 1.0, uv.y);          // 0 far sea .. 1 foreground
+        t *= mix(0.55, 1.25, dep);                          // near water moves faster than the far swell
+        float n = vnoise(uv * vec2(3.1, 5.3) + vec2(t * 0.06, -t * 0.035));
+        float ph = n * 6.2832 + dep * 2.4;                  // depth bands drift out of phase
+        float y1 = sin(uv.x * 10.5 - t * 1.05 + ph);
+        float y2 = sin(uv.x * 23.0 + uv.y * 9.0 - t * 1.73 + ph * 0.6);
+        float y3 = sin(uv.x * 4.3 - uv.y * 5.0 - t * 0.61 + 1.7);
+        float x1 = sin(uv.y * 13.0 - t * 0.83 + ph * 0.8);
+        float x2 = sin(uv.x * 2.1 + uv.y * 6.0 + t * 0.47);
+        return vec2(x1 * 1.1 + x2 * 1.35 * (0.4 + dep), y1 * 1.55 + y2 * 0.6 + y3 * 1.1);
+      }
+
+      // One lighthouse beam drawn the way an engraver would: fine radial lines plus a faint haze.
+      float beam(vec2 d, vec4 b) {
+        if (b.w <= 0.001 || b.y <= 0.002) return 0.0;
+        vec2 dir = normalize(vec2(b.x, uTilt));
+        float along = dot(d, dir);
+        if (along <= 0.0) return 0.0;
+        float across = dot(d, vec2(-dir.y, dir.x));
+        float halfA = mix(0.17, 0.052, b.y);
+        float ang = across / along;
+        float cone = 1.0 - smoothstep(halfA * 0.12, halfA * 1.15, abs(ang));
+        float reach = b.y * uRes.x * 0.92;
+        float fall = exp(-along / (uRes.x * 0.42));
+        float a = atan(across, along);
+        float spacing = 0.0036;
+        float cell = a / spacing;
+        float idx = floor(cell + 0.5);
+        float distPx = abs(cell - idx) * spacing * along;
+        float w = 0.42 * uDpr;
+        float line = 1.0 - smoothstep(w, w + 1.0, distPx);
+        float hl = hash12(vec2(idx, 3.7));
+        float lineEnd = reach * mix(0.45, 1.0, hl);
+        line *= smoothstep(lineEnd, lineEnd * 0.55, along) * mix(0.45, 1.0, hash12(vec2(idx, 9.1)));
+        float haze = smoothstep(reach, reach * 0.25, along);
+        // haze drawn as fine stipple (with a whisper of smooth falloff) so it belongs to the engraving
+        float grain = step(hash12(floor(gl_FragCoord.xy / max(uDpr * 0.75, 1.0)) + 17.0), haze * cone * 0.55);
+        float facing = 0.45 + 0.55 * pow(b.z * 0.5 + 0.5, 2.0);
+        return b.w * facing * fall * (cone * (line * 0.36 + haze * 0.022) + grain * 0.16);
+      }
+
+      void main() {
+        vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+        vec2 sp = fc / uRes;
+        vec2 uv = (fc - uImg.xy) / uImg.zw;
+        vec3 col = BG;
+        float ink = 0.0;
+
+        if (uv.y > -0.002 && uv.x > -0.01 && uv.x < 1.01) {
+          float water = texture(uMask, uv).r;
+          float depth = mix(0.30, 1.0, smoothstep(0.45, 1.0, uv.y));
+          vec2 dispPx = swell(uv, uT) * water * depth * uMotion;
+
+          // pointer: a soft ring of swell around the cursor over the sea
+          vec2 pd = fc - uPtr.xy;
+          float pdist = length(pd);
+          float rip = sin(pdist / (8.0 * uDpr) - uT * 5.2) * exp(-pdist / (uPtr.w * 0.85)) * uPtr.z;
+          dispPx += (pd / max(pdist, 1.0)) * rip * 2.4 * water;
+
+          vec2 suv = uv + dispPx * uDpr / uImg.zw;
+          float lum = texture(uTex, suv, uLodBias).r;
+          // the engraved lines breathe: a slow travelling field thickens and thins them a touch
+          float breathe = (vnoise(uv * vec2(13.0, 21.0) + vec2(-uT * 0.33, uT * 0.11)) - 0.5) * 0.17 * water * uMotion;
+          ink = smoothstep(0.07 + breathe, 0.80 + breathe, lum);
+
+          if (uDone < 0.5) {
+            float ar = arrival(sp, uv);
+            float r = clamp((uT - ar + 0.10) / uResolve, 0.0, 1.0);
+            float e = 1.0 - pow(1.0 - r, 3.0);
+            float th = 1.0 - 1.2 * e;                   // lines grow outward from their bright cores
+            ink *= smoothstep(th, th + 0.24, lum) * smoothstep(0.0, 0.3, r);
+          }
+
+
+          vec3 inkCol = mix(INK, PEAK, smoothstep(0.86, 1.0, lum) * 0.5);
+          col = mix(BG, inkCol, ink);
+        }
+
+        // lighthouse: two opposed beams, warm lantern glass, flash when a beam faces us
+        vec2 d = fc - uLantern;
+        float lamp = max(uBeamA.w, uBeamB.w);
+        if (lamp > 0.001) {
+          float bl = beam(d, uBeamA) + beam(d, uBeamB);
+          float flash = pow(max(uBeamA.z, 0.0), 22.0) + pow(max(uBeamB.z, 0.0), 22.0) * 0.6;
+          float dl = length(d) / uDpr;
+          float halo = exp(-dl / 26.0) * (0.03 + 0.09 * flash) + exp(-dl / 90.0) * 0.035 * flash;
+          float core = exp(-dl / 6.0) * (0.05 + 0.20 * flash) * (1.0 - ink * 0.75);
+          float glow = lamp * (halo + core);
+          // engraved starburst when the beam swings through the viewer
+          float ra = atan(d.y, d.x);
+          float rcell = ra / 0.1309;
+          float rdist = abs(rcell - floor(rcell + 0.5)) * 0.1309 * length(d);
+          float rays = (1.0 - smoothstep(0.42 * uDpr, 0.42 * uDpr + 1.0, rdist))
+                     * smoothstep(9.0, 16.0, dl) * (1.0 - smoothstep(18.0, 18.001 + 70.0 * flash, dl))
+                     * mix(0.4, 1.0, hash12(vec2(floor(rcell + 0.5), 1.3)));
+          vec2 inBox = step(uLBox.xy, fc) * step(fc, uLBox.zw);
+          float glass = inBox.x * inBox.y * (1.0 - ink) * lamp * (0.40 + 0.45 * flash);
+          col = mix(col, WARM * 0.92, glass);
+          float rim = ink * exp(-dl / 34.0) * lamp * (0.06 + 0.30 * flash);
+          col += WARM * (bl * (1.0 + ink * 1.4) + glow + rim + rays * flash * lamp * 0.22);
+        }
+
+        // ordered dither keeps the light falloff free of banding
+        col += (hash12(gl_FragCoord.xy + fract(uT) * 61.0) - 0.5) / 255.0;
+        outColor = vec4(min(col, vec3(1.0)), 1.0);
+      }
+    `;
+
+    // Ink grains: instanced capsules that fly in on eased arcs, streak with their velocity and settle.
+    const INK_VS = `#version 300 es
+      precision highp float;
+      ${GLSL_COMMON}
+      in vec2 aCorner;
+      in vec4 aA;   // u, v, ink, r0
+      in vec4 aB;   // r1, r2, r3, kind (0 = sea, 1 = spray, 2 = stone and tower)
+      out vec2 vLocal;
+      out float vHL;
+      out float vR;
+      out float vAlpha;
+      out vec3 vCol;
+
+      vec3 flight(float t, vec2 T, float ar) {
+        bool stone = aB.w > 1.5;
+        float D = stone ? mix(0.40, 0.70, aB.x) : mix(0.50, 0.92, aB.x);
+        float p = clamp((t - (ar - D)) / D, 0.0, 1.0);
+        float e = 1.0 - pow(1.0 - p, stone ? 2.6 : 3.0);
+        vec2 S, C;
+        float swirl = 11.0;
+        if (stone) {
+          S = T + vec2(-(0.008 + 0.02 * aB.y) * uRes.x, (0.035 + 0.06 * aB.z) * uRes.y);
+          C = mix(S, T, 0.5) + vec2(0.004 * uRes.x, 0.0);
+          swirl = 3.0;
+        } else if (aB.w > 0.5) {
+          S = T + vec2(-(0.07 + 0.07 * aB.y) * uRes.x, (0.07 + 0.06 * aB.z) * uRes.y);
+          C = mix(S, T, 0.5) + vec2(0.035 * uRes.x, -(0.10 + 0.07 * aB.z) * uRes.y);
+        } else {
+          S = T + vec2(-(0.04 + 0.09 * aB.y) * uRes.x, (0.02 + 0.08 * aB.z) * uRes.y);
+          C = mix(S, T, 0.55) + vec2(0.0, -(0.025 + 0.06 * aB.z) * uRes.y);
+        }
+        vec2 P = mix(mix(S, C, e), mix(C, T, e), e);
+        float k = (1.0 - e) * (1.0 - e);
+        P += vec2(sin(T.y * 0.011 + t * 2.3 + aA.w * 6.283), cos(T.x * 0.009 - t * 1.9 + aB.x * 6.283)) * (swirl * uDpr) * k;
+        return vec3(P, p);
+      }
+
+      void main() {
+        vec2 T = uImg.xy + aA.xy * uImg.zw;
+        float ar = arrival(T / uRes, aA.xy) + (aA.w - 0.5) * 0.24;
+        vec3 f1 = flight(uT, T, ar);
+        vec3 f0 = flight(uT - 1.0 / 60.0, T, ar);
+        vec2 P = f1.xy;
+        vec2 P0 = f0.xy;
+        float p = f1.z;
+        float ink = aA.z;
+
+        float alpha = smoothstep(0.0, 0.18, p) * (1.0 - smoothstep(ar + 0.12, ar + 0.95, uT)) * mix(0.42, 0.95, ink);
+
+        float size = mix(1.0, 1.65, aB.y) * uDpr * mix(1.35, 1.0, smoothstep(0.5, 1.0, p));
+        vec2 v = P - P0;
+        float sp = length(v);
+        vec2 ax = sp > 0.05 ? v / sp : vec2(1.0, 0.0);
+        float hl = min(sp * 0.30, 16.0 * uDpr);
+        float r = size * 0.5;
+        alpha *= clamp((2.0 * r + 1.2) / (2.0 * r + 2.0 * hl + 1.2), 0.45, 1.0);
+
+        if (alpha < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+
+        vec2 local = vec2(aCorner.x * (hl + r + 1.0), aCorner.y * (r + 1.0));
+        vec2 world = P + ax * local.x + vec2(-ax.y, ax.x) * local.y;
+        vLocal = local;
+        vHL = hl;
+        vR = r;
+        vAlpha = alpha;
+        vCol = mix(vec3(1.0, 0.975, 0.93), vec3(0.933, 0.910, 0.851) * mix(0.82, 1.0, ink), smoothstep(0.4, 1.0, p));
+        gl_Position = vec4(world.x / uRes.x * 2.0 - 1.0, 1.0 - world.y / uRes.y * 2.0, 0.0, 1.0);
+      }
+    `;
+
+    const INK_FS = `#version 300 es
+      precision highp float;
+      in vec2 vLocal;
+      in float vHL;
+      in float vR;
+      in float vAlpha;
+      in vec3 vCol;
+      out vec4 outColor;
+      void main() {
+        float d = length(vec2(max(abs(vLocal.x) - vHL, 0.0), vLocal.y)) - vR;
+        float a = clamp(0.5 - d, 0.0, 1.0) * vAlpha;
+        if (a < 0.002) discard;
+        outColor = vec4(vCol * a, a);
+      }
+    `;
+
+    // Sea spray: droplets thrown off the crests on ballistic arcs, drifting downwind.
+    const SPRAY_VS = `#version 300 es
+      precision highp float;
+      ${GLSL_COMMON}
+      in vec4 aS;   // u, v, phase, r1
+      in vec4 aS2;  // r2, r3, r4, r5
+      uniform float uMotion;
+      out float vAlpha;
+      void main() {
+        vec2 E = uImg.xy + aS.xy * uImg.zw;
+        float life = mix(1.15, 2.5, aS.w);
+        float tt = uT + aS.z * life;
+        float cyc = floor(tt / life);
+        float age = fract(tt / life);
+        float h = hash12(vec2(cyc, aS.z * 173.0));
+        float a = age * life;
+        vec2 v0 = vec2(mix(12.0, 58.0, aS2.x), -mix(28.0, 92.0, aS2.y)) * (0.75 + 0.5 * h) * uDpr;
+        vec2 P = E + vec2((h - 0.5) * 14.0 * uDpr, 0.0) + v0 * a + 0.5 * vec2(4.0, 120.0) * uDpr * a * a;
+        float env = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.50, 1.0, age));
+        float ar = arrival(E / uRes, aS.xy);
+        float gate = smoothstep(ar + 0.30, ar + 0.90, uT) * uMotion;
+        vAlpha = env * gate * mix(0.35, 0.85, aS2.z);
+        gl_PointSize = mix(1.1, 2.3, aS2.w) * uDpr;
+        if (vAlpha < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        gl_Position = vec4(P.x / uRes.x * 2.0 - 1.0, 1.0 - P.y / uRes.y * 2.0, 0.0, 1.0);
+      }
+    `;
+
+    const SPRAY_FS = `#version 300 es
+      precision highp float;
+      in float vAlpha;
+      out vec4 outColor;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r = length(c);
+        float a = (1.0 - smoothstep(0.30, 0.5, r)) * vAlpha;
+        if (a < 0.003) discard;
+        outColor = vec4(vec3(0.965, 0.945, 0.890) * a, a);
+      }
+    `;
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+      return s;
+    }
+    function program(vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
+      const u = {};
+      const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) {
+        const info = gl.getActiveUniform(p, i);
+        u[info.name] = gl.getUniformLocation(p, info.name);
+      }
+      return { p, u: new Proxy(u, { get: (o, k) => (k in o ? o[k] : null) }) };
+    }
+
+    let seaP, inkP, sprayP, seaVAO, inkVAO, sprayVAO, engTex, maskTex;
+    let inkCount = 0, sprayCount = 0;
+
+    if (gl) {
+      seaP = program(SEA_VS, SEA_FS);
+      inkP = program(INK_VS, INK_FS);
+      sprayP = program(SPRAY_VS, SPRAY_FS);
+
+      seaVAO = gl.createVertexArray();
+      gl.bindVertexArray(seaVAO);
+      const qb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(seaP.p, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+    } else {
+      canvas.style.display = 'none';
+      fallbackImg.src = 'assets/skerry_engraving.webp';
+      fallbackImg.style.display = 'block';
+    }
+
+    function makeTex(minFilter) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, minFilter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    }
+
+    /* Motion mask: 1 = water (moves), 0 = rock, lighthouse */
+    function buildMask() {
+      const MW = 640, MH = 320;
+      const c = document.createElement('canvas');
+      c.width = MW; c.height = MH;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, MW, MH);
+      x.fillStyle = '#000';
+      for (const poly of [ROCK, TOWER]) {
+        x.beginPath();
+        poly.forEach(([u, v], i) => (i ? x.lineTo(u * MW, v * MH) : x.moveTo(u * MW, v * MH)));
+        x.closePath();
+        x.fill();
+      }
+      const src = x.getImageData(0, 0, MW, MH).data;
+      let a = new Float32Array(MW * MH);
+      for (let i = 0; i < a.length; i++) a[i] = src[i * 4] / 255;
+      // two separable box-blur passes (radius 4) for a soft hinge between rock and sea
+      const R = 7;
+      for (let pass = 0; pass < 2; pass++) {
+        const b = new Float32Array(a.length);
+        for (let y = 0; y < MH; y++) {
+          let s = 0;
+          for (let xx = -R; xx <= R; xx++) s += a[y * MW + clamp(xx, 0, MW - 1)];
+          for (let xx = 0; xx < MW; xx++) {
+            b[y * MW + xx] = s / (2 * R + 1);
+            s += a[y * MW + clamp(xx + R + 1, 0, MW - 1)] - a[y * MW + clamp(xx - R, 0, MW - 1)];
+          }
+        }
+        const c2 = new Float32Array(a.length);
+        for (let xx = 0; xx < MW; xx++) {
+          let s = 0;
+          for (let y = -R; y <= R; y++) s += b[clamp(y, 0, MH - 1) * MW + xx];
+          for (let y = 0; y < MH; y++) {
+            c2[y * MW + xx] = s / (2 * R + 1);
+            s += b[clamp(y + R + 1, 0, MH - 1) * MW + xx] - b[clamp(y - R, 0, MH - 1) * MW + xx];
+          }
+        }
+        a = c2;
+      }
+      const out = new Uint8Array(MW * MH);
+      for (let i = 0; i < out.length; i++) out[i] = Math.round(a[i] * 255);
+      return { data: out, w: MW, h: MH, sample: (u, v) => a[clamp(Math.floor(v * MH), 0, MH - 1) * MW + clamp(Math.floor(u * MW), 0, MW - 1)] };
+    }
+
+    /* Ink grains sampled from the engraving's own ink + crest emitters for spray */
+    function buildParticles(img, mask) {
+      const SW = 1280, SH = 640;
+      const c = document.createElement('canvas');
+      c.width = SW; c.height = SH;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, SW, SH);
+      const d = x.getImageData(0, 0, SW, SH).data;
+      const lum = new Float32Array(SW * SH);
+      const wgt = new Float32Array(SW * SH);
+      let total = 0;
+      for (let i = 0; i < lum.length; i++) {
+        const l = d[i * 4] / 255;
+        lum[i] = l;
+        const w = l > 0.22 ? Math.pow((l - 0.22) / 0.78, 1.15) : 0;
+        wgt[i] = w;
+        total += w;
+      }
+      const small = Math.min(innerWidth, innerHeight) < 600;
+      const target = small ? 42000 : 92000;
+      const k = target / Math.max(total, 1);
+      const rand = mulberry32(90917);
+      const A = [], B = [];
+      for (let y = 0; y < SH; y++) {
+        for (let xx = 0; xx < SW; xx++) {
+          const i = y * SW + xx;
+          if (wgt[i] <= 0) continue;
+          const w = wgt[i] * k;
+          let n = Math.floor(w);
+          if (rand() < w - n) n++;
+          for (let j = 0; j < n; j++) {
+            const u = (xx + rand()) / SW, v = (y + rand()) / SH;
+            A.push(u, v, lum[i], rand());
+            const stone = mask.sample(u, v) < 0.35;
+            const r4 = rand();
+            B.push(rand(), rand(), rand(), stone ? 2 : r4 < 0.06 ? 1 : 0);
+          }
+        }
+      }
+      // crest emitters: bright foam with dark water just above it, on the sea only
+      const cand = [];
+      for (let y = 8; y < SH; y += 1) {
+        const v = y / SH;
+        if (v < 0.30) continue;
+        for (let xx = 2; xx < SW - 2; xx += 1) {
+          const i = y * SW + xx;
+          if (lum[i] > 0.72 && lum[i - 3 * SW] < 0.12 && lum[i - 6 * SW] < 0.12 && mask.sample(xx / SW, v) > 0.6) cand.push(i);
+        }
+      }
+      const S1 = [], S2 = [];
+      const rs = mulberry32(5150);
+      const SPRAY_N = Math.min(small ? 560 : 1200, cand.length);
+      for (let j = 0; j < SPRAY_N; j++) {
+        const i = cand[Math.floor(rs() * cand.length)];
+        S1.push(((i % SW) + rs()) / SW, (Math.floor(i / SW) + rs()) / SH, rs(), rs());
+        S2.push(rs(), rs(), rs(), rs());
+      }
+      return { A: new Float32Array(A), B: new Float32Array(B), S1: new Float32Array(S1), S2: new Float32Array(S2) };
+    }
+
+    function uploadScene(img) {
+      const mask = buildMask();
+      const parts = buildParticles(img, mask);
+
+      engTex = makeTex(gl.LINEAR_MIPMAP_LINEAR);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+
+      maskTex = makeTex(gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, mask.w, mask.h, 0, gl.RED, gl.UNSIGNED_BYTE, mask.data);
+
+      // ink grains
+      inkCount = parts.A.length / 4;
+      inkVAO = gl.createVertexArray();
+      gl.bindVertexArray(inkVAO);
+      const cb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, cb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const aC = gl.getAttribLocation(inkP.p, 'aCorner');
+      gl.enableVertexAttribArray(aC);
+      gl.vertexAttribPointer(aC, 2, gl.FLOAT, false, 0, 0);
+      for (const [name, arr] of [['aA', parts.A], ['aB', parts.B]]) {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(inkP.p, name);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+      gl.bindVertexArray(null);
+
+      // spray
+      sprayCount = parts.S1.length / 4;
+      sprayVAO = gl.createVertexArray();
+      gl.bindVertexArray(sprayVAO);
+      for (const [name, arr] of [['aS', parts.S1], ['aS2', parts.S2]]) {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(sprayP.p, name);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
+      }
+      gl.bindVertexArray(null);
+    }
+
+    /* ------------------------------------------------------------------
+       Layout
+    ------------------------------------------------------------------ */
+    let viewW = innerWidth, viewH = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    let imgRect = [0, 0, 1, 1];          // css px
+    let anchors = null;
+
+    function layout() {
+      viewW = innerWidth;
+      viewH = innerHeight;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(viewW * dpr));
+      canvas.height = Math.max(1, Math.round(viewH * dpr));
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+
+      const aspect = IMG_W / IMG_H;
+      let w = viewW, h = w / aspect;
+      const minH = viewH * 0.56;
+      if (h < minH) { h = minH; w = h * aspect; }
+      let x0 = 0;
+      if (w > viewW) x0 = clamp(viewW * 0.68 - LANTERN[0] * w, viewW - w, 0);
+      const navBottom = navEl.getBoundingClientRect().bottom;
+      // bottom-anchored with a small bleed, but never let the lighthouse crowd the directory
+      const y0 = Math.max(viewH - h * 0.955, navBottom + 44 - LH_TOP_V * h);
+      imgRect = [x0, y0, w, h];
+      fallbackImg.style.width = w + 'px';
+      fallbackImg.style.left = x0 + 'px';
+      fallbackImg.style.top = y0 + 'px';
+      fallbackImg.style.bottom = 'auto';
+      layoutAnchors();
+    }
+
+    function layoutAnchors() {
+      const pt = (l) => {
+        const r = l.txt.getBoundingClientRect();
+        const tx = l.h * 13;
+        return { x: r.left - tx + Math.min(r.width * 0.42, 34), y: r.top + r.height * 0.62 };
+      };
+      anchors = { sound: pt(L_SOUND), chart: pt(L_CHART), atel: pt(L_ATEL), cat: pt(L_CAT) };
+    }
+
+    addEventListener('resize', () => { layout(); if (!IS_CAPTURE) render(clock()); });
+
+    /* ------------------------------------------------------------------
+       Beam state as a function of time
+    ------------------------------------------------------------------ */
+    const BEAM_TILT = 0.042;
+    const autoPhi = (t) => BEAM_PHI0 + BEAM_OMEGA * Math.max(0, t - LAMP_ON);
+    function beamState(t, phi) {
+      const lamp = REDUCED ? 1 : smooth(LAMP_ON, LAMP_ON + 0.6, t);
+      const s = Math.sin(phi), c = Math.cos(phi);
+      return {
+        A: [s >= 0 ? 1 : -1, Math.abs(s), c, lamp],
+        B: [s >= 0 ? -1 : 1, Math.abs(s), -c, lamp * 0.38]
+      };
+    }
+
+    // Live: the lamp turns to face the pointer, then resumes its slow sweep when the pointer rests.
+    const beamLive = { phi: BEAM_PHI0, tilt: BEAM_TILT };
+    const wrapPi = (a) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
+    function updateBeamLive(t, dt) {
+      if (t < LAMP_ON) { beamLive.phi = BEAM_PHI0; beamLive.tilt = BEAM_TILT; return; }
+      const lx = imgRect[0] + LANTERN[0] * imgRect[2];
+      const ly = imgRect[1] + LANTERN[1] * imgRect[3];
+      const following = ptr.inside && performance.now() - ptr.lastMove < 2600 && t > LAMP_ON + 0.6;
+      const k = 1 - Math.exp(-dt * (following ? 3.2 : 1.4));
+      if (following) {
+        const dx = ptr.x - lx;
+        const len = clamp(Math.abs(dx) / (viewW * 0.55), 0, 0.985);
+        const target = (dx < 0 ? -1 : 1) * Math.asin(len);
+        beamLive.phi += wrapPi(target - beamLive.phi) * k;
+        const tiltT = clamp((ptr.y - ly) / Math.max(Math.abs(dx), 160), -0.14, 0.30);
+        beamLive.tilt += (tiltT - beamLive.tilt) * k;
+      } else {
+        beamLive.phi += BEAM_OMEGA * dt;
+        beamLive.tilt += (BEAM_TILT - beamLive.tilt) * k;
+      }
+    }
+
+    /* ------------------------------------------------------------------
+       DOM choreography (pure function of t)
+    ------------------------------------------------------------------ */
+    function applyDom(t) {
+      const a = easeOut3((t - 0.0) / 0.9);
+      datum.style.transform = `scaleX(${(0.35 + 0.65 * a).toFixed(4)})`;
+      datum.style.opacity = (0.4 + 0.6 * a).toFixed(3);
+      marks.forEach((m, i) => {
+        const base = 0.55 + 0.45 * smooth(0.05 + i * 0.05, 0.45 + i * 0.05, t);
+        m.style.opacity = (base * (0.62 + 0.38 * markBoost[i])).toFixed(3);
+        m.style.transform = `translate(-50%,-50%) rotate(${(markBoost[i] * 45).toFixed(2)}deg)`;
+      });
+      rules.forEach((r, i) => {
+        const p = easeOut5((t - 0.22 - i * 0.07) / 1.0);
+        r.style.transform = `scaleY(${p.toFixed(4)})`;
+      });
+
+      const b = easeOut3((t - 0.12) / 0.6);
+      lockup.style.opacity = b.toFixed(4);
+      lockup.style.transform = `translate3d(0,${((1 - b) * 8).toFixed(2)}px,0)`;
+      const m = easeOut3((t - 0.42) / 0.6);
+      brandMeta.style.opacity = m.toFixed(4);
+      brandMeta.style.transform = `translate3d(0,${((1 - m) * 8).toFixed(2)}px,0)`;
+
+      colItems.forEach((items, ci) => {
+        items.forEach((el, j) => {
+          const p = easeOut3((t - (0.60 + ci * 0.10 + j * 0.045)) / 0.55);
+          el.style.opacity = p.toFixed(4);
+          el.style.transform = `translate3d(0,${((1 - p) * 9).toFixed(2)}px,0)`;
+        });
+      });
+    }
+
+    /* ------------------------------------------------------------------
+       Capture script: cursor path and hovers (pure function of t)
+    ------------------------------------------------------------------ */
+    const HOVERS = [
+      { l: () => L_SOUND, on: 2.47, off: 3.33 },
+      { l: () => L_CHART, on: 3.43, off: 4.25 },
+      { l: () => L_ATEL, on: 4.50, off: 5.36 },
+      { l: () => L_CAT, on: 5.62, off: 99 }
+    ];
+
+    function cursorAt(t) {
+      const A = anchors;
+      const start = { x: A.sound.x + 150, y: A.sound.y + 128 };
+      const drift = (p, t0, fx, fy) => ({ x: p.x + Math.sin((t - t0) * fx) * 1.3, y: p.y + Math.cos((t - t0) * fy) * 0.8 });
+      const move = (p, q, t0, dur, arc) => {
+        const u = easeInOut3((t - t0) / dur);
+        return { x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u) - Math.sin(u * Math.PI) * arc };
+      };
+      if (t < 2.18) return { ...start, a: 0 };
+      if (t < 2.55) {
+        const u = easeOut3((t - 2.18) / 0.37);
+        return { x: lerp(start.x, A.sound.x, u), y: lerp(start.y, A.sound.y, u), a: smooth(2.18, 2.30, t) };
+      }
+      if (t < 3.30) return { ...drift(A.sound, 2.55, 2.4, 2.0), a: 1 };
+      if (t < 3.50) return { ...move(A.sound, A.chart, 3.30, 0.20, 0), a: 1 };
+      if (t < 4.20) return { ...drift(A.chart, 3.50, 2.2, 1.9), a: 1 };
+      if (t < 4.56) return { ...move(A.chart, A.atel, 4.20, 0.36, 12), a: 1 };
+      if (t < 5.30) return { ...drift(A.atel, 4.56, 2.3, 1.8), a: 1 };
+      if (t < 5.68) return { ...move(A.atel, A.cat, 5.30, 0.38, 12), a: 1 };
+      return { ...drift(A.cat, 5.68, 1.7, 1.4), a: 1 };
+    }
+
+    function applyCapture(t) {
+      for (const l of links) l.h = 0;
+      for (const h of HOVERS) {
+        const l = h.l();
+        const v = easeOut3((t - h.on) / 0.18) * (1 - easeOut3((t - h.off) / 0.16));
+        l.h = Math.max(l.h, v);
+      }
+      paintLinks();
+      const c = cursorAt(t);
+      const overLink = HOVERS.some((h) => t >= h.on - 0.02 && t < h.off);
+      handEl.style.opacity = overLink ? '1' : '0';
+      arrowEl.style.opacity = overLink ? '0' : '1';
+      const hx = overLink ? 17.3 : 7, hy = overLink ? 4.4 : 4.5;
+      cursorEl.style.opacity = c.a.toFixed(3);
+      cursorEl.style.transform = `translate3d(${(c.x - hx).toFixed(2)}px,${(c.y - hy).toFixed(2)}px,0)`;
+    }
+
+    /* ------------------------------------------------------------------
+       Live pointer (smoothed), hovers and clicks
+    ------------------------------------------------------------------ */
+    const ptr = { x: -9999, y: -9999, tx: -9999, ty: -9999, amt: 0, target: 0, inside: false, lastMove: -1e9 };
+
+    if (!IS_CAPTURE) {
+      addEventListener('pointermove', (e) => {
+        ptr.tx = e.clientX;
+        ptr.ty = e.clientY;
+        ptr.inside = true;
+        ptr.lastMove = performance.now();
+        if (ptr.x < -9000) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
+        const seaTop = imgRect[1] + imgRect[3] * 0.30;
+        ptr.target = e.clientY > seaTop && !e.target.closest('a') ? 1 : 0;
+      }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { ptr.target = 0; ptr.inside = false; });
+      addEventListener('blur', () => { ptr.target = 0; ptr.inside = false; });
+
+      links.forEach((l) => {
+        l.el.addEventListener('pointerenter', () => { l.target = 1; });
+        l.el.addEventListener('pointerleave', () => { l.target = l.active ? 1 : 0; });
+        l.el.addEventListener('focus', () => { l.target = 1; });
+        l.el.addEventListener('blur', () => { l.target = l.active ? 1 : 0; });
+        l.el.addEventListener('click', (e) => {
+          e.preventDefault();
+          links.forEach((o) => { o.active = false; o.target = 0; });
+          l.active = true;
+          l.target = 1;
+          plateEl.textContent = l.el.dataset.plate || '';
+          plateEl.classList.add('on');
+        });
+      });
+
+      lockup.addEventListener('click', (e) => {
+        e.preventDefault();
+        links.forEach((o) => { o.active = false; o.target = 0; });
+        plateEl.classList.remove('on');
+        startMs = performance.now();   // replay the ink assembly
+        beamLive.phi = BEAM_PHI0;
+        beamLive.tilt = BEAM_TILT;
+      });
+    }
+
+    /* ------------------------------------------------------------------
+       Render
+    ------------------------------------------------------------------ */
+    let startMs = 0;
+    let started = false;
+    const clock = () => (started ? (performance.now() - startMs) / 1000 + (REDUCED ? 3.2 : 0) : 0);
+
+    function render(t) {
+      applyDom(t);
+      if (!gl || !engTex) return;
+
+      const W = canvas.width, H = canvas.height;
+      const ir = [imgRect[0] * dpr, imgRect[1] * dpr, imgRect[2] * dpr, imgRect[3] * dpr];
+      const lan = [ir[0] + LANTERN[0] * ir[2], ir[1] + LANTERN[1] * ir[3]];
+      const box = [ir[0] + LANTERN_BOX[0] * ir[2], ir[1] + LANTERN_BOX[1] * ir[3], ir[0] + LANTERN_BOX[2] * ir[2], ir[1] + LANTERN_BOX[3] * ir[3]];
+      const live = !IS_CAPTURE && !REDUCED;
+      const beams = beamState(t, live ? beamLive.phi : autoPhi(t));
+      const motion = REDUCED ? 0.3 : 1;
+      const ptrU = [ptr.x * dpr, ptr.y * dpr, ptr.amt, 120 * dpr];
+      const done = t > ASSEMBLY_END ? 1 : 0;
+
+      const common = (P) => {
+        gl.uniform2f(P.u.uRes, W, H);
+        gl.uniform4f(P.u.uImg, ir[0], ir[1], ir[2], ir[3]);
+        gl.uniform1f(P.u.uT, t);
+        gl.uniform1f(P.u.uDpr, dpr);
+        gl.uniform2f(P.u.uArr, ARR0, ARR_DUR);
+      };
+
+      // pass 1: the engraved sea
+      gl.disable(gl.BLEND);
+      gl.useProgram(seaP.p);
+      common(seaP);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, engTex);
+      gl.uniform1i(seaP.u.uTex, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.uniform1i(seaP.u.uMask, 1);
+      gl.uniform1f(seaP.u.uResolve, RESOLVE);
+      gl.uniform1f(seaP.u.uDone, done);
+      gl.uniform1f(seaP.u.uMotion, motion);
+      gl.uniform4f(seaP.u.uPtr, ptrU[0], ptrU[1], ptrU[2], ptrU[3]);
+      gl.uniform2f(seaP.u.uLantern, lan[0], lan[1]);
+      gl.uniform4f(seaP.u.uLBox, box[0], box[1], box[2], box[3]);
+      gl.uniform4f(seaP.u.uBeamA, beams.A[0], beams.A[1], beams.A[2], beams.A[3]);
+      gl.uniform4f(seaP.u.uBeamB, beams.B[0], beams.B[1], beams.B[2], beams.B[3]);
+      gl.uniform1f(seaP.u.uTilt, live ? beamLive.tilt : BEAM_TILT);
+      gl.uniform1f(seaP.u.uLodBias, dpr >= 1.5 ? -0.4 : 0.0);
+      gl.bindVertexArray(seaVAO);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      // pass 2: ink grains (only while the engraving assembles)
+      if (!done) {
+        gl.useProgram(inkP.p);
+        common(inkP);
+        gl.bindVertexArray(inkVAO);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, inkCount);
+      }
+
+      // pass 3: sea spray
+      gl.useProgram(sprayP.p);
+      common(sprayP);
+      gl.uniform1f(sprayP.u.uMotion, motion);
+      gl.bindVertexArray(sprayVAO);
+      gl.drawArrays(gl.POINTS, 0, sprayCount);
+      gl.bindVertexArray(null);
+    }
+
+    /* ------------------------------------------------------------------
+       Boot
+    ------------------------------------------------------------------ */
+    layout();
+    applyDom(0);
+    if (IS_CAPTURE) applyCapture(0); else paintLinks();
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = 'assets/skerry_engraving.webp';
+    const onImage = () => {
+      if (gl) uploadScene(img);
+      sceneReady = true;
+      layout();
+      startMs = performance.now();
+      started = true;
+      render(IS_CAPTURE ? 0 : clock());
+      firstFrame = true;
+    };
+    (img.decode ? img.decode() : new Promise((r) => { img.onload = r; })).then(onImage, () => { img.onload = onImage; });
+
+    window.__seek = function (t) {
+      const tt = Number.isFinite(t) ? Math.max(0, t) : 0;
+      if (!anchors) layoutAnchors();
+      applyCapture(tt);
+      render(tt);
+    };
+
+    let lastNow = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      if (!IS_CAPTURE) {
+        const kP = 1 - Math.exp(-dt * 14);
+        ptr.x += (ptr.tx - ptr.x) * kP;
+        ptr.y += (ptr.ty - ptr.y) * kP;
+        ptr.amt += (ptr.target - ptr.amt) * (1 - Math.exp(-dt * (ptr.target > ptr.amt ? 6 : 3.2)));
+        const kH = 1 - Math.exp(-dt * 16);
+        for (const l of links) l.h += (l.target - l.h) * kH;
+        paintLinks();
+        const t = clock();
+        updateBeamLive(t, dt);
+        render(t);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

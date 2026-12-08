@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MUSEO — Slice by Slice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #08080A; color: #F5F3EE;
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: default;
+  }
+  canvas.over { cursor: pointer; }
+  #fakeCursor {
+    position: fixed; left: 0; top: 0; width: 40px; height: 40px;
+    pointer-events: none; z-index: 40; display: none;
+    transform-origin: 4px 4px;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.52));
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg id="fakeCursor" viewBox="0 0 32 32" fill="none">
+  <path d="M5 3.5L26 16.5L16.5 18.8L12.2 27.5L5 3.5Z" fill="#0B0C0E" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const fakeCursor = document.getElementById('fakeCursor');
+  const isCapture = new URLSearchParams(location.search).has('capture');
+  if (isCapture) fakeCursor.style.display = 'block';
+
+  let W = 0, H = 0, DPR = 1;
+
+  // Five original AI-made studies. Each one was measured (pupils + lip seam) and baked onto the same
+  // 5x6 grid: pupils sit at the centres of cells (2,1) and (2,2), the mouth on
+  // row 3, so any cell of any study drops into any other study and the face still reads as one.
+  const PAINTINGS = [
+    { src: './assets/study24.jpg', num: '24', medium: 'OIL ON PANEL' },
+    { src: './assets/study25.jpg', num: '25', medium: 'OIL ON CANVAS' },
+    { src: './assets/study26.jpg', num: '26', medium: 'OIL ON PANEL' },
+    { src: './assets/study27.jpg', num: '27', medium: 'OIL ON CANVAS' },
+    { src: './assets/study28.jpg', num: '28', medium: 'OIL ON CANVAS' },
+  ];
+  const NP = PAINTINGS.length;
+  const COLS = 5, ROWS = 6;
+  const VOID = -1, BLUE = 10, GESSO = 11;
+  const FLIP_DUR = 0.36;
+
+  let loaded = 0;
+  const imgs = PAINTINGS.map((p) => {
+    const im = new Image();
+    im.onload = () => { loaded++; };
+    im.src = p.src;
+    return im;
+  });
+
+  let fontsOk = false;
+  Promise.all([
+    '700 16px "Inter"', '900 100px "Inter"', '400 100px "Cormorant Garamond"',
+    '500 12px "JetBrains Mono"', '600 12px "JetBrains Mono"',
+  ].map((f) => document.fonts.load(f).catch(() => null))).then(() => { fontsOk = true; });
+
+  // Integer hash -> [0,1). Seeded, so capture mode is fully deterministic.
+  function hash(n) {
+    let x = Math.imul((n | 0) ^ 0x2C1B3C6D, 0x297A2D39);
+    x ^= x >>> 15; x = Math.imul(x, 0x85EBCA6B);
+    x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35);
+    x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+  }
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  // ---------- Materials: paper grain field + cobalt and gesso accent tiles (device-pixel textures) ----------
+  let grainPattern = null;
+  const accentTex = {};
+  function valueNoise(size, cell, seed) {
+    // smooth low-frequency mottling, tileable
+    const g = Math.ceil(size / cell);
+    const pts = new Float32Array(g * g);
+    for (let i = 0; i < pts.length; i++) pts[i] = hash(seed * 7919 + i) * 2 - 1;
+    const out = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) {
+      const fy = y / cell, iy = Math.floor(fy), ty = fy - iy, sy = ty * ty * (3 - 2 * ty);
+      for (let x = 0; x < size; x++) {
+        const fx = x / cell, ix = Math.floor(fx), tx = fx - ix, sx = tx * tx * (3 - 2 * tx);
+        const a = pts[(iy % g) * g + (ix % g)], b = pts[(iy % g) * g + ((ix + 1) % g)];
+        const c = pts[((iy + 1) % g) * g + (ix % g)], d = pts[((iy + 1) % g) * g + ((ix + 1) % g)];
+        out[y * size + x] = (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+      }
+    }
+    return out;
+  }
+  function materialCanvas(size, base, fine, mottle, seed, weave, mid = 0) {
+    const cv = document.createElement('canvas');
+    cv.width = size; cv.height = size;
+    const g = cv.getContext('2d');
+    const id = g.createImageData(size, size);
+    const m1 = valueNoise(size, 64, seed), m2 = valueNoise(size, 16, seed + 1), m3 = mid ? valueNoise(size, 4, seed + 2) : null;
+    let s = (seed * 2654435761) >>> 0;
+    for (let i = 0, p = 0; i < size * size; i++, p += 4) {
+      // two uniform draws -> roughly gaussian fine grain
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const u1 = s / 4294967296;
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const u2 = s / 4294967296;
+      let n = (u1 + u2 - 1) * 2 * fine + m1[i] * mottle + m2[i] * mottle * 0.45 + (m3 ? m3[i] * mid : 0);
+      if (weave) {
+        const x = i % size, y = (i / size) | 0;
+        n += (Math.sin(x * 1.21) * Math.sin(y * 1.21) * 0.5 + Math.sin(x * 0.61 + y * 0.07) * 0.5) * weave;
+      }
+      if (u1 > 0.9985) n += fine * 2.4; // sparse paper fibre flecks
+      id.data[p] = clamp(base[0] + n, 0, 255);
+      id.data[p + 1] = clamp(base[1] + n, 0, 255);
+      id.data[p + 2] = clamp(base[2] + n * 1.02, 0, 255);
+      id.data[p + 3] = 255;
+    }
+    g.putImageData(id, 0, 0);
+    return cv;
+  }
+  function buildMaterials() {
+    const field = materialCanvas(512, [20, 19, 20], 6.0, 3.0, 11, 0, 5.0);
+    grainPattern = ctx.createPattern(field, 'repeat');
+    // one texture pixel = one device pixel
+    grainPattern.setTransform(new DOMMatrix().scaleSelf(1 / DPR, 1 / DPR));
+    accentTex[BLUE] = materialCanvas(720, [33, 70, 138], 5.5, 4.5, 23, 0);
+    accentTex[GESSO] = materialCanvas(720, [205, 188, 168], 5.0, 4.0, 37, 1.6);
+  }
+
+  // ---------- Layouts: '.' void, 'g' gesso, 'b' cobalt, 'B' base study, '1'..'4' = base + n (aligned cell) ----------
+  const LAYOUTS = [
+    ['..BBg',
+     '.BBBB',
+     'b3BB.',
+     '.BB1B',
+     '.BBBB',
+     'g.BBb'],
+    ['.gBB.',
+     '.BBBb',
+     '.B1BB',
+     'bBBB.',
+     '.3BBB',
+     '..BBg'],
+    ['..BB.',
+     'gBBBB',
+     '.BB2B',
+     '.B4Bb',
+     'bBBB.',
+     '.gBBB'],
+  ];
+  function layoutCell(base, r, c) {
+    const ch = LAYOUTS[base % LAYOUTS.length][r][c];
+    if (ch === '.') return VOID;
+    if (ch === 'g') return GESSO;
+    if (ch === 'b') return BLUE;
+    if (ch === 'B') return base;
+    return (base + Number(ch)) % NP;
+  }
+
+  // ---------- Tile state (pure simulation, stepped in fixed 1/60 s in capture mode) ----------
+  const tiles = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    tiles.push({ r, c, idx: r * COLS + c, cur: VOID, flip: null, busy: -1e9, n: 0 });
+  }
+  let base = 0, simT = 0, autoAcc = 0, lastCell = -1;
+  let label = { from: 0, to: 0, t0: -1e9 };
+  let pressT = -1e9, cascadeT = -1e9;
+
+  function resetSim(t0) {
+    base = 0; simT = t0; autoAcc = 0; lastCell = -1;
+    label = { from: 0, to: 0, t0: -1e9 };
+    pressT = -1e9; cascadeT = -1e9;
+    for (const t of tiles) { t.cur = layoutCell(0, t.r, t.c); t.flip = null; t.busy = -1e9; t.n = 0; }
+  }
+
+  const isEdge = (t) => t.r === 0 || t.r === ROWS - 1 || t.c === 0 || t.c === COLS - 1;
+  const shown = (t) => (t.flip ? t.flip.to : t.cur);
+
+  function scheduleFlip(t, to, t0, axis, dir) {
+    const from = shown(t);
+    if (t.flip && t0 < t.flip.t0 + FLIP_DUR) t0 = t.flip.t0 + FLIP_DUR * 0.92;
+    if (t.flip) t.cur = t.flip.to;
+    t.flip = { from, to, t0, axis, dir };
+    t.busy = t0 + FLIP_DUR * 0.85;
+    t.n++;
+  }
+
+  // mean luminance of every cell of every study (measured once from the decoded images)
+  let cellLuma = null;
+  function measureCells() {
+    const cw = 10, cv = document.createElement('canvas');
+    cv.width = COLS * cw; cv.height = ROWS * cw;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    cellLuma = imgs.map((im) => {
+      g.drawImage(im, 0, 0, cv.width, cv.height);
+      const d = g.getImageData(0, 0, cv.width, cv.height).data;
+      const out = new Float32Array(COLS * ROWS);
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+        const i = (y * cv.width + x) * 4;
+        out[Math.floor(y / cw) * COLS + Math.floor(x / cw)] += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255 / (cw * cw);
+      }
+      return out;
+    });
+  }
+
+  function pickNext(t, salt) {
+    const cur = shown(t);
+    const h = hash(t.idx * 131 + t.n * 977 + salt);
+    if (cur !== base && cur !== VOID && h < 0.2) return base;           // sometimes snap back to the base study
+    if (isEdge(t) && h > 0.88) return cur === BLUE ? GESSO : BLUE;      // rare material accent on the rim
+    if (!cellLuma) measureCells();
+    // another study's cell at the same spot; skip near-black cells, which read as holes
+    // and cells much darker than the base study's own cell there (the face must stay legible)
+    const floor = Math.max(0.15, 0.62 * cellLuma[base][t.idx]);
+    let cands = [];
+    for (let k = 1; k < NP; k++) {
+      const p = (base + k) % NP;
+      if (p !== cur && cellLuma[p][t.idx] >= floor) cands.push(p);
+    }
+    if (!cands.length) for (let k = 1; k < NP; k++) { const p = (base + k) % NP; if (p !== cur) cands.push(p); }
+    return cands[Math.floor(hash(t.idx * 17 + t.n * 29 + salt * 3) * cands.length)];
+  }
+
+  function flipAxisFor(t, salt) {
+    const h = hash(t.idx * 59 + t.n * 13 + salt);
+    return { axis: h < 0.5 ? 'x' : 'y', dir: hash(t.idx * 3 + t.n * 71 + salt) < 0.5 ? -1 : 1 };
+  }
+
+  function hoverFlip(t, salt) {
+    const a = flipAxisFor(t, salt);
+    scheduleFlip(t, pickNext(t, salt), simT, a.axis, a.dir);
+  }
+
+  // Click: the whole mosaic flips to the next study in a ripple that spreads out from the clicked cell.
+  function cascade(cr, cc) {
+    base = (base + 1) % NP;
+    label = { from: label.to, to: base, t0: simT + 0.06 };
+    pressT = simT; cascadeT = simT;
+    for (const t of tiles) {
+      const dr = t.r - cr, dc = t.c - cc;
+      const d = Math.hypot(dr, dc);
+      const to = layoutCell(base, t.r, t.c);
+      if (to === VOID && shown(t) === VOID) continue;
+      const delay = d * 0.052 + hash(t.idx * 7 + base * 101) * 0.02;
+      const horiz = Math.abs(dc) >= Math.abs(dr);
+      const axis = horiz ? 'x' : 'y';
+      const dir = (horiz ? Math.sign(dc) : Math.sign(dr)) || 1;
+      scheduleFlip(t, to, simT + delay, axis, dir);
+      t.busy = simT + delay + FLIP_DUR;
+    }
+    lastCell = -1;
+  }
+
+  function step(dt, cur) {
+    simT += dt;
+    for (const t of tiles) {
+      if (t.flip && simT >= t.flip.t0 + FLIP_DUR) { t.cur = t.flip.to; t.flip = null; }
+    }
+    const L = getLayout();
+    let cell = -1;
+    if (cur && cur.active) {
+      const col = Math.floor((cur.x - L.gx) / L.cell), row = Math.floor((cur.y - L.gy) / L.cell);
+      if (col >= 0 && col < COLS && row >= 0 && row < ROWS) cell = row * COLS + col;
+    }
+    if (cell >= 0 && cell !== lastCell) {
+      const t = tiles[cell];
+      if (simT >= t.busy) {
+        hoverFlip(t, Math.round(simT * 60));
+        // occasionally a neighbour follows a beat later, like a card knocked by the first
+        const hn = hash(cell * 41 + t.n * 7);
+        if (hn < 0.34) {
+          const nb = tiles[t.r * COLS + clamp(t.c + (hn < 0.17 ? -1 : 1), 0, COLS - 1)];
+          if (nb !== t && simT >= nb.busy && shown(nb) !== VOID) {
+            const a = flipAxisFor(nb, cell);
+            scheduleFlip(nb, pickNext(nb, cell * 5 + 1), simT + 0.07, a.axis, a.dir);
+          }
+        }
+      }
+      lastCell = cell;
+    } else if (cell < 0) {
+      lastCell = -1;
+    }
+    // slow idle shimmer: one face tile flips about every 0.7 s
+    autoAcc += dt;
+    if (autoAcc >= 0.7) {
+      autoAcc -= 0.7;
+      // let a fresh page settle before the shimmer resumes
+      if (simT < cascadeT + 0.9) return;
+      const k = Math.round(simT * 10);
+      for (let tries = 0; tries < 6; tries++) {
+        const t = tiles[(1 + Math.floor(hash(k * 13 + tries) * 4)) * COLS + 1 + Math.floor(hash(k * 29 + tries) * 3)];
+        if (t.idx !== cell && simT >= t.busy && !t.flip) { hoverFlip(t, k * 3 + tries); break; }
+      }
+    }
+  }
+
+  // ---------- Layout ----------
+  function snap(v) { return Math.round(v * DPR) / DPR; }
+  function getLayout() {
+    const margin = Math.round(Math.min(W, H) * 0.026);
+    const toothR = Math.max(3.6, Math.min(W, H) * 0.0054);
+    const border = Math.round(toothR * 2.1);
+    const ix = margin + border, iy = margin + border;
+    const iw = W - (margin + border) * 2, ih = H - (margin + border) * 2;
+    const cell = Math.min(ih / ROWS, (iw * 0.58) / COLS);   // the column runs the full inner height
+    const gw = cell * COLS, gh = cell * ROWS;
+    const colW = Math.max(112, iw * 0.11);                   // narrow label column right of the mosaic
+    const gx = ix + iw - colW - gw;
+    const gy = iy + (ih - gh) / 2;
+    return { margin, toothR, border, ix, iy, iw, ih, cell, gx, gy, gw, gh, colX: gx + gw + Math.max(16, iw * 0.016) };
+  }
+
+  // ---------- Drawing ----------
+  function drawBackdrop(L) {
+    ctx.fillStyle = '#08080A';
+    ctx.fillRect(0, 0, W, H);
+    const x0 = L.margin, y0 = L.margin, sw = W - L.margin * 2, sh = H - L.margin * 2;
+    ctx.fillStyle = '#F2EFE8';
+    ctx.fillRect(x0, y0, sw, sh);
+    // postage-stamp perforations
+    const step = L.toothR * 3.05;
+    ctx.fillStyle = '#08080A';
+    ctx.beginPath();
+    const nx = Math.max(16, Math.round(sw / step)), dx = sw / nx;
+    for (let i = 0; i <= nx; i++) {
+      const px = x0 + i * dx;
+      ctx.moveTo(px + L.toothR, y0); ctx.arc(px, y0, L.toothR, 0, Math.PI * 2);
+      ctx.moveTo(px + L.toothR, y0 + sh); ctx.arc(px, y0 + sh, L.toothR, 0, Math.PI * 2);
+    }
+    const ny = Math.max(10, Math.round(sh / step)), dy = sh / ny;
+    for (let j = 0; j <= ny; j++) {
+      const py = y0 + j * dy;
+      ctx.moveTo(x0 + L.toothR, py); ctx.arc(x0, py, L.toothR, 0, Math.PI * 2);
+      ctx.moveTo(x0 + sw + L.toothR, py); ctx.arc(x0 + sw, py, L.toothR, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    // matte black field with paper grain
+    ctx.fillStyle = grainPattern || '#121214';
+    ctx.fillRect(L.ix, L.iy, L.iw, L.ih);
+  }
+
+  function sourceFor(content, r, c, cellDev) {
+    if (content === BLUE || content === GESSO) {
+      const tex = accentTex[content];
+      const s = Math.min(tex.width, Math.max(32, Math.round(cellDev)));
+      const room = tex.width - s;
+      return { img: tex, sx: Math.floor(hash(r * 7 + c * 13 + content) * room), sy: Math.floor(hash(r * 17 + c * 5 + content) * room), sw: s, sh: s };
+    }
+    const im = imgs[content];
+    if (!im || !im.naturalWidth) return null;
+    const sw = im.naturalWidth / COLS, sh = im.naturalHeight / ROWS;
+    return { img: im, sx: c * sw, sy: r * sh, sw, sh };
+  }
+
+  // One tile, possibly mid-flip. phi = rotation away from flat (radians), perspective from a camera ~3 tiles away.
+  function drawTile(content, r, c, x, y, w, h, phi, axis, dir) {
+    if (content === VOID) return;
+    const src = sourceFor(content, r, c, w * DPR);
+    if (!src) return;
+    if (Math.abs(phi) < 0.004) {
+      ctx.drawImage(src.img, src.sx, src.sy, src.sw, src.sh, x, y, w, h);
+      return;
+    }
+    const N = 16;
+    const len = axis === 'x' ? w : h, other = axis === 'x' ? h : w;
+    const f = len * 3.0;
+    const sn = Math.sin(phi) * dir, cs = Math.cos(phi);
+    const cx = x + w / 2, cy = y + h / 2;
+    const proj = (u) => { const k = f / (f + u * sn); return [u * cs * k, k]; };
+    for (let i = 0; i < N; i++) {
+      const u0 = -len / 2 + (i * len) / N, u1 = u0 + len / N;
+      const [p0, k0] = proj(u0), [p1, k1] = proj(u1);
+      const k = (k0 + k1) / 2, ext = other * k;
+      const a = Math.min(p0, p1), span = Math.abs(p1 - p0) + 0.35;
+      if (axis === 'x') {
+        ctx.drawImage(src.img, src.sx + (i * src.sw) / N, src.sy, src.sw / N, src.sh, cx + a, cy - ext / 2, span, ext);
+      } else {
+        ctx.drawImage(src.img, src.sx, src.sy + (i * src.sh) / N, src.sw, src.sh / N, cx - ext / 2, cy + a, ext, span);
+      }
+    }
+    // the card darkens as it turns away from the light
+    const shade = Math.min(0.62, Math.abs(Math.sin(phi)) * 0.62);
+    const [e0, ka] = proj(-len / 2), [e1, kb] = proj(len / 2);
+    ctx.fillStyle = `rgba(6,6,8,${shade.toFixed(3)})`;
+    ctx.beginPath();
+    if (axis === 'x') {
+      ctx.moveTo(cx + e0, cy - (h * ka) / 2); ctx.lineTo(cx + e1, cy - (h * kb) / 2);
+      ctx.lineTo(cx + e1, cy + (h * kb) / 2); ctx.lineTo(cx + e0, cy + (h * ka) / 2);
+    } else {
+      ctx.moveTo(cx - (w * ka) / 2, cy + e0); ctx.lineTo(cx - (w * kb) / 2, cy + e1);
+      ctx.lineTo(cx + (w * kb) / 2, cy + e1); ctx.lineTo(cx + (w * ka) / 2, cy + e0);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  // snappy turn with a few degrees of settle (soft back-ease)
+  function flipAngle(p) {
+    const c1 = 0.55, c3 = c1 + 1, q = p - 1;
+    return Math.PI * (1 + c3 * q * q * q + c1 * q * q);
+  }
+
+  function drawMosaic(L) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L.ix, L.iy, L.iw, L.ih); ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const xs = [], ys = [];
+    for (let c = 0; c <= COLS; c++) xs.push(snap(L.gx + c * L.cell));
+    for (let r = 0; r <= ROWS; r++) ys.push(snap(L.gy + r * L.cell));
+    // resting tiles first, turning tiles on top (they can overhang their cell in perspective)
+    const turning = [];
+    for (const t of tiles) {
+      const x = xs[t.c], y = ys[t.r], w = xs[t.c + 1] - x, h = ys[t.r + 1] - y;
+      const f = t.flip;
+      if (!f || simT < f.t0) { drawTile(f ? f.from : t.cur, t.r, t.c, x, y, w, h, 0); continue; }
+      const p = clamp((simT - f.t0) / FLIP_DUR, 0, 1);
+      if (p >= 1) { drawTile(f.to, t.r, t.c, x, y, w, h, 0); continue; }
+      turning.push([t, x, y, w, h, p]);
+    }
+    for (const [t, x, y, w, h, p] of turning) {
+      const f = t.flip, th = flipAngle(p);
+      if (th < Math.PI / 2) drawTile(f.from, t.r, t.c, x, y, w, h, th, f.axis, f.dir);
+      else drawTile(f.to, t.r, t.c, x, y, w, h, Math.PI - th, f.axis, -f.dir);
+    }
+    ctx.restore();
+  }
+
+  function easeOutCubic(p) { return 1 - Math.pow(1 - p, 3); }
+
+  function drawText(L) {
+    const padX = L.ix + Math.round(L.iw * 0.036);
+    const padY = L.iy + Math.round(L.ih * 0.052);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const small = Math.round(Math.max(13, W * 0.0115));
+    ctx.fillStyle = 'rgba(246, 244, 238, 0.88)';
+    ctx.font = `700 ${small}px "Inter", sans-serif`;
+    ctx.fillText('MUSEO.', padX, padY);
+    const bigSz = Math.round(Math.min(W * 0.072, 102));
+    ctx.fillStyle = '#F7F5F0';
+    ctx.font = `900 ${bigSz}px "Inter", sans-serif`;
+    ctx.fillText('SLICE', padX - 4, padY + Math.round(bigSz * 0.22));
+    ctx.fillStyle = 'rgba(246, 244, 238, 0.88)';
+    ctx.font = `700 ${small}px "Inter", sans-serif`;
+    ctx.fillText('BY SLICE.', padX, padY + Math.round(bigSz * 1.16));
+
+    const mono = Math.round(Math.max(10, W * 0.0074));
+    const footY = L.iy + L.ih - Math.round(L.ih * 0.046);
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(246, 244, 238, 0.86)';
+    ctx.font = `600 ${Math.round(Math.max(11, W * 0.0085))}px "JetBrains Mono", monospace`;
+    ctx.fillText('FIVE PAINTINGS, ONE FACE.', padX, footY - Math.round(mono * 1.9));
+    ctx.fillStyle = 'rgba(246, 244, 238, 0.46)';
+    ctx.fillText('HOVER A TILE · CLICK TO TURN THE PAGE', padX, footY);
+
+    // right label column: study number (rolls on change), then the study caption at the foot
+    const p = clamp((simT - label.t0) / 0.42, 0, 1), e = easeOutCubic(p);
+    const numSz = Math.round(Math.min(W * 0.066, 94));
+    const cx = L.colX;
+    const ny = padY - 8;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cx - 4, ny - 4, L.ix + L.iw - cx, numSz * 1.02); ctx.clip();
+    ctx.textBaseline = 'top';
+    ctx.font = `400 ${numSz}px "Cormorant Garamond", Georgia, serif`;
+    if (p < 1) {
+      ctx.fillStyle = `rgba(247,245,240,${Math.pow(1 - e, 3).toFixed(3)})`;
+      ctx.fillText(PAINTINGS[label.from].num, cx, ny - e * numSz * 0.9);
+    }
+    ctx.fillStyle = `rgba(247,245,240,${e.toFixed(3)})`;
+    ctx.fillText(PAINTINGS[label.to].num, cx, ny + (1 - e) * numSz * 0.9);
+    ctx.restore();
+
+    ctx.textBaseline = 'top';
+    ctx.font = `500 ${mono}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = 'rgba(246, 244, 238, 0.56)';
+    ctx.fillText('PORTRAITS', cx + 2, ny + numSz * 0.98);
+    ctx.fillRect(cx + 2, Math.round(ny + numSz * 0.98 + mono * 1.9), 14, 1);
+
+    // caption rolls with the number
+    const capH = mono * 1.6;
+    const capY = footY - capH * 2;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cx - 2, capY - 2, L.ix + L.iw - cx, capH * 2 + 4); ctx.clip();
+    const drawCap = (i, dy, a) => {
+      ctx.fillStyle = `rgba(246,244,238,${(0.9 * a).toFixed(3)})`;
+      ctx.font = `600 ${mono}px "JetBrains Mono", monospace`;
+      ctx.fillText(`STUDY NO. ${PAINTINGS[i].num}`, cx + 2, capY + dy);
+      ctx.fillStyle = `rgba(246,244,238,${(0.56 * a).toFixed(3)})`;
+      ctx.font = `500 ${mono}px "JetBrains Mono", monospace`;
+      ctx.fillText(PAINTINGS[i].medium, cx + 2, capY + capH + dy);
+    };
+    if (p < 1) drawCap(label.from, -e * capH * 2, Math.pow(1 - e, 3));
+    drawCap(label.to, (1 - e) * capH * 2, e);
+    ctx.restore();
+  }
+
+  function render() {
+    const L = getLayout();
+    drawBackdrop(L);
+    drawMosaic(L);
+    drawText(L);
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildMaterials();
+  }
+
+  // ---------- Scripted 4.0 s demo (capture) ----------
+  // Cursor keys in grid cells (x = column, y = row). It glides eye -> eye -> mouth flipping cells to other
+  // studies, clicks at 1.78 s (ripple flip to Study No. 25), then keeps remixing the new face.
+  const PRE = 0.6;          // pre-roll so frame 0 is already in motion
+  const CLICK_T = 1.78;
+  const KEYS = [
+    [-0.60, 4.70, 1.15], [-0.25, 4.05, 1.85], [0.00, 3.45, 2.30], [0.42, 2.55, 2.55],
+    [0.82, 1.55, 2.50], [1.18, 1.45, 3.40], [1.50, 2.05, 3.55], [1.70, 2.34, 3.18],
+    [CLICK_T, 2.38, 3.12], [1.98, 2.46, 3.10], [2.40, 2.95, 2.80], [2.80, 3.45, 2.25],
+    [3.20, 2.65, 1.55], [3.60, 1.70, 2.20], [4.05, 1.25, 3.05],
+  ];
+  function cursorAt(t) {
+    const L = getLayout();
+    let i = 0;
+    while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
+    const k0 = KEYS[Math.max(0, i - 1)], k1 = KEYS[i], k2 = KEYS[i + 1], k3 = KEYS[Math.min(KEYS.length - 1, i + 2)];
+    const dt = k2[0] - k1[0];
+    const u = clamp((t - k1[0]) / dt, 0, 1);
+    // cubic Hermite through timed keys (finite-difference tangents): C1-smooth velocity
+    const m = (j) => {
+      const m1 = ((k2[j] - k0[j]) / (k2[0] - k0[0] || 1)) * dt;
+      const m2 = ((k3[j] - k1[j]) / (k3[0] - k1[0] || 1)) * dt;
+      const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u;
+      const h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u;
+      return h00 * k1[j] + h10 * m1 + h01 * k2[j] + h11 * m2;
+    };
+    return { x: L.gx + m(1) * L.cell, y: L.gy + m(2) * L.cell, active: true };
+  }
+
+  let simStep = -1;
+  window.__ready = () => loaded >= NP && fontsOk && !!grainPattern;
+  window.__seek = (t) => {
+    manual = true;
+    const dt = 1 / 60;
+    const target = Math.round((t + PRE) * 60);
+    if (target < simStep || simStep < 0) { resetSim(-PRE); simStep = 0; }
+    const clickStep = Math.round((CLICK_T + PRE) * 60);
+    while (simStep < target) {
+      const tt = -PRE + (simStep + 1) * dt;
+      step(dt, cursorAt(tt));
+      if (simStep + 1 === clickStep) {
+        const L = getLayout(), c = cursorAt(tt);
+        cascade(Math.floor((c.y - L.gy) / L.cell), Math.floor((c.x - L.gx) / L.cell));
+      }
+      simStep++;
+    }
+    const cNow = cursorAt(t);
+    const press = clamp(1 - Math.abs(simT - pressT - 0.05) / 0.11, 0, 1);
+    fakeCursor.style.left = `${cNow.x.toFixed(1)}px`;
+    fakeCursor.style.top = `${cNow.y.toFixed(1)}px`;
+    fakeCursor.style.transform = `translate(-4px,-4px) scale(${(1 - 0.14 * press).toFixed(3)})`;
+    render();
+  };
+
+  // ---------- Live interaction ----------
+  let manual = false;
+  let mouse = null;
+  window.addEventListener('pointermove', (e) => {
+    manual = false;
+    mouse = { x: e.clientX, y: e.clientY, active: true };
+    const L = getLayout();
+    const over = e.clientX >= L.gx && e.clientX < L.gx + L.gw && e.clientY >= L.gy && e.clientY < L.gy + L.gh;
+    canvas.classList.toggle('over', over);
+  });
+  window.addEventListener('pointerleave', () => { mouse = null; });
+  document.addEventListener('mouseleave', () => { mouse = null; });
+  canvas.addEventListener('click', (e) => {
+    manual = false;
+    const L = getLayout();
+    const r = clamp(Math.floor((e.clientY - L.gy) / L.cell), 0, ROWS - 1);
+    const c = clamp(Math.floor((e.clientX - L.gx) / L.cell), 0, COLS - 1);
+    cascade(r, c);
+  });
+
+  let lastNow = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (!manual && loaded >= NP) {
+      step(dt, mouse);
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  resetSim(0);
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

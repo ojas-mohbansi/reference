@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELA® — Hover</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23060606'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@125,800&family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      color: #050505;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #stage { position: fixed; inset: 0; cursor: grab; }
+    #stage.dragging { cursor: grabbing; }
+    body.is-capture #stage { cursor: none; }
+
+    #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+      pointer-events: none;
+    }
+    .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: #060606; pointer-events: auto; cursor: pointer; }
+    .top-pills { display: flex; gap: 8px; pointer-events: auto; }
+    .pill {
+      height: 26px;
+      border-radius: 999px;
+      font: 600 10px/1 'Inter', sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .pill-solid { background: #080808; color: #ffffff; border: 1px solid #080808; padding: 0 12px; }
+    .pill-outline { background: #ffffff; color: #111111; border: 1px solid #111111; padding: 0 14px; }
+    .pill-outline:hover { background: #080808; color: #ffffff; }
+
+    .bottom-lockup {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .tagline {
+      font: 500 13px/1.2 'Inter', sans-serif;
+      letter-spacing: -0.005em;
+      color: #3a3a3a;
+      margin-bottom: 8px;
+      white-space: nowrap;
+    }
+    .wordmark {
+      display: flex;
+      align-items: flex-start;
+      font-family: 'Archivo', 'Inter', sans-serif;
+      font-weight: 800;
+      font-stretch: 125%;
+      font-variation-settings: 'wdth' 125;
+      font-size: 40px;
+      line-height: 0.9;
+      letter-spacing: 0.02em;
+      color: #050505;
+    }
+    .wordmark sup { font: 700 11px/1 'Inter', sans-serif; margin: 1px 0 0 4px; }
+
+    .drag-hint {
+      position: fixed;
+      right: 32px;
+      bottom: 34px;
+      z-index: 20;
+      font: 600 9px/1 'Inter', sans-serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #9a9a9a;
+      pointer-events: none;
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      .drag-hint { right: 50%; bottom: auto; top: 74%; transform: translateX(50%); }
+    }
+
+    #capture-cursor {
+      position: fixed;
+      top: 0; left: 0;
+      width: 44px; height: 44px;
+      z-index: 99;
+      pointer-events: none;
+      display: none;
+      will-change: transform;
+      overflow: visible;
+    }
+    body.is-capture #capture-cursor { display: block; }
+    #capture-cursor .hand-closed { display: none; }
+    #capture-cursor.is-pressed .hand-open { display: none; }
+    #capture-cursor.is-pressed .hand-closed { display: inline; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+
+    <header class="top-bar">
+      <div class="brand-dot" id="brand-dot" role="button" tabindex="0" aria-label="VELA"></div>
+      <div class="top-pills">
+        <button class="pill pill-solid" id="lang-pill" type="button">EN</button>
+        <button class="pill pill-outline" type="button">Manifest</button>
+      </div>
+    </header>
+
+    <footer class="bottom-lockup">
+      <p class="tagline">Precision aerodynamics, machined to hold still in mid-air</p>
+      <div class="wordmark" aria-label="VELA">VELA<sup>®</sup></div>
+    </footer>
+
+    <div class="drag-hint">Drag to rotate</div>
+
+    <!-- Scripted cursor for ?capture=1 (open hand, closed hand while pressed) -->
+    <svg id="capture-cursor" viewBox="0 0 32 32" aria-hidden="true">
+      <g style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35))">
+        <path class="hand-open" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"
+          d="M10.2 17.4V8.6c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v6.1-8.3c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v8.3-7c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v7.6-5.2c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v9.6c0 4.7-3 8.4-7.8 8.4h-1.4c-2.6 0-4.3-1-5.9-3.2l-3.9-5.6c-.6-.9-.4-2 .4-2.6.8-.6 1.9-.5 2.6.3l1.6 1.7z" />
+        <path class="hand-closed" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"
+          d="M9.6 14.6c0-1 .8-1.7 1.7-1.7.9 0 1.7.7 1.7 1.7v-1.2c0-1 .8-1.7 1.7-1.7s1.7.7 1.7 1.7v-.4c0-1 .8-1.7 1.7-1.7s1.7.7 1.7 1.7v.6c0-1 .8-1.7 1.7-1.7s1.7.7 1.7 1.7v6.4c0 4.4-2.9 7.6-7.4 7.6h-1.6c-2.6 0-4.3-1.1-5.7-3.3l-1.5-2.5c-.5-.9-.4-1.9.4-2.5.8-.6 1.8-.5 2.4.2l.3.4z" />
+      </g>
+    </svg>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ───────────────────────── basics ───────────────────────── */
+    const DURATION = 7.4;
+    const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+    if (isCapture) document.body.classList.add('is-capture');
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('gl');
+    const cursorEl = document.getElementById('capture-cursor');
+
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+    const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+    /* ───────────────────────── renderer / camera ───────────────────────── */
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setClearColor(0xffffff, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    // A long lens keeps the object calm: world height at z = 0 is always 10 units.
+    const FOV = 20;
+    const HALF_H = 5;
+    const CAM_D = HALF_H / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 2, 80);
+    camera.position.set(0, 0, CAM_D);
+
+    const scene = new THREE.Scene();
+
+    /* ───────────────────────── studio environment (built, not loaded) ───────────────────────── */
+    function buildEnvironment() {
+      // Equirectangular HDR studio drawn in code. Camera-facing chrome reflects the +z hemisphere:
+      // a lit cyc wall over a crisp horizon, softboxes and a top light above it, a dark floor below,
+      // one hard edge strip and a rim light behind. Values > 1 are light sources.
+      const W = 1024, H = 512;
+      const data = new Float32Array(W * H * 4);
+      const FRONT = Math.PI / 2;            // atan2(z, x) of (0, 0, 1)
+      const dphi = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+      const rect = (phi, th, p0, t0, hw, hh, f) =>
+        (1 - smooth((Math.abs(dphi(phi, p0)) - hw) / f + 0.5)) * (1 - smooth((Math.abs(th - t0) - hh) / f + 0.5));
+      for (let j = 0; j < H; j++) {
+        const th = ((j + 0.5) / H - 0.5) * Math.PI;
+        const y = Math.sin(th);
+        for (let i = 0; i < W; i++) {
+          const phi = ((i + 0.5) / W - 0.5) * Math.PI * 2;
+          const z = Math.cos(th) * Math.sin(phi);
+          const above = smooth((th + 0.36) / 0.02 + 0.5);
+          let v = lerp(lerp(0.06, 0.22, smooth((-th - 0.36) / 1.0)), lerp(0.3, 0.46, smooth(th / 1.2)), above);
+          // lit cyc wall just above the horizon: polished bands read bright-over-dark with a crisp line
+          v += 1.15 * above * (1 - smooth((th - 0.24) / 0.16 + 0.5)) * smooth(z / 0.35 + 0.3);
+          v = lerp(v, 0.22, smooth(-z / 0.6) * 0.7);
+          // softboxes above the horizon (front-left, front, front-right) and a top light
+          v += 3.2 * rect(phi, th, FRONT - 0.34, 0.44, 0.27, 0.15, 0.07);
+          v += 2.6 * rect(phi, th, FRONT - 0.95, 0.42, 0.24, 0.38, 0.09) * (0.8 + 0.2 * Math.cos(th * 2));
+          v += 1.7 * rect(phi, th, FRONT + 0.05, 0.66, 0.36, 0.18, 0.12);
+          v += 2.2 * rect(phi, th, FRONT + 0.88, 0.3, 0.11, 0.42, 0.05);
+          v += 1.4 * rect(phi, th, FRONT, 1.25, 1.6, 0.22, 0.16);
+          // one hard strip far right for a crisp edge glint
+          v += 3.0 * rect(phi, th, FRONT + 1.5, 0.1, 0.035, 0.6, 0.025);
+          // rim light from behind
+          v += 1.4 * rect(phi, th, -FRONT + 0.3, 0.5, 0.5, 0.18, 0.08);
+          const k = (j * W + i) * 4;
+          data[k] = v; data[k + 1] = v * 1.005; data[k + 2] = v * 1.03; data[k + 3] = 1;
+        }
+      }
+      const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.LinearSRGBColorSpace;
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const rt = pmrem.fromEquirectangular(tex);
+      pmrem.dispose();
+      tex.dispose();
+      return rt.texture;
+    }
+
+    /* ───────────────────────── procedural textures ───────────────────────── */
+    // Hex facets for the compound eyes (normal map).
+    function hexNormalTexture(size = 512, cellsAcross = 40) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const s = size / (cellsAcross * Math.sqrt(3));
+      const S3 = Math.sqrt(3);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const px = x / s, py = y / s;
+          let q = (S3 / 3) * px - py / 3, r = (2 / 3) * py;
+          let cx = q, cz = r, cy = -q - r;
+          let rx = Math.round(cx), ry = Math.round(cy), rz = Math.round(cz);
+          const dx = Math.abs(rx - cx), dy = Math.abs(ry - cy), dz = Math.abs(rz - cz);
+          if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+          const hx = s * S3 * (rx + rz / 2), hy = s * 1.5 * rz;
+          const ox = (x - hx) / s, oy = (y - hy) / s;
+          const rr = Math.min(1, Math.hypot(ox, oy) / 0.95);
+          const k = 0.55 + 1.6 * Math.pow(rr, 6);
+          let nx = ox * k, ny = oy * k;
+          const nl = Math.hypot(nx, ny, 1);
+          const i = (y * size + x) * 4;
+          img.data[i] = ((nx / nl) * 0.5 + 0.5) * 255;
+          img.data[i + 1] = ((-ny / nl) * 0.5 + 0.5) * 255;
+          img.data[i + 2] = ((1 / nl) * 0.5 + 0.5) * 255;
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      return t;
+    }
+
+    // Wing outline in wing space: x along the span (0 → L), y across the chord (leading edge positive).
+    function wingEdges(u, kind) {
+      const tip = Math.pow(Math.max(0, 1 - Math.pow(u, 3.4)), 0.45);
+      if (kind === 'fore') {
+        const lead = 0.12 + 0.07 * Math.sin(Math.PI * Math.min(1, u * 0.95));
+        const trail = 0.08 + 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 0.8);
+        return [lead * tip, -trail * tip];
+      }
+      const lead = 0.1 + 0.1 * Math.sin(Math.PI * u);
+      const trail = 0.07 + 0.48 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62)), 0.78);
+      return [lead * tip, -trail * tip];
+    }
+
+    // Veins are generated in (u, w) wing space: u along the span, w across the chord from trailing (0)
+    // to leading (1). Longitudinal veins fan out from the root; seeded cross veins close them into cells,
+    // and every cell gets its own slight tilt in a normal map, so the panes catch the light one by one.
+    const VEIN_LEVELS = { fore: [0.9, 0.72, 0.53, 0.34, 0.16], hind: [0.8, 0.55, 0.3] };
+    function veinW(kind, i, u) {
+      const lev = VEIN_LEVELS[kind][i];
+      const base = lerp(0.5 + (lev - 0.5) * 0.45, lev + (lev - 0.5) * 0.08, Math.pow(u, 0.65));
+      return clamp(base + 0.022 * Math.sin(u * Math.PI * 1.6 + i * 1.7) * Math.sin(Math.PI * u), 0.03, 0.95);
+    }
+
+    function wingTextures(kind, L, chord) {
+      let ymin = 0, ymax = 0;
+      for (let i = 0; i <= 200; i++) {
+        const [a, b] = wingEdges(i / 200, kind);
+        ymax = Math.max(ymax, a * chord); ymin = Math.min(ymin, b * chord);
+      }
+      const W = 2048, H = Math.round(2048 * (ymax - ymin) / L);
+      const toPx = (u, w) => {
+        const [a, b] = wingEdges(clamp(u, 0, 1), kind);
+        const y = lerp(b, a, w) * chord;
+        return [u * W, (ymax - y) / (ymax - ymin) * H];
+      };
+      const outline = () => {
+        const path = new Path2D();
+        for (let i = 0; i <= 240; i++) { const [x, y] = toPx(i / 240, 1); i ? path.lineTo(x, y) : path.moveTo(x, y); }
+        for (let i = 240; i >= 0; i--) { const [x, y] = toPx(i / 240, 0); path.lineTo(x, y); }
+        path.closePath();
+        return path;
+      };
+      const rng = mulberry32(kind === 'fore' ? 404 : 1404);
+      const levels = VEIN_LEVELS[kind];
+      const veins = [];   // { pts: [[x,y]...], w }
+      const line = (fn, u0, u1, w, n = 70) => {
+        const pts = [];
+        for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n); pts.push(toPx(u, fn(u))); }
+        veins.push({ pts, w });
+      };
+      const rows = [() => 0.975, ...levels.map((_, i) => (u) => veinW(kind, i, u))];
+      line(rows[0], 0.0, 0.99, 14);                                      // costa (leading edge spar)
+      levels.forEach((_, i) => line(rows[i + 1], 0.0, 0.97 - i * 0.04, i === 0 ? 9.5 : 8));
+      // cross veins: fewer and larger cells toward the trailing edge
+      for (let r = 0; r < rows.length - 1; r++) {
+        let u = 0.1 + rng() * 0.08 + (r % 2) * 0.05;
+        const stepBase = (kind === 'fore' ? 0.12 : 0.15) * (1 + r * 0.18);
+        while (u < 0.9 - r * 0.04) {
+          const u2 = u + (rng() - 0.35) * 0.05;
+          const a = [u, rows[r](u)], b = [u2, rows[r + 1](u2)];
+          const pts = [];
+          for (let i = 0; i <= 8; i++) {
+            const t = i / 8;
+            const uu = lerp(a[0], b[0], t) + Math.sin(Math.PI * t) * 0.008;
+            pts.push(toPx(uu, lerp(a[1], b[1], t)));
+          }
+          veins.push({ pts, w: 5 });
+          u += stepBase * (0.75 + rng() * 0.55);
+        }
+      }
+      const last = rows[rows.length - 1];
+      for (let u = 0.18; u < 0.86; u += 0.2 + rng() * 0.06) {
+        veins.push({ pts: [toPx(u, last(u)), toPx(u + 0.04, 0.015)], w: 4.5 });
+      }
+
+      const stroke = (cx, v, col) => {
+        cx.strokeStyle = col; cx.lineCap = 'round'; cx.lineJoin = 'round';
+        const n = v.pts.length - 1;
+        cx.beginPath();
+        cx.moveTo(v.pts[0][0], v.pts[0][1]);
+        for (let k = 1; k <= n; k++) cx.lineTo(v.pts[k][0], v.pts[k][1]);
+        cx.lineWidth = v.w;
+        cx.stroke();
+      };
+
+      // colour + alpha
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.save();
+      ctx.clip(outline());
+      const g = ctx.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, 'rgba(230,235,244,0.24)');
+      g.addColorStop(0.3, 'rgba(238,242,248,0.12)');
+      g.addColorStop(1, 'rgba(242,245,250,0.08)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      if (kind === 'fore') {   // pterostigma: a small solid cell on the leading edge
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) { const [x, y] = toPx(lerp(0.6, 0.71, i / 24), 0.975); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        for (let i = 24; i >= 0; i--) { const u = lerp(0.6, 0.71, i / 24); const [x, y] = toPx(u, lerp(0.975, veinW(kind, 0, u), 0.8)); ctx.lineTo(x, y); }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(58,66,84,0.92)';
+        ctx.fill();
+      }
+      veins.forEach((v) => stroke(ctx, v, 'rgba(176,184,198,0.97)'));
+      ctx.restore();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(176,184,198,0.96)';
+      ctx.stroke(outline());
+
+      // metalness (B) / roughness (G): veins are polished metal, the membrane is a smooth film
+      const m = document.createElement('canvas'); m.width = W; m.height = H;
+      const mx = m.getContext('2d');
+      mx.fillStyle = 'rgb(0,10,0)'; mx.fillRect(0, 0, W, H);
+      mx.save(); mx.clip(outline());
+      veins.forEach((v) => stroke(mx, v, 'rgb(0,52,255)'));
+      mx.restore();
+      mx.lineWidth = 4.5; mx.strokeStyle = 'rgb(0,52,255)'; mx.stroke(outline());
+
+      // per-cell facet normals: flood-fill the panes between veins and tilt each one a little
+      const nrm = document.createElement('canvas'); nrm.width = W; nrm.height = H;
+      const nx = nrm.getContext('2d');
+      const vein = mx.getImageData(0, 0, W, H).data;
+      const inside = ctx.getImageData(0, 0, W, H).data;
+      const out = nx.createImageData(W, H);
+      const label = new Int32Array(W * H).fill(-1);
+      const stack = new Int32Array(W * H);
+      const tilts = [];
+      for (let p0 = 0; p0 < W * H; p0++) {
+        if (label[p0] !== -1 || vein[p0 * 4 + 2] > 100 || inside[p0 * 4 + 3] < 8) continue;
+        const id = tilts.length;
+        tilts.push([(rng() - 0.5) * 0.18, (rng() - 0.5) * 0.18, 0, 0, 0, 0, 0]);
+        let sp = 0; stack[sp++] = p0; label[p0] = id;
+        while (sp) {
+          const q = stack[--sp];
+          const qx = q % W, qy = (q / W) | 0;
+          const nb = [qx > 0 ? q - 1 : -1, qx < W - 1 ? q + 1 : -1, qy > 0 ? q - W : -1, qy < H - 1 ? q + W : -1];
+          for (const r of nb) {
+            if (r < 0 || label[r] !== -1 || vein[r * 4 + 2] > 100 || inside[r * 4 + 3] < 8) continue;
+            label[r] = id; stack[sp++] = r;
+          }
+        }
+      }
+      // cell bounds, so each pane can bulge very slightly like a pillow of glass
+      for (let q = 0; q < W * H; q++) {
+        const id = label[q]; if (id < 0) continue;
+        const t = tilts[id], qx = q % W, qy = (q / W) | 0;
+        if (!t[6]) { t[2] = qx; t[3] = qx; t[4] = qy; t[5] = qy; t[6] = 1; }
+        if (qx < t[2]) t[2] = qx; if (qx > t[3]) t[3] = qx; if (qy < t[4]) t[4] = qy; if (qy > t[5]) t[5] = qy;
+      }
+      for (let q = 0; q < W * H; q++) {
+        const id = label[q];
+        let tx = 0, ty = 0;
+        if (id >= 0) {
+          const t = tilts[id], qx = q % W, qy = (q / W) | 0;
+          const hw = Math.max(4, (t[3] - t[2]) / 2), hh = Math.max(4, (t[5] - t[4]) / 2);
+          tx = t[0] + clamp((qx - (t[2] + t[3]) / 2) / hw, -1, 1) * 0.09;
+          ty = t[1] - clamp((qy - (t[4] + t[5]) / 2) / hh, -1, 1) * 0.09;
+        }
+        const l = Math.hypot(tx, ty, 1);
+        out.data[q * 4] = (tx / l * 0.5 + 0.5) * 255;
+        out.data[q * 4 + 1] = (ty / l * 0.5 + 0.5) * 255;
+        out.data[q * 4 + 2] = (1 / l * 0.5 + 0.5) * 255;
+        out.data[q * 4 + 3] = 255;
+      }
+      nx.putImageData(out, 0, 0);
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      const mr = new THREE.CanvasTexture(m);
+      mr.anisotropy = 8;
+      const normal = new THREE.CanvasTexture(nrm);
+      normal.anisotropy = 8;
+      return { map, mr, normal, ymin, ymax };
+    }
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /* ───────────────────────── materials ───────────────────────── */
+    const MAT = {};
+    function buildMaterials() {
+      MAT.chrome = new THREE.MeshPhysicalMaterial({ color: 0xf3f5f9, metalness: 1, roughness: 0.055 });
+      MAT.chromeSoft = new THREE.MeshPhysicalMaterial({ color: 0xe6eaf1, metalness: 1, roughness: 0.16 });
+      MAT.cobalt = new THREE.MeshPhysicalMaterial({
+        color: 0x1a40f0, metalness: 1, roughness: 0.14,
+        clearcoat: 1, clearcoatRoughness: 0.03,
+        iridescence: 0.25, iridescenceIOR: 1.5, iridescenceThicknessRange: [120, 380],
+      });
+      MAT.gunmetal = new THREE.MeshPhysicalMaterial({ color: 0x2a2f3a, metalness: 1, roughness: 0.32 });
+      MAT.eye = new THREE.MeshPhysicalMaterial({
+        color: 0x05070c, metalness: 0.0, roughness: 0.07,
+        clearcoat: 1, clearcoatRoughness: 0.02,
+        normalMap: hexNormalTexture(), normalScale: new THREE.Vector2(0.9, 0.9),
+      });
+      MAT.eye.normalMap.repeat.set(3, 2);
+      MAT.seam = new THREE.MeshPhysicalMaterial({ color: 0x0c0e13, metalness: 0.6, roughness: 0.45 });
+    }
+
+    function glassify(mat) {
+      // Premultiplied glass: the film fades with its alpha but keeps full-strength reflections.
+      mat.transparent = true;
+      mat.depthWrite = false;
+      mat.side = THREE.DoubleSide;
+      mat.blending = THREE.CustomBlending;
+      mat.blendEquation = THREE.AddEquation;
+      mat.blendSrc = THREE.OneFactor;
+      mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+      mat.blendSrcAlpha = THREE.OneFactor;
+      mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+      mat.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `float aGlass = clamp(diffuseColor.a, 0.0, 1.0);
+           vec3 specPart = max(outgoingLight - totalDiffuse, vec3(0.0));
+           gl_FragColor = vec4(totalDiffuse * aGlass + specPart, aGlass);`
+        );
+      };
+      return mat;
+    }
+
+    /* ───────────────────────── geometry helpers ───────────────────────── */
+    function mesh(geo, mat, parent, pos, rot, scale) {
+      const m = new THREE.Mesh(geo, mat);
+      if (pos) m.position.copy(pos);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2], rot[3] || 'XYZ');
+      if (scale) m.scale.set(scale[0], scale[1], scale[2]);
+      parent.add(m);
+      return m;
+    }
+    function ellipsoid(rx, ry, rz, mat, parent, pos, rot, seg = 72) {
+      const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.6));
+      g.scale(rx, ry, rz);
+      return mesh(g, mat, parent, pos, rot);
+    }
+    function shell(rx, ry, rz, phi0, phiLen, th0, thLen, mat, parent, pos, rot) {
+      const g = new THREE.SphereGeometry(1, 72, 48, phi0, phiLen, th0, thLen);
+      g.scale(rx, ry, rz);
+      return mesh(g, mat, parent, pos, rot);
+    }
+    function rod(a, b, r0, r1, mat, parent, radial = 28, open = true) {
+      const len = a.distanceTo(b);
+      const g = new THREE.CylinderGeometry(r1, r0, len, radial, 1, open);
+      g.translate(0, len / 2, 0);
+      const m = new THREE.Mesh(g, mat);
+      m.position.copy(a);
+      m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize());
+      parent.add(m);
+      return m;
+    }
+    function ball(r, mat, parent, pos, seg = 32) {
+      return mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7)), mat, parent, pos);
+    }
+    function ring(R, r, mat, parent, pos, axis) {
+      const g = new THREE.TorusGeometry(R, r, 16, 72);
+      const m = mesh(g, mat, parent, pos);
+      if (axis) m.quaternion.setFromUnitVectors(V3(0, 0, 1), axis.clone().normalize());
+      return m;
+    }
+    // Hex bolt head sitting on a surface point with a normal.
+    function bolt(r, mat, parent, pos, normal) {
+      const g = new THREE.CylinderGeometry(r, r * 1.04, r * 0.55, 6, 1);
+      g.translate(0, r * 0.2, 0);
+      const m = new THREE.Mesh(g, mat);
+      m.position.copy(pos);
+      m.quaternion.setFromUnitVectors(V3(0, 1, 0), normal.clone().normalize());
+      parent.add(m);
+      return m;
+    }
+    // Point + normal on an axis-aligned ellipsoid surface (direction given in ellipsoid space).
+    function onEllipsoid(center, rx, ry, rz, dir) {
+      const d = dir.clone().normalize();
+      const k = 1 / Math.sqrt((d.x / rx) ** 2 + (d.y / ry) ** 2 + (d.z / rz) ** 2);
+      const p = V3(d.x * k, d.y * k, d.z * k);
+      const n = V3(p.x / (rx * rx), p.y / (ry * ry), p.z / (rz * rz)).normalize();
+      return { p: p.add(center), n };
+    }
+
+    /* ───────────────────────── the machine: VELA hornet ───────────────────────── */
+    const insect = new THREE.Group();     // positioned + rotated by the physics
+    const model = new THREE.Group();      // offset so rotation pivots at the waist
+    insect.add(model);
+    const wings = [];                     // { pivot, side, kind, baseDroop, baseSweep }
+    const MODEL_PIVOT_Y = -0.9;
+    const MODEL_HEIGHT = 7.35;            // antenna tips → stinger tip
+
+    function buildInsect() {
+      const M = MAT;
+      model.position.set(0, -MODEL_PIVOT_Y, 0);
+
+      /* thorax: gunmetal core, split cobalt dorsal plates, chrome side panels, collar and rivet rows */
+      const T = V3(0, 0, 0);
+      ellipsoid(0.7, 0.8, 0.52, M.gunmetal, model, T);
+      shell(0.745, 0.845, 0.585, 0.2, Math.PI / 2 - 0.235, 0.34, 2.2, M.cobalt, model, T);
+      shell(0.745, 0.845, 0.585, Math.PI / 2 + 0.035, Math.PI / 2 - 0.235, 0.34, 2.2, M.cobalt, model, T);
+      shell(0.77, 0.865, 0.6, -0.12, 0.42, 0.22, 2.7, M.chrome, model, T);
+      shell(0.77, 0.865, 0.6, Math.PI - 0.3, 0.42, 0.22, 2.7, M.chrome, model, T);
+      ring(0.4, 0.085, M.chrome, model, V3(0, 0.68, 0.04), V3(0, 1, 0)).scale.set(1, 0.8, 1);    // pronotum collar
+      ellipsoid(0.24, 0.17, 0.15, M.chrome, model, V3(0, -0.64, 0.33));                        // scutellum
+      bolt(0.04, M.chromeSoft, model, V3(0, -0.6, 0.475), V3(0, 0.25, 1));
+      for (const sx of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const yy = lerp(-0.42, 0.5, i / 5);
+          const { p, n } = onEllipsoid(T, 0.75, 0.85, 0.59, V3(0.13 * sx, yy, 0.56));
+          bolt(0.034, M.chromeSoft, model, p, n);
+        }
+      }
+      {
+        const pts = [];
+        for (let i = 0; i <= 24; i++) {
+          const y = lerp(-0.6, 0.66, i / 24);
+          pts.push(V3(0, y, 0.585 * Math.sqrt(Math.max(0, 1 - (y / 0.845) ** 2)) + 0.01));
+        }
+        mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.05, 16, false), M.chrome, model);
+      }
+
+      /* neck + head */
+      rod(V3(0, 0.7, 0.02), V3(0, 0.98, 0.06), 0.24, 0.2, M.gunmetal, model);
+      ring(0.29, 0.075, M.cobalt, model, V3(0, 0.92, 0.07), V3(0, 1, 0)).scale.set(1, 0.84, 1);   // cobalt collar
+      const H = V3(0, 1.3, 0.1);
+      ellipsoid(0.5, 0.38, 0.36, M.chrome, model, H);                                         // head capsule
+      {
+        const pts = [];
+        for (let i = 0; i <= 16; i++) {
+          const y = lerp(1.0, 1.56, i / 16);
+          pts.push(V3(0, y, 0.1 + 0.36 * Math.sqrt(Math.max(0, 1 - ((y - 1.3) / 0.38) ** 2)) + 0.012));
+        }
+        mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.034, 12, false), M.chromeSoft, model);
+      }
+      ellipsoid(0.26, 0.15, 0.17, M.chrome, model, V3(0, 1.6, 0.17));                         // face plate
+      for (const s of [-1, 1]) {
+        ellipsoid(0.22, 0.34, 0.3, M.eye, model, V3(0.4 * s, 1.3, 0.1), [0, 0.3 * s, -0.2 * s]);   // compound eye
+        bolt(0.03, M.chromeSoft, model, V3(0.14 * s, 1.66, 0.3), V3(0.2 * s, 0.3, 1));
+        // mandibles: quarter-arc hooks that almost meet in front of the face
+        const sideG = new THREE.Group();
+        sideG.scale.x = s;
+        model.add(sideG);
+        mesh(new THREE.TorusGeometry(0.19, 0.05, 16, 40, 1.25), M.chrome, sideG, V3(0, 1.66, 0.06));
+        ball(0.062, M.gunmetal, sideG, V3(0.19, 1.66, 0.06));
+        // antenna: socket, scape, elbow, segmented flagellum
+        const base = V3(0.12 * s, 1.56, 0.34);
+        ring(0.065, 0.024, M.cobalt, model, base, V3(0, 0.3, 1));
+        const elbow = V3(0.26 * s, 1.95, 0.46);
+        rod(base, elbow, 0.06, 0.054, M.chrome, model, 20);
+        ball(0.066, M.cobalt, model, elbow);
+        const flag = new THREE.CatmullRomCurve3([elbow, V3(0.48 * s, 2.28, 0.44), V3(0.86 * s, 2.52, 0.32), V3(1.22 * s, 2.6, 0.16)]);
+        const N = 12;
+        for (let k = 0; k < N; k++) {
+          const a = flag.getPoint(k / N), b = flag.getPoint((k + 0.88) / N);
+          const r = lerp(0.055, 0.036, k / N);
+          rod(a, b, r, r * 0.92, M.chrome, model, 18);
+          ball(r * 1.1, k % 3 === 2 ? M.cobalt : M.chromeSoft, model, a, 18);
+        }
+        ball(0.036, M.chrome, model, flag.getPoint(1));
+      }
+
+      /* waist */
+      rod(V3(0, -0.72, 0.0), V3(0, -1.08, -0.02), 0.16, 0.14, M.chrome, model);
+      ring(0.16, 0.035, M.cobalt, model, V3(0, -0.86, 0.0), V3(0, 1, 0));
+
+      /* abdomen: telescoping lathe rings, cobalt bands with chrome trailing rims */
+      const ab = new THREE.Group();
+      ab.position.set(0, -1.02, -0.02);
+      ab.rotation.x = 0.05;
+      model.add(ab);
+      const L = 3.25, Rmax = 0.9;
+      const R = (s) => (s <= 0 ? 0.14 : Rmax * Math.pow(Math.sin(Math.PI * Math.pow(clamp(s, 0, 1), 0.6)), 0.72) + 0.02);
+      const bounds = [0.0, 0.16, 0.32, 0.47, 0.61, 0.74, 0.85, 0.93];
+      const segMats = [M.chrome, M.cobalt, M.chrome, M.cobalt, M.chrome, M.cobalt, M.chrome];
+      for (let k = 0; k < bounds.length - 1; k++) {
+        const s0 = Math.max(0.005, bounds[k] - (k ? 0.03 : 0)), s1 = bounds[k + 1];
+        // Profile in increasing y (tail end first) so the lathe faces outward:
+        // tucked inner lip, rolled rim, then the band up to its head end, which slides under the band before it.
+        const y1 = -s1 * L;
+        const pts = [
+          new THREE.Vector2(R(s1) * 0.9, y1),
+          new THREE.Vector2(R(s1) * 1.02, y1 + 0.012),
+          new THREE.Vector2(R(s1) * 1.045, y1 + 0.032),
+        ];
+        const n = 20;
+        for (let i = 1; i <= n; i++) {
+          const s = lerp(s1 - 0.012, s0, i / n);
+          const frac = (s1 - s) / (s1 - s0);
+          const tuck = k ? lerp(1, 0.9, smooth((frac - 0.72) / 0.28)) : 1;
+          const bulge = 1.0 + 0.022 * Math.sin(Math.PI * frac);
+          pts.push(new THREE.Vector2(R(s) * bulge * tuck, -s * L + 0.032 * (1 - i / n)));
+        }
+        if (!k) pts.push(new THREE.Vector2(0.12, -s0 * L + 0.02));
+        const g = new THREE.LatheGeometry(pts, 96);
+        g.scale(1, 1, 0.8);
+        mesh(g, segMats[k], ab);
+        // dark seam where this band slides under the previous one
+        if (k) ring(R(bounds[k]) * 0.985, 0.022, M.seam, ab, V3(0, -bounds[k] * L - 0.004, 0), V3(0, 1, 0)).scale.set(1, 0.8, 1);
+        // bolts on cobalt bands
+        if (segMats[k] === M.cobalt) {
+          const sm = (s0 + s1) / 2;
+          for (let j = -3; j <= 3; j++) {
+            const a = j * 0.36;
+            const r = R(sm) * 1.03;
+            const p = V3(Math.sin(a) * r, -sm * L, Math.cos(a) * r * 0.8);
+            bolt(0.035, M.chromeSoft, ab, p, V3(Math.sin(a), 0, Math.cos(a) / 0.8));
+          }
+        }
+      }
+      // stinger
+      {
+        const s1 = 0.93;
+        const pts = [new THREE.Vector2(0.001, -L * 1.1), new THREE.Vector2(0.03, -L * 1.06), new THREE.Vector2(R(s1) * 0.7, -s1 * L + 0.02)];
+        const g = new THREE.LatheGeometry(pts, 48);
+        g.scale(1, 1, 0.8);
+        mesh(g, M.chrome, ab);
+        ring(R(0.95) * 0.62, 0.02, M.cobalt, ab, V3(0, -0.965 * L, 0), V3(0, 1, 0)).scale.set(1, 1, 1);
+      }
+
+      /* legs: machined segments, tucked under the wings and reaching behind the letters */
+      const legDefs = [
+        { hip: [0.38, 0.4, -0.2], knee: [1.02, 0.86, -0.36], ankle: [1.32, 1.56, -0.5], foot: [1.42, 2.04, -0.56] },
+        { hip: [0.44, 0.0, -0.26], knee: [1.28, 0.06, -0.45], ankle: [1.9, -0.52, -0.66], foot: [2.14, -0.98, -0.76] },
+        { hip: [0.38, -0.4, -0.24], knee: [1.14, -0.8, -0.45], ankle: [1.54, -1.78, -0.72], foot: [1.7, -2.42, -0.82] },
+      ];
+      for (const s of [-1, 1]) {
+        for (const d of legDefs) {
+          const hip = V3(d.hip[0] * s, d.hip[1], d.hip[2]);
+          const knee = V3(d.knee[0] * s, d.knee[1], d.knee[2]);
+          const ankle = V3(d.ankle[0] * s, d.ankle[1], d.ankle[2]);
+          const foot = V3(d.foot[0] * s, d.foot[1], d.foot[2]);
+          const femDir = knee.clone().sub(hip).normalize();
+          const tibDir = ankle.clone().sub(knee).normalize();
+          const hinge = femDir.clone().cross(tibDir).normalize();
+          ball(0.17, M.gunmetal, model, hip);
+          ring(0.15, 0.035, M.chrome, model, hip.clone().lerp(knee, 0.14), femDir);
+          rod(hip, knee, 0.12, 0.1, M.chrome, model);
+          const s0 = hip.clone().lerp(knee, 0.42), s1 = hip.clone().lerp(knee, 0.86);
+          rod(s0, s1, 0.138, 0.122, M.cobalt, model);
+          ring(0.134, 0.018, M.chrome, model, s0, femDir);
+          ring(0.12, 0.018, M.chrome, model, s1, femDir);
+          ball(0.11, M.chrome, model, knee);
+          rod(knee.clone().addScaledVector(hinge, -0.14), knee.clone().addScaledVector(hinge, 0.14), 0.07, 0.07, M.gunmetal, model, 24, false);
+          bolt(0.05, M.chromeSoft, model, knee.clone().addScaledVector(hinge, hinge.z > 0 ? 0.14 : -0.14), hinge.z > 0 ? hinge : hinge.clone().negate());
+          rod(knee, ankle, 0.085, 0.066, M.chrome, model);
+          const out = tibDir.clone().cross(hinge).normalize();
+          if (out.x * s < 0) out.negate();
+          for (let k = 1; k <= 3; k++) {
+            const p = knee.clone().lerp(ankle, 0.28 + k * 0.17);
+            rod(p, p.clone().addScaledVector(out, 0.13).addScaledVector(tibDir, 0.07), 0.024, 0.003, M.chrome, model, 10);
+          }
+          ball(0.078, M.cobalt, model, ankle);
+          let prev = ankle;
+          for (let k = 1; k <= 4; k++) {
+            const p = ankle.clone().lerp(foot, k / 4);
+            const r = 0.056 - k * 0.004;
+            rod(prev, p, r, r * 0.9, M.chrome, model, 16);
+            ball(r * 1.08, M.chromeSoft, model, p, 16);
+            prev = p;
+          }
+          const dir = foot.clone().sub(ankle).normalize();
+          for (const off of [-1, 1]) {
+            const side = V3(-dir.y, dir.x, 0).multiplyScalar(0.07 * off);
+            const tip = foot.clone().addScaledVector(dir, 0.18).add(side).add(V3(0, 0, -0.05));
+            rod(foot, tip, 0.03, 0.003, M.chrome, model, 10);
+          }
+        }
+      }
+
+      /* wings: hinge hubs + glass blades */
+      const wingSpec = [
+        { kind: 'fore', root: [0.62, 0.3, 0.36], L: 4.0, chord: 1.42, sweep: 0.17, droop: 0.36 },
+        { kind: 'hind', root: [0.56, -0.22, 0.3], L: 2.85, chord: 1.06, sweep: -0.3, droop: 0.4 },
+      ];
+      for (const ws of wingSpec) {
+        const tex = wingTextures(ws.kind, ws.L, ws.chord);
+        const geo = wingGeometry(ws.kind, ws.L, ws.chord, tex.ymin, tex.ymax);
+        const mat = glassify(new THREE.MeshPhysicalMaterial({
+          color: 0xffffff, map: tex.map, normalMap: tex.normal, normalScale: new THREE.Vector2(1, 1),
+          metalnessMap: tex.mr, roughnessMap: tex.mr, metalness: 1, roughness: 1,
+          ior: 1.6, iridescence: 0.25, iridescenceIOR: 1.3, iridescenceThicknessRange: [300, 480],
+          envMapIntensity: 1.5,
+        }));
+        for (const s of [-1, 1]) {
+          const pivot = new THREE.Group();
+          pivot.position.set(ws.root[0] * s, ws.root[1], ws.root[2]);
+          pivot.rotation.order = 'ZYX';
+          model.add(pivot);
+          const blade = new THREE.Mesh(s > 0 ? geo : mirrorX(geo), mat);
+          blade.renderOrder = ws.kind === 'fore' ? 6 : 5;
+          blade.userData.isWing = true;
+          pivot.add(blade);
+          // hinge: chrome hub with a cobalt bearing and a hex bolt
+          const hub = V3(ws.root[0] * s * 0.97, ws.root[1], ws.root[2] + 0.06);
+          const cyl = rod(hub.clone().add(V3(0, 0, -0.1)), hub.clone().add(V3(0, 0, 0.06)), 0.14, 0.13, M.chrome, model, 36);
+          cyl.geometry = new THREE.CylinderGeometry(0.13, 0.14, 0.16, 36, 1, false).translate(0, 0.08, 0);
+          ring(0.12, 0.028, M.cobalt, model, hub.clone().add(V3(0, 0, 0.06)), V3(0, 0, 1));
+          bolt(0.06, M.chromeSoft, model, hub.clone().add(V3(0, 0, 0.065)), V3(0, 0, 1));
+          wings.push({ pivot, side: s, kind: ws.kind, baseDroop: ws.droop, baseSweep: ws.sweep });
+        }
+      }
+
+      insect.traverse((o) => { if (o.isMesh && !o.userData.isWing) o.userData.isBody = true; });
+    }
+
+    function wingGeometry(kind, L, chord, ymin, ymax) {
+      const NU = 120, NW = 28;
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU;
+        const [a, b] = wingEdges(u, kind);
+        for (let j = 0; j <= NW; j++) {
+          const w = j / NW;
+          const x = u * L;
+          const y = lerp(b, a, w) * chord;
+          // gentle camber across the chord and a soft bend along the span
+          const z = -0.05 * chord * Math.pow(2 * w - 1, 2) + 0.05 * chord - 0.07 * Math.pow(u, 2);
+          pos.push(x, y, z);
+          uv.push(u, (y - ymin) / (ymax - ymin));
+        }
+      }
+      for (let i = 0; i < NU; i++) {
+        for (let j = 0; j < NW; j++) {
+          const a = i * (NW + 1) + j, b = a + NW + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+    function mirrorX(g) {
+      const m = g.clone();
+      m.scale(-1, 1, 1);
+      const ix = m.index.array;
+      for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+      m.index.needsUpdate = true;
+      m.computeVertexNormals();
+      return m;
+    }
+
+    /* ───────────────────────── type plane (letters are a real depth layer) ───────────────────────── */
+    const WORD = 'HOVER';
+    const TRACK_EM = -0.006;
+    const typeCanvas = document.createElement('canvas');
+    const typeTex = new THREE.CanvasTexture(typeCanvas);
+    typeTex.colorSpace = THREE.SRGBColorSpace;
+    typeTex.generateMipmaps = false;
+    typeTex.minFilter = THREE.LinearFilter;
+    typeTex.magFilter = THREE.LinearFilter;
+    const typeMat = new THREE.MeshBasicMaterial({ map: typeTex, transparent: true, toneMapped: false, alphaTest: 0.01, depthWrite: true });
+    const typePlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), typeMat);
+    typePlane.renderOrder = 2;
+    scene.add(typePlane);
+
+    let layout = { inkCx: 0.5, inkCy: 0.45, inkH: 0.4, inkW: 0.92 };
+
+    function inkBox(fontPx) {
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const w = Math.ceil(fontPx * WORD.length * 0.9 + fontPx), h = Math.ceil(fontPx * 1.6);
+      c.width = w; c.height = h;
+      ctx.font = `400 ${fontPx}px Anton`;
+      ctx.letterSpacing = `${TRACK_EM * fontPx}px`;
+      ctx.fillStyle = '#000';
+      const ox = fontPx * 0.3, oy = fontPx * 1.25;
+      ctx.fillText(WORD, ox, oy);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      return { l: x0 - ox, r: x1 + 1 - ox, t: y0 - oy, b: y1 + 1 - oy };
+    }
+
+    function drawType(Wpx, Hpx) {
+      typeCanvas.width = Wpx; typeCanvas.height = Hpx;
+      const ctx = typeCanvas.getContext('2d');
+      ctx.clearRect(0, 0, Wpx, Hpx);
+      const test = 300;
+      const box = inkBox(test);
+      const aspect = Wpx / Hpx;
+      const targetW = Wpx * (aspect > 1 ? 0.92 : 0.9);
+      let F = test * targetW / (box.r - box.l);
+      // never let the word grow taller than ~58% of the screen (very short, wide windows)
+      F = Math.min(F, test * (Hpx * 0.58) / (box.b - box.t));
+      const k = F / test;
+      const inkW = (box.r - box.l) * k, inkH = (box.b - box.t) * k;
+      const cx = Wpx / 2, cy = Hpx * 0.45;
+      const ox = cx - inkW / 2 - box.l * k;
+      const oy = cy - inkH / 2 - box.t * k;
+      ctx.font = `400 ${F}px Anton`;
+      ctx.letterSpacing = `${TRACK_EM * F}px`;
+      ctx.fillStyle = '#050505';
+      ctx.fillText(WORD, ox, oy);
+      typeTex.needsUpdate = true;
+      layout = { inkCx: 0.5, inkCy: 0.45, inkH: inkH / Hpx, inkW: inkW / Wpx };
+    }
+
+    /* ───────────────────────── contact shadow (rendered silhouette, blurred) ───────────────────────── */
+    const SH_RES = 512, SH_HALF = 5.2, SH_Z = -2.6;
+    const rtA = new THREE.WebGLRenderTarget(SH_RES, SH_RES, { depthBuffer: true });
+    const rtB = new THREE.WebGLRenderTarget(SH_RES, SH_RES, { depthBuffer: false });
+    const rtTight = new THREE.WebGLRenderTarget(SH_RES, SH_RES, { depthBuffer: false });
+    const rtSoft = new THREE.WebGLRenderTarget(SH_RES, SH_RES, { depthBuffer: false });
+    const shadowCam = new THREE.OrthographicCamera(-SH_HALF, SH_HALF, SH_HALF, -SH_HALF, 0.1, 40);
+    const shBody = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const shWing = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+    const blurMat = new THREE.ShaderMaterial({
+      uniforms: { tMap: { value: null }, uDir: { value: new THREE.Vector2() } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv;
+        void main(){
+          vec4 s = texture2D(tMap, vUv) * 0.2270270270;
+          s += (texture2D(tMap, vUv + uDir * 1.3846153846) + texture2D(tMap, vUv - uDir * 1.3846153846)) * 0.3162162162;
+          s += (texture2D(tMap, vUv + uDir * 3.2307692308) + texture2D(tMap, vUv - uDir * 3.2307692308)) * 0.0702702703;
+          gl_FragColor = s;
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    const blurScene = new THREE.Scene();
+    blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
+    const blurCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const shadowTight = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ color: 0x0a0f1e, alphaMap: rtTight.texture, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false }));
+    const shadowSoft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ color: 0x0a0f1e, alphaMap: rtSoft.texture, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false }));
+    shadowSoft.renderOrder = 0; shadowTight.renderOrder = 1;
+    scene.add(shadowSoft, shadowTight);
+
+    function blurInto(src, dst, radiusTexels, passes) {
+      let read = src;
+      for (let i = 0; i < passes; i++) {
+        blurMat.uniforms.tMap.value = read.texture;
+        blurMat.uniforms.uDir.value.set(radiusTexels / SH_RES, 0);
+        renderer.setRenderTarget(rtB); renderer.render(blurScene, blurCam);
+        blurMat.uniforms.tMap.value = rtB.texture;
+        blurMat.uniforms.uDir.value.set(0, radiusTexels / SH_RES);
+        renderer.setRenderTarget(dst); renderer.render(blurScene, blurCam);
+        read = dst;
+      }
+    }
+
+    const bodyMeshes = [], wingMeshes = [];
+    function renderShadow() {
+      // silhouette seen along the view axis, centred on the insect
+      shadowCam.position.set(insect.position.x, insect.position.y, 20);
+      shadowCam.lookAt(insect.position.x, insect.position.y, 0);
+      for (const m of bodyMeshes) { m.userData.mat = m.material; m.material = shBody; }
+      for (const m of wingMeshes) { m.userData.mat = m.material; m.material = shWing; }
+      const vis = [typePlane.visible, shadowSoft.visible, shadowTight.visible];
+      typePlane.visible = shadowSoft.visible = shadowTight.visible = false;
+      renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(rtA);
+      renderer.clear();
+      renderer.render(scene, shadowCam);
+      renderer.setClearColor(0xffffff, 1);
+      [typePlane.visible, shadowSoft.visible, shadowTight.visible] = vis;
+      for (const m of bodyMeshes) m.material = m.userData.mat;
+      for (const m of wingMeshes) m.material = m.userData.mat;
+      blurInto(rtA, rtTight, 1.2, 2);
+      blurInto(rtA, rtSoft, 3.4, 4);
+      renderer.setRenderTarget(null);
+
+      // place the shadow on a backdrop behind everything; the key light sits above and to the left
+      const k = (CAM_D - SH_Z) / CAM_D;
+      const size = SH_HALF * 2 * k;
+      const s = insectScale;
+      shadowTight.position.set((insect.position.x + 0.06 * s) * k, (insect.position.y - 0.32 * s) * k, SH_Z);
+      shadowTight.scale.set(size * 1.01, size * 1.01, 1);
+      shadowSoft.position.set((insect.position.x + 0.2 * s) * k, (insect.position.y - 0.9 * s) * k, SH_Z - 0.01);
+      shadowSoft.scale.set(size * 1.05, size * 1.05, 1);
+    }
+
+    /* ───────────────────────── layout / resize ───────────────────────── */
+    let vw = innerWidth, vh = innerHeight, pr = Math.min(devicePixelRatio || 1, 2);
+    let worldW = 16, insectScale = 0.82, insectHome = V3(0, 0, 0.42);
+
+    function resize() {
+      vw = innerWidth; vh = innerHeight; pr = Math.min(devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(pr);
+      renderer.setSize(vw, vh, false);
+      camera.aspect = vw / vh;
+      camera.updateProjectionMatrix();
+      worldW = HALF_H * 2 * camera.aspect;
+      typePlane.scale.set(worldW, HALF_H * 2, 1);
+      drawType(Math.round(vw * pr), Math.round(vh * pr));
+      // The machine is ~1.5x the cap height, and never wider than ~half the word.
+      const inkHWorld = layout.inkH * HALF_H * 2;
+      insectScale = camera.aspect >= 1
+        ? Math.min((inkHWorld * 1.38) / MODEL_HEIGHT, (layout.inkW * worldW * 0.66) / 9.4)
+        : Math.min((inkHWorld * 2.2) / MODEL_HEIGHT, (worldW * 0.86) / 9.4);   // portrait: the word is short, let the machine lead
+      insect.scale.setScalar(insectScale);
+      const cyWorld = (0.5 - layout.inkCy) * HALF_H * 2;
+      insectHome = V3(0, cyWorld - 0.1 * insectScale, 0.6 * insectScale);
+      needsRender = true;
+    }
+
+    /* ───────────────────────── physics (one step function for live + capture) ───────────────────────── */
+    // Spring on every degree of freedom. K/C give a short, slightly underdamped settle (zeta ≈ 0.62).
+    const K = 150, C = 15.2;
+    const KW = 90, CW = 9.5;           // softer spring for the wings' secondary motion
+    function newState() {
+      return { yaw: 0, yawV: 0, pitch: 0, pitchV: 0, turn: 0, turnV: 0, px: 0, pxV: 0, py: 0, pyV: 0, fan: 0, fanV: 0, flex: 0, flexV: 0,
+        dragging: false, sx: 0, sy: 0 };
+    }
+    function spring(S, key, target, k, c, dt) {
+      const v = key + 'V';
+      S[v] += (k * (target - S[key]) - c * S[v]) * dt;
+      S[key] += S[v] * dt;
+    }
+    function stepPhysics(S, inp, dt) {
+      const aspect = vw / vh;
+      if (inp.pressed && !S.dragging) { S.dragging = true; S.sx = inp.nx; S.sy = inp.ny; }
+      if (!inp.pressed && S.dragging) S.dragging = false;
+
+      let tYaw = 0, tPitch = 0, tTurn = 0, tPx = 0, tPy = 0, tFan = 0;
+      if (S.dragging) {
+        const dx = (inp.nx - S.sx) * aspect;   // drag in screen-height units
+        const dy = inp.ny - S.sy;
+        tYaw = clamp(dx * 2.5, -1.25, 1.25);
+        tPitch = clamp(dy * 2.35, -0.75, 1.05);
+        tTurn = clamp(-dx * 0.32, -0.3, 0.3);
+        tPx = clamp(dx * 1.1, -1.2, 1.2);
+        tPy = clamp(-dy * 0.9, -0.9, 0.9);
+        tFan = 0.6;
+      } else if (inp.inside) {
+        const hx = (inp.nx - 0.5) * aspect, hy = inp.ny - layout.inkCy;
+        const near = Math.exp(-(hx * hx + hy * hy) / (2 * 0.34 * 0.34));
+        tYaw = clamp(hx * 0.42, -0.2, 0.2) * near;
+        tPitch = clamp(hy * 0.42, -0.16, 0.16) * near;
+        tPx = hx * 0.12 * near;
+        tPy = -hy * 0.1 * near;
+        tFan = near;
+      }
+      const sub = 2, h = dt / sub;
+      for (let i = 0; i < sub; i++) {
+        spring(S, 'yaw', tYaw, K, C, h);
+        spring(S, 'pitch', tPitch, K, C, h);
+        spring(S, 'turn', tTurn, K, C, h);
+        spring(S, 'px', tPx, K, C, h);
+        spring(S, 'py', tPy, K, C, h);
+        spring(S, 'fan', tFan, 60, 11, h);
+        // wings trail the body: angular velocity bends them, then they ring out
+        spring(S, 'flex', clamp(-(S.yawV * 0.06 + S.pitchV * 0.05), -0.22, 0.22), KW, CW, h);
+      }
+    }
+
+    const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion();
+    const AX = V3(1, 0, 0), AY = V3(0, 1, 0), AZ = V3(0, 0, 1);
+    function applyState(S, t) {
+      // idle hover: slow breathing bob, a little drift in heading and bank
+      const bob = Math.sin(t * 2 * Math.PI / 2.6) * 0.07 + Math.sin(t * 2 * Math.PI / 1.15 + 0.7) * 0.012;
+      const idleYaw = Math.sin(t * 2 * Math.PI / 4.4) * 0.045;
+      const idlePitch = Math.sin(t * 2 * Math.PI / 3.3 + 1.1) * 0.03;
+      const idleTurn = Math.sin(t * 2 * Math.PI / 5.2 + 0.4) * 0.018;
+      qA.setFromAxisAngle(AX, S.pitch + idlePitch);
+      qB.setFromAxisAngle(AY, S.yaw + idleYaw);
+      qC.setFromAxisAngle(AZ, S.turn + idleTurn);
+      insect.quaternion.copy(qA).multiply(qB).multiply(qC);
+      insect.position.set(insectHome.x + S.px * insectScale, insectHome.y + (S.py + bob) * insectScale, insectHome.z);
+
+      // wings: a calm beat, a shimmer on top, wider spread when the pointer is near
+      for (const w of wings) {
+        const lag = w.kind === 'fore' ? 0 : -0.35;
+        const b = Math.sin(t * 2 * Math.PI * 1.7 + lag) * (0.045 + 0.04 * S.fan) + Math.sin(t * 2 * Math.PI * 9.0 + 0.6 + lag) * 0.008;
+        const droop = w.baseDroop - (w.kind === 'fore' ? b : b * 0.8) + S.flex * w.side * 0.9 - S.fan * 0.05;
+        const sweep = w.baseSweep + S.fan * (w.kind === 'fore' ? 0.05 : -0.04);
+        w.pivot.rotation.set(0, w.side * droop, w.side * sweep);
+      }
+    }
+
+    /* ───────────────────────── scripted demo (capture) ───────────────────────── */
+    // Pointer path in viewport fractions; p = pressed. Each leg eases in and out.
+    const PATH = [
+      { t: 0.0, x: 0.72, y: 0.3, p: 0 },
+      { t: 0.3, x: 0.585, y: 0.4, p: 0 },
+      { t: 0.34, x: 0.585, y: 0.4, p: 1 },        // grab the right forewing root
+      { t: 0.98, x: 0.33, y: 0.6, p: 1 },         // whip down-left: hard bank
+      { t: 1.45, x: 0.315, y: 0.62, p: 1 },       // hold the 3/4 view
+      { t: 1.49, x: 0.315, y: 0.62, p: 0 },       // release: spring home
+      { t: 1.95, x: 0.505, y: 0.27, p: 0 },
+      { t: 1.99, x: 0.505, y: 0.27, p: 1 },       // grab the head
+      { t: 2.6, x: 0.51, y: 0.66, p: 1 },         // pull down: nose comes to camera
+      { t: 3.1, x: 0.515, y: 0.68, p: 1 },
+      { t: 3.14, x: 0.515, y: 0.68, p: 0 },
+      { t: 3.46, x: 0.37, y: 0.46, p: 0 },
+      { t: 3.5, x: 0.37, y: 0.46, p: 1 },         // grab the left side
+      { t: 4.1, x: 0.66, y: 0.38, p: 1 },         // flick right: the other side turns out
+      { t: 4.6, x: 0.67, y: 0.375, p: 1 },
+      { t: 4.64, x: 0.67, y: 0.375, p: 0 },
+      { t: 4.91, x: 0.6, y: 0.66, p: 0 },
+      { t: 4.95, x: 0.6, y: 0.66, p: 1 },         // grab the tail
+      { t: 5.55, x: 0.43, y: 0.36, p: 1 },        // lift it up-left: tail swings to camera
+      { t: 6.1, x: 0.425, y: 0.35, p: 1 },
+      { t: 6.14, x: 0.425, y: 0.35, p: 0 },       // release: settle into the hover
+      { t: 6.95, x: 0.79, y: 0.72, p: 0 },
+      { t: 7.4, x: 0.8, y: 0.74, p: 0 },
+    ];
+    function scriptedInput(t) {
+      let i = 0;
+      while (i < PATH.length - 2 && t >= PATH[i + 1].t) i++;
+      const a = PATH[i], b = PATH[i + 1];
+      const u = easeInOut((t - a.t) / Math.max(1e-6, b.t - a.t));
+      return { nx: lerp(a.x, b.x, u), ny: lerp(a.y, b.y, u), pressed: Boolean(a.p && b.p), inside: true };
+    }
+
+    const FRAME_DT = 1 / 60;
+    const capStates = [];
+    function capState(f) {
+      if (!capStates.length) capStates.push({ ...newState() });
+      while (capStates.length <= f) {
+        const k = capStates.length;
+        const S = { ...capStates[k - 1] };
+        stepPhysics(S, scriptedInput((k - 1) * FRAME_DT), FRAME_DT);
+        capStates.push(S);
+      }
+      return capStates[f];
+    }
+
+    function setCursor(nx, ny, pressed) {
+      cursorEl.classList.toggle('is-pressed', pressed);
+      cursorEl.style.transform = `translate3d(${(nx * vw - 20).toFixed(2)}px, ${(ny * vh - 16).toFixed(2)}px, 0)`;
+    }
+
+    /* ───────────────────────── render ───────────────────────── */
+    let needsRender = true;
+    function renderNow() {
+      renderShadow();
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+    }
+
+    let ready = false;
+    window.__ready = () => ready;
+    let manual = false;
+    window.__seek = (tSec) => {
+      manual = true;
+      const t = clamp(Number(tSec) || 0, 0, DURATION);
+      const f = Math.round(t * 60);
+      const S = capState(f);
+      applyState(S, t);
+      const inp = scriptedInput(t);
+      setCursor(inp.nx, inp.ny, inp.pressed);
+      renderNow();
+    };
+
+    /* ───────────────────────── live interaction ───────────────────────── */
+    const live = newState();
+    const pointer = { nx: 0.5, ny: 0.45, pressed: false, inside: false };
+    stage.addEventListener('pointerdown', (e) => {
+      if (manual || e.target.closest('.top-bar')) return;
+      pointer.nx = e.clientX / vw; pointer.ny = e.clientY / vh;
+      pointer.pressed = true; pointer.inside = true;
+      stage.classList.add('dragging');
+      stage.setPointerCapture(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      pointer.nx = e.clientX / vw; pointer.ny = e.clientY / vh;
+      pointer.inside = true;
+    });
+    const release = (e) => {
+      pointer.pressed = false;
+      if (e.pointerType !== 'mouse') pointer.inside = false;   // touch has no hover: settle on lift
+      stage.classList.remove('dragging');
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false; });
+    document.getElementById('lang-pill').addEventListener('click', (e) => {
+      const langs = ['EN', 'DE', 'JP'];
+      e.currentTarget.textContent = langs[(langs.indexOf(e.currentTarget.textContent) + 1) % langs.length];
+    });
+    window.addEventListener('resize', () => { resize(); if (manual) needsRender = true; });
+
+    let last = performance.now(), acc = 0, clock = 0;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (manual || !ready) return;
+      acc += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const h = 1 / 120;
+      while (acc >= h) { stepPhysics(live, pointer, h); clock += h; acc -= h; }
+      applyState(live, clock);
+      renderNow();
+    }
+
+    /* ───────────────────────── boot ───────────────────────── */
+    async function boot() {
+      try {
+        await Promise.race([
+          Promise.all([
+            document.fonts.load('400 200px Anton'),
+            document.fonts.load('800 40px Archivo'),
+            document.fonts.load('500 13px Inter'),
+          ]).then(() => document.fonts.ready),
+          new Promise((r) => setTimeout(r, 6000)),
+        ]);
+      } catch (e) { /* fall back to system fonts */ }
+      scene.environment = buildEnvironment();
+      buildMaterials();
+      buildInsect();
+      insect.traverse((o) => { if (o.isMesh) (o.userData.isWing ? wingMeshes : bodyMeshes).push(o); });
+      scene.add(insect);
+      resize();
+      renderer.compile(scene, camera);
+      if (isCapture) window.__seek(0); else { applyState(live, 0); renderNow(); }
+      ready = true;
+      requestAnimationFrame((n) => { last = n; tick(n); });
+    }
+    boot();
+  </script>
+</body>
+</html>

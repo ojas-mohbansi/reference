@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solis — Cold-Pressed Botanical Elixirs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1C1917;
+    --muted: #5C554F;
+    --cream: #FAF7F2;
+    --sand: #EFE9DF;
+    --accent: #E25B3A;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    color: var(--ink); background: var(--cream);
+    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── ACT 1: FULL-BLEED HORIZONTAL COLOR-CURTAIN HERO SLIDER ── */
+  .hero {
+    position: relative; width: 100%; height: 100vh; min-height: 760px;
+    overflow: hidden; background: #FF8E6E; color: #fff; user-select: none;
+  }
+  .bg-cur, .bg-next { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .bg-next { z-index: 2; will-change: clip-path; }
+  .bg-halo {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle at 50% 48%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 46%, rgba(16,10,8,0.08) 100%);
+  }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+    height: 84px; padding: 0 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    letter-spacing: -0.03em; color: #fff; text-decoration: none;
+  }
+  .flavor-nav { display: flex; align-items: center; gap: 40px; }
+  .flavor-nav button {
+    background: none; border: none; color: rgba(255,255,255,0.78);
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer; padding: 10px 4px; position: relative;
+    transition: color 0.25s;
+  }
+  .flavor-nav button.active { color: #fff; }
+  .flavor-nav button::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: #fff; transform: scaleX(0); transition: transform 0.35s ease;
+  }
+  .flavor-nav button.active::after { transform: scaleX(1); }
+  .hdr-actions { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 600; }
+  .hdr-actions a { color: rgba(255,255,255,0.92); text-decoration: none; }
+  .cart-trigger {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.45);
+    color: #fff; padding: 9px 18px; border-radius: 8px;
+    font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer; backdrop-filter: blur(8px);
+  }
+
+  .word-viewport {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .word-item {
+    position: absolute; font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 268px; letter-spacing: -0.04em; line-height: 0.88;
+    color: #FFFFFF; white-space: nowrap; will-change: transform, opacity;
+  }
+
+  .bottle-wrap {
+    position: absolute; inset: 0; z-index: 16; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bottle-shadow {
+    position: absolute; width: 270px; height: 32px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(35,12,16,0.34) 0%, rgba(35,12,16,0) 74%);
+    transform: translateY(298px); filter: blur(4px);
+  }
+  .bottle-img {
+    position: absolute; z-index: 18; height: 600px; width: auto;
+    filter: brightness(1.03) contrast(1.06) saturate(1.12) drop-shadow(0 32px 44px rgba(32,12,16,0.28));
+    will-change: transform, opacity;
+  }
+
+  .fruit-layer { position: absolute; inset: 0; pointer-events: none; }
+  .fruit-layer.mid { z-index: 20; }
+  .fruit-layer.fg  { z-index: 30; }
+  .fruit-unit { position: absolute; left: 50%; top: 50%; will-change: transform, opacity; }
+  .fruit-img {
+    display: block; width: 100%; height: auto;
+    filter: brightness(1.04) contrast(1.08) saturate(1.16) drop-shadow(0 22px 24px rgba(35,12,16,0.22));
+  }
+  .fruit-img.bokeh {
+    filter: blur(11px) brightness(1.05) saturate(1.18) drop-shadow(0 22px 26px rgba(30,12,16,0.18));
+  }
+  .fruit-sh {
+    position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%);
+    width: 60%; height: 13px; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(35,12,16,0.24) 0%, rgba(35,12,16,0) 72%);
+  }
+
+  .hero-footer {
+    position: absolute; bottom: 38px; left: 56px; right: 56px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .arrow-btn {
+    width: 48px; height: 48px; border-radius: 10px;
+    border: 1.5px solid rgba(255,255,255,0.46); background: rgba(255,255,255,0.12);
+    color: #fff; font-size: 22px; cursor: pointer; backdrop-filter: blur(6px);
+    transition: background 0.2s, transform 0.2s;
+  }
+  .arrow-btn:hover { background: rgba(255,255,255,0.24); transform: translateY(-1px); }
+  .hero-cta-group { display: flex; align-items: center; gap: 18px; }
+  .hero-sub { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92); }
+  .shop-cta {
+    padding: 14px 28px; border-radius: 8px; border: none; background: #1C1917; color: #fff;
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer; transition: transform 0.2s;
+  }
+  .shop-cta:hover { transform: translateY(-2px); }
+
+  /* ── COMPLETE WEBSITE SECTIONS BELOW THE FOLD ── */
+  .section { max-width: 1240px; margin: 0 auto; padding: 112px 48px; }
+  .section-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 32px; margin-bottom: 56px;
+  }
+  .section-h2 {
+    font-family: 'Syne', sans-serif; font-size: 52px; font-weight: 800;
+    letter-spacing: -0.03em; line-height: 1.02; max-width: 560px;
+  }
+  .section-lead { font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 420px; }
+
+  .flight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .product-card {
+    background: #fff; border-radius: 16px; padding: 32px;
+    border: 1px solid rgba(28,25,23,0.08); display: flex; flex-direction: column;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .product-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px rgba(28,25,23,0.08); }
+  .card-stage {
+    height: 310px; border-radius: 12px; display: grid; place-items: center;
+    margin-bottom: 24px; position: relative; overflow: hidden;
+  }
+  .card-stage img { height: 265px; width: auto; filter: drop-shadow(0 18px 24px rgba(28,25,23,0.22)); transition: transform 0.4s ease; }
+  .product-card:hover .card-stage img { transform: translateY(-6px) scale(1.03); }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .card-notes { font-size: 15px; color: var(--muted); line-height: 1.55; margin-bottom: 22px; flex: 1; }
+  .card-row { display: flex; align-items: center; justify-content: space-between; }
+  .card-price { font-size: 20px; font-weight: 700; }
+  .add-btn {
+    padding: 12px 22px; border-radius: 8px; border: none; background: var(--ink); color: #fff;
+    font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+  .add-btn:hover { background: #342E2A; }
+
+  .method-band { background: var(--sand); }
+  .method-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
+  .method-list { display: flex; flex-direction: column; gap: 28px; }
+  .method-item { padding-top: 24px; border-top: 1px solid rgba(28,25,23,0.14); }
+  .method-item h3 { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .method-item p { font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .method-visual {
+    background: #1C1917; border-radius: 20px; padding: 48px; color: #FAF7F2;
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 460px;
+  }
+  .method-stat { font-family: 'Syne', sans-serif; font-size: 86px; font-weight: 800; line-height: 0.95; color: #FF9472; }
+  .method-caption { font-size: 18px; line-height: 1.55; color: rgba(250,247,242,0.82); max-width: 380px; margin-top: 16px; }
+  .method-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.14); }
+  .method-meta strong { display: block; font-size: 22px; margin-bottom: 4px; }
+  .method-meta span { font-size: 14px; color: rgba(250,247,242,0.65); }
+
+  footer {
+    background: #141210; color: #FAF7F2; padding: 72px 48px 48px;
+  }
+  .foot-inner {
+    max-width: 1240px; margin: 0 auto; display: flex; justify-content: space-between;
+    align-items: flex-end; gap: 32px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 44px;
+  }
+  .foot-brand { font-family: 'Syne', sans-serif; font-size: 40px; font-weight: 800; margin-bottom: 12px; }
+  .foot-links { display: flex; gap: 32px; font-size: 15px; }
+  .foot-links a { color: rgba(250,247,242,0.75); text-decoration: none; }
+  .foot-copy { max-width: 1240px; margin: 28px auto 0; font-size: 13px; color: rgba(250,247,242,0.48); display: flex; justify-content: space-between; }
+
+  /* Interactive Cart Drawer */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(20,16,14,0.48); z-index: 90;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 410px; max-width: 92vw;
+    background: var(--cream); z-index: 100; padding: 32px; display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.22,1,0.36,1);
+    box-shadow: -20px 0 60px rgba(0,0,0,0.18);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .drawer-top h3 { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+  .drawer-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--ink); }
+  .drawer-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .drawer-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(28,25,23,0.08);
+  }
+  .drawer-item img { height: 56px; width: auto; }
+  .drawer-foot { padding-top: 20px; border-top: 1px solid rgba(28,25,23,0.12); }
+  .drawer-total { display: flex; justify-content: space-between; font-size: 19px; font-weight: 700; margin-bottom: 16px; }
+  .checkout-btn {
+    width: 100%; padding: 15px; border-radius: 8px; border: none; background: var(--ink); color: #fff;
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  @media (max-width: 960px) {
+    header { padding: 0 24px; }
+    .flavor-nav { display: none; }
+    .word-item { font-size: 120px !important; }
+    .bottle-img { height: 420px; }
+    .flight-grid, .method-grid { grid-template-columns: 1fr; }
+    .section { padding: 72px 24px; }
+    .section-head { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<section class="hero" id="hero">
+  <div class="bg-cur" id="bgCur"></div>
+  <div class="bg-next" id="bgNext"></div>
+  <div class="bg-halo"></div>
+
+  <header>
+    <a class="logo" href="#">SOLIS</a>
+    <nav class="flavor-nav" id="nav">
+      <button data-idx="0" class="active">Blood Orange</button>
+      <button data-idx="1">Yuzu Matcha</button>
+      <button data-idx="2">Wild Hibiscus</button>
+    </nav>
+    <div class="hdr-actions">
+      <a href="#flight">Collection</a>
+      <a href="#method">Cold-Press</a>
+      <button class="cart-trigger" id="cartOpen">Bag (1)</button>
+    </div>
+  </header>
+
+  <div class="word-viewport" id="wordViewport"></div>
+
+  <div class="bottle-wrap" id="bottleWrap">
+    <div class="bottle-shadow"></div>
+  </div>
+
+  <div class="fruit-layer mid" id="fruitMid"></div>
+  <div class="fruit-layer fg" id="fruitFg"></div>
+
+  <div class="hero-footer">
+    <button class="arrow-btn" id="prevBtn" aria-label="Previous flavor">←</button>
+    <div class="hero-cta-group">
+      <span class="hero-sub" id="heroSub">Sicilian blood orange, fresh ginger root, 250 ml</span>
+      <button class="shop-cta" id="heroAdd">Add 6-pack — $38</button>
+    </div>
+    <button class="arrow-btn" id="nextBtn" aria-label="Next flavor">→</button>
+  </div>
+</section>
+
+<section class="section" id="flight">
+  <div class="section-head">
+    <h2 class="section-h2">Three raw botanical presses bottled at dawn</h2>
+    <p class="section-lead">Hydraulic cold-pressed within four hours of harvest in chilled frosted glass. Never pasteurized, never diluted from concentrate.</p>
+  </div>
+  <div class="flight-grid">
+    <article class="product-card">
+      <div class="card-stage" style="background:#FFD9CC;">
+        <img src="./assets/bottle_orange.png" alt="Solis Blood Orange & Ginger" />
+      </div>
+      <h3 class="card-title">Blood Orange &amp; Ginger</h3>
+      <p class="card-notes">Tarocco blood oranges from Mount Etna pressed with Peruvian ginger root and a bright whisper of Meyer lemon oil.</p>
+      <div class="card-row">
+        <span class="card-price">$38 / 6-pack</span>
+        <button class="add-btn" data-add="0">Add to bag</button>
+      </div>
+    </article>
+    <article class="product-card">
+      <div class="card-stage" style="background:#D9F0B8;">
+        <img src="./assets/bottle_yuzu.png" alt="Solis Yuzu & Matcha" />
+      </div>
+      <h3 class="card-title">Yuzu &amp; Matcha</h3>
+      <p class="card-notes">Aromatic Kochi mountain yuzu juice whisked cold with shade-grown Uji matcha and crisp garden spearmint.</p>
+      <div class="card-row">
+        <span class="card-price">$40 / 6-pack</span>
+        <button class="add-btn" data-add="1">Add to bag</button>
+      </div>
+    </article>
+    <article class="product-card">
+      <div class="card-stage" style="background:#E6C7F5;">
+        <img src="./assets/bottle_hibiscus.png" alt="Solis Wild Hibiscus" />
+      </div>
+      <h3 class="card-title">Wild Hibiscus</h3>
+      <p class="card-notes">Sun-dried Oaxaca flor de jamaica steeped overnight with crushed Oregon marionberries and raw wildflower nectar.</p>
+      <div class="card-row">
+        <span class="card-price">$38 / 6-pack</span>
+        <button class="add-btn" data-add="2">Add to bag</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="method-band" id="method">
+  <div class="section">
+    <div class="method-grid">
+      <div>
+        <h2 class="section-h2" style="margin-bottom:36px;">Pressed at 38°F for raw orchard clarity</h2>
+        <div class="method-list">
+          <div class="method-item">
+            <h3>Whole-fruit hydraulic extraction</h3>
+            <p>Slow 12-ton hydraulic pressing extracts dense citrus oils and polyphenols without friction heat or oxidation.</p>
+          </div>
+          <div class="method-item">
+            <h3>Frosted UV-shielded glass</h3>
+            <p>Heavyweight sandblasted flint glass preserves fragile chlorophyll and anthocyanins while staying condensation-crisp.</p>
+          </div>
+          <div class="method-item">
+            <h3>Chilled overnight dispatch</h3>
+            <p>Every order leaves our Santa Barbara press room in insulated recyclable fiber crates packed on cold gel.</p>
+          </div>
+        </div>
+      </div>
+      <div class="method-visual">
+        <div>
+          <div class="method-stat">1.4 lb</div>
+          <p class="method-caption">Whole organic citrus, berries, and botanical roots pressed into every single 250 ml frosted bottle.</p>
+        </div>
+        <div class="method-meta">
+          <div><strong>0 g</strong><span>Added cane sugar</span></div>
+          <div><strong>4 hrs</strong><span>Orchard to bottle</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-inner">
+    <div>
+      <div class="foot-brand">SOLIS</div>
+      <p style="color:rgba(250,247,242,0.68); max-width:360px; line-height:1.6;">Small-batch botanical elixirs cold-pressed daily in Santa Barbara, California.</p>
+    </div>
+    <div class="foot-links">
+      <a href="#hero">Flavors</a>
+      <a href="#flight">Shop 6-Packs</a>
+      <a href="#method">Cold-Press</a>
+    </div>
+  </div>
+  <div class="foot-copy">
+    <span>© 2026 Solis Press House</span>
+    <span>Santa Barbara · Los Angeles · San Francisco</span>
+  </div>
+</footer>
+
+<div class="drawer-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-top">
+    <h3>Your Bag</h3>
+    <button class="drawer-close" id="cartClose">×</button>
+  </div>
+  <div class="drawer-items" id="cartItems"></div>
+  <div class="drawer-foot">
+    <div class="drawer-total"><span>Total</span><span id="cartTotal">$38</span></div>
+    <button class="checkout-btn" id="checkoutBtn">Checkout chilled delivery</button>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const A = './assets/';
+  const FLAVORS = [
+    {
+      name: 'ORANGE', label: 'Blood Orange & Ginger', price: 38, bg: '#FF7D59', wSize: 218,
+      sub: 'Sicilian blood orange, fresh ginger root, 250 ml',
+      bottle: A + 'bottle_orange.png',
+      fruits: [
+        { src: A + 'fruit_orange.png',   x: -305, y: -205, w: 136, rot: -16, ph: 0.3 },
+        { src: A + 'fruit_orange.png',   x: -380, y:   74, w: 122, rot:  24, ph: 1.4 },
+        { src: A + 'fruit_hibiscus.png', x:  290, y: -172, w: 128, rot:  18, ph: 2.2 },
+        { src: A + 'fruit_orange.png',   x:  308, y:  148, w: 118, rot: -12, ph: 3.1 },
+        { src: A + 'fruit_orange.png',   x:  538, y:   14, w: 138, rot:  26, ph: 4.0 },
+        { src: A + 'fruit_orange.png',   x: -585, y:  275, w: 300, rot: -24, ph: 0.8, bokeh: true },
+        { src: A + 'fruit_orange.png',   x:  605, y: -275, w: 285, rot:  34, ph: 2.9, bokeh: true },
+      ]
+    },
+    {
+      name: 'YUZU', label: 'Yuzu & Matcha', price: 40, bg: '#95CE4E', wSize: 274,
+      sub: 'Kochi mountain yuzu, shade-grown Uji matcha, 250 ml',
+      bottle: A + 'bottle_yuzu.png',
+      fruits: [
+        { src: A + 'fruit_yuzu.png',     x: -295, y: -210, w: 140, rot: -18, ph: 0.2 },
+        { src: A + 'fruit_yuzu.png',     x: -372, y:   64, w: 128, rot:  20, ph: 1.6 },
+        { src: A + 'fruit_yuzu.png',     x:  288, y: -168, w: 132, rot:  26, ph: 2.4 },
+        { src: A + 'fruit_yuzu.png',     x:  302, y:  144, w: 124, rot: -14, ph: 3.5 },
+        { src: A + 'fruit_yuzu.png',     x:  525, y:   12, w: 142, rot:  30, ph: 4.6 },
+        { src: A + 'fruit_yuzu.png',     x: -585, y:  275, w: 305, rot: -22, ph: 1.0, bokeh: true },
+        { src: A + 'fruit_yuzu.png',     x:  600, y: -275, w: 285, rot:  38, ph: 3.3, bokeh: true },
+      ]
+    },
+    {
+      name: 'HIBISCUS', label: 'Wild Hibiscus', price: 38, bg: '#B964E2', wSize: 184,
+      sub: 'Oaxaca flor de jamaica, wild Oregon blackberries, 250 ml',
+      bottle: A + 'bottle_hibiscus.png',
+      fruits: [
+        { src: A + 'fruit_hibiscus.png',   x: -300, y: -210, w: 144, rot: -14, ph: 0.4 },
+        { src: A + 'fruit_blackberry.png', x: -368, y:   66, w: 136, rot: -18, ph: 1.5 },
+        { src: A + 'fruit_blackberry.png', x:  282, y: -175, w: 134, rot:  18, ph: 2.3 },
+        { src: A + 'fruit_hibiscus.png',   x:  304, y:  144, w: 132, rot:  16, ph: 3.2 },
+        { src: A + 'fruit_blackberry.png', x:  528, y:    8, w: 142, rot: -20, ph: 4.3 },
+        { src: A + 'fruit_hibiscus.png',   x: -585, y:  275, w: 305, rot: -26, ph: 1.1, bokeh: true },
+        { src: A + 'fruit_blackberry.png', x:  600, y: -275, w: 290, rot:  32, ph: 3.1, bokeh: true },
+      ]
+    },
+  ];
+
+  const bgCur = document.getElementById('bgCur');
+  const bgNext = document.getElementById('bgNext');
+  const wordVp = document.getElementById('wordViewport');
+  const bottleWrap = document.getElementById('bottleWrap');
+  const fruitMid = document.getElementById('fruitMid');
+  const fruitFg = document.getElementById('fruitFg');
+  const navBtns = [...document.querySelectorAll('#nav button')];
+  const heroSub = document.getElementById('heroSub');
+  const heroAdd = document.getElementById('heroAdd');
+
+  const wordEls = [], bottleEls = [], fruitSets = [];
+  FLAVORS.forEach((fl) => {
+    const w = document.createElement('div');
+    w.className = 'word-item';
+    w.textContent = fl.name;
+    w.style.fontSize = fl.wSize + 'px';
+    wordVp.appendChild(w);
+    wordEls.push(w);
+
+    const b = document.createElement('img');
+    b.className = 'bottle-img';
+    b.src = fl.bottle;
+    b.alt = fl.label;
+    bottleWrap.appendChild(b);
+    bottleEls.push(b);
+
+    const set = fl.fruits.map((fr) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'fruit-unit';
+      wrap.style.width = fr.w + 'px';
+      const im = document.createElement('img');
+      im.className = 'fruit-img' + (fr.bokeh ? ' bokeh' : '');
+      im.src = fr.src;
+      wrap.appendChild(im);
+      if (!fr.bokeh) {
+        const sh = document.createElement('div');
+        sh.className = 'fruit-sh';
+        wrap.appendChild(sh);
+      }
+      (fr.bokeh ? fruitFg : fruitMid).appendChild(wrap);
+      return { el: wrap, ...fr };
+    });
+    fruitSets.push(set);
+  });
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+
+  const STEP = 2.6, TRANS = 0.68;
+  let currentIdx = 0;
+
+  function renderAt(t) {
+    const total = STEP * FLAVORS.length;
+    const cyc = ((t % total) + total) % total;
+    const idx = Math.floor(cyc / STEP);
+    const next = (idx + 1) % FLAVORS.length;
+    const lt = cyc - idx * STEP;
+    const tr = ease(clamp((lt - (STEP - TRANS)) / TRANS));
+    const activeIdx = tr > 0.48 ? next : idx;
+    currentIdx = activeIdx;
+
+    bgCur.style.backgroundColor = FLAVORS[idx].bg;
+    bgNext.style.backgroundColor = FLAVORS[next].bg;
+    bgNext.style.clipPath = `inset(0 0 0 ${((1 - tr) * 100).toFixed(2)}%)`;
+
+    navBtns.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+    heroSub.textContent = FLAVORS[activeIdx].sub;
+    heroAdd.textContent = `Add 6-pack — $${FLAVORS[activeIdx].price}`;
+
+    wordEls.forEach((w, i) => {
+      let x = 1550, op = 0;
+      if (i === idx) { x = lerp(0, -1480, tr); op = 1 - clamp(tr * 1.15); }
+      else if (i === next && tr > 0) { x = lerp(1480, 0, tr); op = clamp(tr * 1.15); }
+      w.style.opacity = op;
+      w.style.transform = `translate3d(${x}px, 0, 0)`;
+    });
+
+    const bob = Math.sin(t * 2.2) * 8;
+    bottleEls.forEach((b, i) => {
+      let x = 860, y = bob, rot = 12, sc = 0.88, op = 0;
+      if (i === idx) {
+        x = lerp(0, -560, tr);
+        y = bob - Math.sin(tr * Math.PI) * 32;
+        rot = lerp(Math.sin(t * 1.4) * 1.5, -14, tr);
+        sc = lerp(1, 0.86, tr);
+        op = 1 - clamp(tr * 1.35);
+      } else if (i === next && tr > 0) {
+        x = lerp(560, 0, tr);
+        y = bob - Math.sin(tr * Math.PI) * 32;
+        rot = lerp(14, Math.sin(t * 1.4) * 1.5, tr);
+        sc = lerp(0.86, 1, tr);
+        op = clamp((tr - 0.12) / 0.88);
+      }
+      b.style.opacity = op;
+      b.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${sc})`;
+    });
+
+    fruitSets.forEach((set, i) => {
+      let shiftX = 0, op = 0;
+      if (i === idx) { shiftX = lerp(0, -720, tr); op = 1 - clamp(tr * 1.45); }
+      else if (i === next && tr > 0) { shiftX = lerp(720, 0, tr); op = clamp((tr - 0.14) / 0.86); }
+      set.forEach((fr) => {
+        const fx = fr.x + shiftX * (fr.bokeh ? 1.35 : 1.0) + Math.sin(t * 1.5 + fr.ph) * 10;
+        const fy = fr.y + Math.cos(t * 1.7 + fr.ph) * 11;
+        const rot = fr.rot + Math.sin(t * 1.1 + fr.ph) * 8;
+        fr.el.style.opacity = op;
+        fr.el.style.transform = `translate(-50%, -50%) translate3d(${fx}px, ${fy}px, 0) rotate(${rot}deg)`;
+      });
+    });
+  }
+
+  // Interactive bag state
+  const cart = [{ idx: 0, qty: 1 }];
+  const drawer = document.getElementById('drawer');
+  const backdrop = document.getElementById('backdrop');
+  const cartOpen = document.getElementById('cartOpen');
+  const cartItems = document.getElementById('cartItems');
+  const cartTotal = document.getElementById('cartTotal');
+
+  function renderCart() {
+    const count = cart.reduce((s, c) => s + c.qty, 0);
+    const total = cart.reduce((s, c) => s + c.qty * FLAVORS[c.idx].price, 0);
+    cartOpen.textContent = `Bag (${count})`;
+    cartTotal.textContent = `$${total}`;
+    cartItems.innerHTML = cart.map((item, i) => `
+      <div class="drawer-item">
+        <img src="${FLAVORS[item.idx].bottle}" alt="" />
+        <div style="flex:1;">
+          <strong>${FLAVORS[item.idx].label}</strong>
+          <div style="font-size:13px; color:#5C554F;">6-Pack · $${FLAVORS[item.idx].price}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button data-dec="${i}" style="width:26px;height:26px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;">−</button>
+          <span>${item.qty}</span>
+          <button data-inc="${i}" style="width:26px;height:26px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;">+</button>
+        </div>
+      </div>`).join('');
+    cartItems.querySelectorAll('[data-inc]').forEach((b) => b.onclick = () => { cart[b.dataset.inc].qty++; renderCart(); });
+    cartItems.querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => {
+      const it = cart[b.dataset.dec]; it.qty--; if (it.qty <= 0) cart.splice(b.dataset.dec, 1); renderCart();
+    });
+  }
+  function addToCart(idx) {
+    const ex = cart.find((c) => c.idx === idx);
+    if (ex) ex.qty++; else cart.push({ idx, qty: 1 });
+    renderCart();
+    drawer.classList.add('open'); backdrop.classList.add('open');
+  }
+  cartOpen.onclick = () => { drawer.classList.add('open'); backdrop.classList.add('open'); };
+  document.getElementById('cartClose').onclick = backdrop.onclick = () => { drawer.classList.remove('open'); backdrop.classList.remove('open'); };
+  document.getElementById('checkoutBtn').onclick = () => { document.getElementById('checkoutBtn').textContent = 'Order confirmed — ships cold tomorrow'; };
+  heroAdd.onclick = () => addToCart(currentIdx);
+  document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => addToCart(Number(b.dataset.add)));
+  renderCart();
+
+  let offset = 0, t0 = performance.now();
+  function jumpTo(i) { offset = i * STEP + 0.1 - (performance.now() - t0) / 1000; }
+  navBtns.forEach((b) => b.onclick = () => jumpTo(Number(b.dataset.idx)));
+  document.getElementById('prevBtn').onclick = () => jumpTo((currentIdx + 2) % 3);
+  document.getElementById('nextBtn').onclick = () => jumpTo((currentIdx + 1) % 3);
+
+  window.__seek = (t) => renderAt(t);
+  window.__ready = () => [...document.querySelectorAll('img')].every((im) => im.complete && im.naturalWidth > 0);
+  if (CAPTURE) renderAt(0.4);
+  else (function loop(){ renderAt((performance.now() - t0) / 1000 + offset); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

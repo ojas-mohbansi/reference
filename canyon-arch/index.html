@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ossia — a retreat at the end of the canyon</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #2A140E; color: #FFF7EF;
+    font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  .poster {
+    position: fixed; inset: 0; background: #3A1A10 url('./assets/poster.jpg') center / cover no-repeat;
+    transition: opacity .6s ease;
+  }
+  .poster.gone { opacity: 0; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .shade {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(20, 8, 5, .38) 0%, rgba(20, 8, 5, 0) 18%),
+      linear-gradient(0deg, rgba(16, 8, 8, .55) 0%, rgba(16, 8, 8, .18) 26%, rgba(16, 8, 8, 0) 44%);
+  }
+
+  header {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 30px 48px;
+  }
+  .brand { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 27px; letter-spacing: -.01em; line-height: 1; }
+  nav { display: flex; align-items: center; gap: 34px; }
+  nav a { font-size: 13.5px; color: rgba(255, 247, 239, .74); text-decoration: none; letter-spacing: .01em; transition: color .25s; }
+  nav a:hover { color: #FFF7EF; }
+  nav a.reserve { color: #FFF7EF; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 247, 239, .5); }
+
+  .copy {
+    position: fixed; left: 48px; bottom: 52px; z-index: 4; width: min(760px, 62vw);
+    pointer-events: none;
+  }
+  .scene { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; will-change: transform, opacity, filter; }
+  .scene h1 {
+    font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-variation-settings: 'opsz' 72;
+    font-size: clamp(40px, 4.3vw, 70px); line-height: 1.04; letter-spacing: -.02em; max-width: 13.5em; text-wrap: balance;
+    text-shadow: 0 2px 30px rgba(40, 14, 6, .25);
+  }
+  .scene p { margin-top: 22px; max-width: 430px; font-size: 15px; line-height: 1.55; color: rgba(255, 247, 239, .80); }
+  .scene .cta { pointer-events: auto; display: inline-block; margin-top: 24px; color: #FFF7EF; text-decoration: none; font-size: 14.5px; font-weight: 500; letter-spacing: .01em;
+    padding-bottom: 3px; border-bottom: 1px solid rgba(255, 247, 239, calc(.45 + var(--h, 0) * .55)); }
+  .cta:hover { --h: 1; }
+
+  .meta {
+    position: fixed; right: 48px; bottom: 56px; z-index: 4; text-align: right; pointer-events: none;
+    font-size: 12.5px; letter-spacing: .02em; color: rgba(255, 247, 239, .62); line-height: 1.7;
+  }
+  .meta .v { color: #FFF7EF; font-variant-numeric: tabular-nums; }
+  .track { position: fixed; right: 48px; top: 50%; z-index: 4; width: 1px; height: 120px; margin-top: -60px; background: rgba(255, 247, 239, .22); pointer-events: none; }
+  .track i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: #FFF7EF; transform-origin: top; transform: scaleY(0); }
+  .fade { opacity: 0; }
+
+  .cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 22px; height: 22px; pointer-events: none; display: none; will-change: transform; }
+  body.is-capture .cursor { display: block; }
+  .cursor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+</style>
+</head>
+<body>
+<div class="poster" id="poster"></div>
+<canvas id="gl"></canvas>
+<div class="shade"></div>
+
+<header class="fade" id="head">
+  <div class="brand">Ossia</div>
+  <nav>
+    <a href="#">The walk in</a>
+    <a href="#">Rooms</a>
+    <a href="#">Table</a>
+    <a href="#" class="reserve">Reserve</a>
+  </nav>
+</header>
+
+<div class="copy" id="copy">
+  <div class="scene"><h1>A twelve-room retreat at the far end of a red-rock canyon.</h1><p>You reach Ossia on foot, through three sandstone arches and two and a half kilometres of sand.</p></div>
+  <div class="scene"><h1>The first arch catches the last of the sun.</h1><p>Walk in at golden hour. The sandstone glows for about forty minutes before it starts to give the heat back.</p></div>
+  <div class="scene"><h1>Past the second arch the canyon narrows to a slot.</h1><p>The wind-carved walls keep it ten degrees cooler, and you mostly hear your own footsteps.</p></div>
+  <div class="scene"><h1>By the last arch the light has turned blue.</h1><p>It opens at dusk, and you can smell wet stone and palm fronds before you see them.</p></div>
+  <div class="scene"><h1>The walk ends at a spring-fed pool with the lodge beside it.</h1><p>Fan palms, twelve rooms of rammed earth and glass, and no phone signal.</p><a href="#" class="cta" id="cta">Reserve a night</a></div>
+</div>
+
+<div class="track fade" id="track"><i id="trackFill"></i></div>
+<div class="meta fade" id="meta"><span id="mLabel">Canyon mouth</span><br><span class="v" id="mVal">0.0 km</span> walked in</div>
+
+<div class="cursor" id="capCursor"><svg viewBox="0 0 22 22"><path d="M3 2l14.5 10.3-6.4.9 3.6 6.9-2.6 1.3-3.6-6.9L3.5 19z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+const DT = 1 / 60;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeInOut = (x) => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------------- the canyon: image planes at measured depths ----------------
+   v_ground: image row (0 top .. 1 bottom) that sits on the sand (y = 0).
+   hole: opening centre in image coords, measured from the keyed alpha.        */
+const ASPECT = 1.6, FOV = 50;
+const PLANES = [
+  { img: 'arch1', z:   0, h: 10, vg: 0.866, hole: [0.490, 0.578] },
+  { img: 'arch2', z: -15.3, h: 18.5, vg: 0.874, hole: [0.527, 0.560] },
+  { img: 'arch3', z: -38.3, h: 29,   vg: 0.834, hole: [0.451, 0.573] },
+  { img: 'oasis', z: -72.8, h: 42,   vg: 0.975, hole: null },
+];
+for (const P of PLANES) {
+  P.w = P.h * ASPECT;
+  P.sink = P.img === 'oasis' ? 0 : 0.09;          // the image's own sand runs a little under the 3D ground and fades into it
+  P.vg0 = P.vg + P.sink;                           // image row that sits exactly on y = 0
+  P.cy = (P.vg0 - 0.5) * P.h;                      // plane centre height
+  if (P.hole) { P.hx = (P.hole[0] - 0.5) * P.w; P.hy = (P.vg0 - P.hole[1]) * P.h; }
+}
+// camera keys along the walk (s = 0..4)
+const KEYS = [
+  [0.00, 3.66,  9.75],                              // canyon mouth: arch one framed
+  [PLANES[0].hx, PLANES[0].hy, PLANES[0].z],       // through arch one
+  [PLANES[1].hx, PLANES[1].hy, PLANES[1].z],       // through arch two
+  [PLANES[2].hx, PLANES[2].hy, PLANES[2].z],       // through arch three
+  [0.30, 11.0, -46.0],                             // oasis, framed
+];
+const S_MAX = KEYS.length - 1;
+function cr(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+function camAt(s, out) {
+  s = clamp(s, 0, S_MAX);
+  const i = Math.min(Math.floor(s), S_MAX - 1), u = s - i;
+  const k = (j) => KEYS[clamp(j, 0, S_MAX)];
+  const a = k(i - 1), b = k(i), c = k(i + 1), d = k(i + 2);
+  // z moves with an ease per segment so each arch is a held beat, x/y follow a smooth spline
+  out.x = cr(a[0], b[0], c[0], d[0], u);
+  out.y = cr(a[1], b[1], c[1], d[1], u);
+  out.z = lerp(b[2], c[2], u);
+  return out;
+}
+
+/* ---------------- renderer ---------------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+const DPR = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x2A140E, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(FOV, 16 / 10, 0.05, 400);
+let rt = null;
+
+/* palette over depth: golden hour -> blue hour (k = 0..1) */
+const C = (h) => new THREE.Color(h);
+const PAL = {
+  skyTopA: C('#7FA3CF'), skyHorA: C('#FFD3A0'), sunA: C('#FFE2B8'),
+  skyTopB: C('#1B2850'), skyHorB: C('#B98AA0'), sunB: C('#8FA6D8'),
+  hazeA: C('#E8B58A'), hazeB: C('#6A7299'),
+  tintA: C('#FFF8F0'), tintB: C('#B8C2E4'),
+};
+const mixC = (a, b, k) => a.clone().lerp(b, k);
+
+/* ---------------- sky (screen-space, follows view pitch) ---------------- */
+const skyMat = new THREE.ShaderMaterial({
+  depthWrite: false, depthTest: false,
+  uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
+              uSunPos: { value: new THREE.Vector2(0.12, 0.42) }, uSunAmt: { value: 1 }, uAspect: { value: 1.6 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
+  fragmentShader: `precision highp float; varying vec2 vUv;
+    uniform vec3 uTop, uHor, uSun; uniform vec2 uSunPos; uniform float uSunAmt, uAspect;
+    void main(){
+      float y = vUv.y;
+      vec3 col = mix(uHor, uTop, pow(smoothstep(0.25, 1.05, y), 0.8));
+      vec2 d = (vUv - uSunPos) * vec2(uAspect, 1.0);
+      float r = length(d);
+      col += uSun * (exp(-r * 3.2) * 0.55 + exp(-r * 14.0) * 0.5) * uSunAmt;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skyMat);
+sky.frustumCulled = false; sky.renderOrder = -10;
+scene.add(sky);
+
+/* ---------------- the flight: a video clip as a frame sequence, scrubbed by the walk ----------------
+   Rest points (canyon mouth, the spring) are the sharp layered 3D scene; in between, the scroll scrubs
+   190 frames of a forward flight whose first and last frames are renders of those two rest views.   */
+const FLIGHT_N = 190;
+const frames = new Array(FLIGHT_N).fill(null);
+const mkVidTex = () => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t; };
+const vidTexA = mkVidTex(), vidTexB = mkVidTex();
+let vidIdxA = -1, vidIdxB = -1;
+const vidMat = new THREE.ShaderMaterial({
+  depthWrite: false, depthTest: false, transparent: true,
+  uniforms: { tA: { value: vidTexA }, tB: { value: vidTexB }, uMix: { value: 0 }, uAmt: { value: 0 }, uScale: { value: new THREE.Vector2(1, 1) }, uExpo: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9998, 1.0); }`,
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tA, tB; uniform float uMix, uAmt, uExpo; uniform vec2 uScale;
+    void main(){
+      vec2 uv = (vUv - 0.5) * uScale + 0.5;          // cover-fit the 16:9 clip
+      vec3 c = mix(texture2D(tA, uv).rgb, texture2D(tB, uv).rgb, uMix) * uExpo;
+      gl_FragColor = vec4(c, uAmt);
+    }`,
+});
+const vidQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), vidMat);
+vidQuad.frustumCulled = false; vidQuad.renderOrder = 50;
+scene.add(vidQuad);
+function nearestFrame(i) {
+  for (let d = 0; d < FLIGHT_N; d++) {
+    if (i - d >= 0 && frames[i - d]) return i - d;
+    if (i + d < FLIGHT_N && frames[i + d]) return i + d;
+  }
+  return -1;
+}
+function setVideo(s) {
+  const u = clamp(s / S_MAX, 0, 1) * (FLIGHT_N - 1);
+  const i0 = Math.floor(u), i1 = Math.min(i0 + 1, FLIGHT_N - 1);
+  const a = nearestFrame(i0), b = nearestFrame(i1);
+  if (a < 0) return false;
+  if (a !== vidIdxA) { vidTexA.image = frames[a]; vidTexA.needsUpdate = true; vidIdxA = a; }
+  if (b !== vidIdxB) { vidTexB.image = frames[b]; vidTexB.needsUpdate = true; vidIdxB = b; }
+  vidMat.uniforms.uMix.value = a === b ? 0 : (u - i0);
+  return true;
+}
+function loadFrames() {
+  // coarse-to-fine order so a scrub always has a nearby frame
+  const order = [], seen = new Set();
+  for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < FLIGHT_N; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
+  if (!seen.has(FLIGHT_N - 1)) order.push(FLIGHT_N - 1);
+  let k = 0;
+  const one = () => {
+    if (k >= order.length) return Promise.resolve();
+    const i = order[k++]; const img = new Image();
+    img.src = `./assets/flight/f${String(i).padStart(3, '0')}.webp`;
+    return img.decode().then(() => { frames[i] = img; }).catch(() => {}).then(one);
+  };
+  return Promise.all(Array.from({ length: 6 }, one));
+}
+
+/* ---------------- shared GLSL ---------------- */
+const NOISE = `
+  float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+  float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++){ s += a*vn(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }`;
+
+/* ---------------- arch planes ---------------- */
+const planeVert = `varying vec2 vUv; varying float vDist; varying vec3 vW;
+  void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz;
+    vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+const planeFrag = `precision highp float; varying vec2 vUv; varying float vDist; varying vec3 vW;
+  uniform sampler2D map; uniform vec3 uTint, uHaze; uniform float uFog, uFocus, uNearFade, uLoaded, uExpo, uTopFeather, uMx, uMy, uMyb, uBase, uSink, uLift;
+  void main(){
+    // depth of field via mip bias: planes close to the lens go soft
+    float bias = clamp(log2(uFocus / max(vDist, 0.01)) * 1.6, 0.0, 6.0);
+    vec4 c = texture2D(map, vUv, bias);
+    if (c.a < 0.003) discard;
+    vec3 col = c.rgb * uTint * uExpo + uHaze * uLift;
+    col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.86);
+    float fog = 1.0 - exp(-max(vDist - 4.0, 0.0) * uFog);
+    // haze pools low near the sand
+    float low = exp(-max(vW.y, 0.0) * 0.18);
+    col = mix(col, uHaze, clamp(fog * (0.65 + 0.35 * low), 0.0, 0.92));
+    float edge = smoothstep(-uMx, -uMx + 0.06, vUv.x) * (1.0 - smoothstep(1.0 + uMx - 0.06, 1.0 + uMx, vUv.x)) * smoothstep(-uMyb, -uMyb + 0.04, vUv.y) * (1.0 - smoothstep(uTopFeather + uMy, 1.0 + uMy, vUv.y));
+    edge *= smoothstep(uBase, uBase + uSink, vUv.y);
+    float a = c.a * edge * smoothstep(0.25, 2.4, vDist) * uLoaded;
+    gl_FragColor = vec4(col, a);
+  }`;
+
+const ground = (() => {
+  const mat = new THREE.ShaderMaterial({
+    transparent: false,
+    uniforms: { map: { value: null }, uTint: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uFog: { value: 0.03 }, uSunDir: { value: new THREE.Vector2(-0.8, 0.6) }, uWet: { value: 0 }, uAlpha: { value: 1 } },
+    vertexShader: `varying vec2 vUv; varying float vDist; varying vec3 vW;
+      void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vUv = w.xz * 0.16;
+        vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `precision highp float; varying vec2 vUv; varying float vDist; varying vec3 vW;
+      uniform sampler2D map; uniform vec3 uTint, uHaze; uniform float uFog, uWet, uAlpha;
+      ${NOISE}
+      void main(){
+        vec3 s = texture2D(map, vUv).rgb;
+        vec3 s2 = texture2D(map, vUv * 0.23 + 0.37).rgb;
+        vec3 col = mix(s, s2, 0.35) * vec3(1.0, 0.9, 0.8);
+        // large soft dune shading + shadow pools cast by the arches
+        float big = fbm(vW.xz * 0.05);
+        col *= 0.78 + 0.34 * big;
+        float shadow = 0.0;
+        for (int i = 0; i < 3; i++) {
+          float z = (i == 0) ? 0.0 : (i == 1) ? -15.3 : -38.3;
+          float dz = vW.z - z;
+          shadow += step(0.0, dz) * exp(-dz * 2.5) * 0.12;
+        }
+        col *= 1.0 - clamp(shadow, 0.0, 0.62);
+        // wet, darker sand nearing the spring
+        col = mix(col, col * vec3(0.42, 0.40, 0.44), (1.0 - smoothstep(-70.0, -52.0, vW.z)) * uWet);
+        col *= uTint;
+        float fog = 1.0 - exp(-max(vDist - 3.0, 0.0) * uFog);
+        col = mix(col, uHaze, clamp(fog * 1.05, 0.0, 0.95));
+        gl_FragColor = vec4(col, smoothstep(-70.0, -62.0, vW.z) * uAlpha);
+      }`,
+  });
+  mat.transparent = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(160, 200, 1, 1), mat);
+  m.rotation.x = -Math.PI / 2; m.position.set(0, 0, -40); m.renderOrder = 5;
+  scene.add(m); return m;
+})();
+
+const planeMeshes = PLANES.map((P, i) => {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: true,
+    uniforms: { map: { value: null }, uTint: { value: new THREE.Color(1, 1, 1) }, uHaze: { value: new THREE.Color() },
+                uFog: { value: 0.02 }, uFocus: { value: 3.2 }, uNearFade: { value: 1 }, uLoaded: { value: 0 }, uExpo: { value: 1 }, uTopFeather: { value: P.img === 'arch1' || P.img === 'oasis' ? 0.9999 : 0.96 }, uMx: { value: 0 }, uMy: { value: 0 }, uMyb: { value: 0 }, uBase: { value: 1 - P.vg0 }, uSink: { value: Math.max(P.sink, 0.0001) }, uLift: { value: 0 } },
+    vertexShader: planeVert, fragmentShader: planeFrag,
+  });
+  // mirror-extend the rock past the image edges (sides, and the top for closed arches) so no card edge shows
+  const MX = 0.22, MY = P.img === 'arch1' || P.img === 'oasis' ? 0 : 0.25, MYB = P.img === 'oasis' ? 0.25 : 0;
+  const geo = new THREE.PlaneGeometry(P.w * (1 + 2 * MX), P.h * (1 + MY + MYB));
+  const uv = geo.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (1 + 2 * MX) - MX, uv.getY(k) * (1 + MY + MYB) - MYB);
+  mat.uniforms.uMx.value = MX; mat.uniforms.uMy.value = MY; mat.uniforms.uMyb.value = MYB;
+  if (P.img === 'oasis') mat.uniforms.uBase.value = -1;
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(0, P.cy + P.h * (MY - MYB) / 2, P.z);
+  m.renderOrder = i === 3 ? 0 : 10 - i;  // oasis, then sand, then arches far to near
+  m.visible = false;
+  scene.add(m); return m;
+});
+
+/* ---------------- haze sheets between the arches ---------------- */
+const hazeMat = (seed) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+  uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color() }, uAmt: { value: 0.5 }, uSeed: { value: seed } },
+  vertexShader: planeVert,
+  fragmentShader: `precision highp float; varying vec2 vUv; varying float vDist; varying vec3 vW;
+    uniform float uT, uAmt, uSeed; uniform vec3 uCol; ${NOISE}
+    void main(){
+      vec2 p = vUv * vec2(3.0, 1.6) + vec2(uT * 0.035 + uSeed, uSeed * 0.3);
+      float n = fbm(p + fbm(p * 1.7 + uT * 0.02) * 0.8);
+      float band = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.35, 0.85, vUv.y));
+      float a = smoothstep(0.35, 0.85, n) * band * uAmt * smoothstep(0.5, 6.0, vDist);
+      gl_FragColor = vec4(uCol, a);
+    }`,
+});
+const hazeSheets = [[-7, 1.1], [-27, 2.3], [-50, 3.7], [-64, 5.2]].map(([z, sd]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 16), hazeMat(sd));
+  m.position.set(0, 5.5, z); m.renderOrder = 20; scene.add(m); return m;
+});
+
+/* ---------------- dust motes (seeded, pure function of t) ---------------- */
+const DUST_N = 1100;
+const dust = (() => {
+  const r = rng(909);
+  const pos = new Float32Array(DUST_N * 3), seed = new Float32Array(DUST_N * 4);
+  for (let i = 0; i < DUST_N; i++) {
+    pos[i * 3] = (r() - 0.5) * 26; pos[i * 3 + 1] = Math.pow(r(), 1.6) * 12; pos[i * 3 + 2] = 12 - r() * 84;
+    seed[i * 4] = r(); seed[i * 4 + 1] = r(); seed[i * 4 + 2] = 0.4 + r() * 1.2; seed[i * 4 + 3] = r();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color() }, uPx: { value: 900 }, uAmt: { value: 1 }, uZoff: { value: 0 }, uCamZ: { value: 0 } },
+    vertexShader: `attribute vec4 aSeed; uniform float uT, uPx, uZoff, uCamZ; varying float vA;
+      void main(){
+        vec3 p = position;
+        float t = uT;
+        p.x += t * (0.35 + aSeed.x * 0.4) + sin(t * 0.6 + aSeed.y * 6.28) * 0.5;
+        p.y += sin(t * 0.45 + aSeed.w * 6.28) * 0.35 + t * 0.05 * (aSeed.y - 0.4);
+        p.x = mod(p.x + 13.0, 26.0) - 13.0;
+        p.z = uCamZ + 2.0 - mod(uCamZ + 2.0 - (p.z + uZoff), 84.0);   // motes stream past as you walk
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float d = -mv.z;
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uPx * 0.012 * aSeed.z / max(d, 0.1), 0.6, 9.0);
+        float tw = 0.55 + 0.45 * sin(t * (1.0 + aSeed.x * 2.0) + aSeed.w * 30.0);
+        vA = tw * smoothstep(0.6, 3.0, d) * (1.0 - smoothstep(22.0, 40.0, d));
+      }`,
+    fragmentShader: `precision highp float; varying float vA; uniform vec3 uCol; uniform float uAmt;
+      void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c); float a = exp(-r * r * 18.0) * vA * uAmt;
+        gl_FragColor = vec4(uCol * a, a); }`,
+  });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 60;
+  scene.add(pts); return pts;
+})();
+
+/* ---------------- post: heat shimmer + cursor light + grade ---------------- */
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tSrc: { value: null }, uT: { value: 0 }, uMouse: { value: new THREE.Vector2(0.5, 0.3) }, uHeat: { value: 1 },
+              uAspect: { value: 1.6 }, uLight: { value: new THREE.Color() }, uLightAmt: { value: 0.5 }, uGrain: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `precision highp float; varying vec2 vUv;
+    uniform sampler2D tSrc; uniform float uT, uHeat, uAspect, uLightAmt, uGrain; uniform vec2 uMouse, uRes; uniform vec3 uLight;
+    ${NOISE}
+    void main(){
+      vec2 d = (vUv - uMouse) * vec2(uAspect, 1.0);
+      float r = length(d);
+      // rising heat: fine vertical-stretched noise scrolling upward; strongest around the cursor, a little everywhere low
+      float near = exp(-r * r * 9.0);
+      float low = (1.0 - smoothstep(0.0, 0.55, vUv.y)) * 0.35;
+      float amp = uHeat * (near * 0.0065 + low * 0.0016);
+      vec2 q = vec2(vUv.x * 46.0, vUv.y * 13.0 - uT * 2.6);
+      vec2 off = vec2(fbm(q) - 0.5, fbm(q + 9.3) - 0.5) * vec2(0.8, 1.4);
+      vec3 col = texture2D(tSrc, vUv + off * amp).rgb;
+      // warm light carried by the cursor (soft, filmic)
+      float glow = exp(-r * r * 5.0) * 0.55 + exp(-r * r * 40.0) * 0.25;
+      col += uLight * glow * uLightAmt * (0.6 + 0.4 * dot(col, vec3(0.33)));
+      // vignette + grain
+      vec2 v = (vUv - 0.5) * vec2(1.0, 1.1);
+      col *= 1.0 - dot(v, v) * 0.55;
+      float g = h21(vUv * uRes + uGrain * 91.7) - 0.5;
+      col += g * 0.028;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+postQuad.frustumCulled = false; postScene.add(postQuad);
+
+/* ---------------- loading (arch one first, the rest streams) ---------------- */
+const loader = new THREE.TextureLoader();
+const loadTex = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+const aniso = () => Math.min(8, renderer.capabilities.getMaxAnisotropy());
+function prep(tex, repeat) {
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso();
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.wrapS = tex.wrapT = repeat ? THREE.RepeatWrapping : THREE.MirroredRepeatWrapping;
+  return tex;
+}
+const loaded = new Array(PLANES.length).fill(false);
+async function loadPlane(i) {
+  const tex = prep(await loadTex(`./assets/${PLANES[i].img}.webp`));
+  planeMeshes[i].material.uniforms.map.value = tex;
+  planeMeshes[i].visible = true; loaded[i] = true;
+  renderer.initTexture(tex);
+}
+async function loadGround() {
+  const tex = prep(await loadTex('./assets/sand.jpg'), true);
+  ground.material.uniforms.map.value = tex;
+}
+
+/* ---------------- layout ---------------- */
+let W = innerWidth, H = innerHeight;
+function layout() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  // keep the vertical framing on wide screens, widen the lens on tall ones
+  camera.fov = W / H >= 1.45 ? FOV : FOV * clamp(1.45 / (W / H), 1, 1.5);
+  camera.updateProjectionMatrix();
+  if (rt) rt.dispose();
+  rt = new THREE.WebGLRenderTarget(Math.round(W * DPR), Math.round(H * DPR), { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  postMat.uniforms.tSrc.value = rt.texture;
+  postMat.uniforms.uAspect.value = W / H;
+  postMat.uniforms.uRes.value.set(W * DPR, H * DPR);
+  skyMat.uniforms.uAspect.value = W / H;
+  dust.material.uniforms.uPx.value = H * DPR;
+}
+
+/* ---------------- state + simulation (fixed 1/60 steps) ---------------- */
+function newState() { return { s: 0, v: 0, mx: 0.62, my: 0.38, lx: 0.62, ly: 0.38 }; }
+const K_WALK = 9.0, Z_WALK = 1.0;  // critically damped spring toward the scroll target
+function stepSim(st, inp) {
+  const c = 2 * Z_WALK * Math.sqrt(K_WALK);
+  const a = K_WALK * (inp.target - st.s) - c * st.v;
+  st.v += a * DT; st.s += st.v * DT;
+  st.s = clamp(st.s, -0.02, S_MAX + 0.02);
+  const e = 1 - Math.exp(-DT * 4.0);
+  st.mx += (inp.px - st.mx) * e; st.my += (inp.py - st.my) * e;     // parallax (slow)
+  const e2 = 1 - Math.exp(-DT * 9.0);
+  st.lx += (inp.px - st.lx) * e2; st.ly += (inp.py - st.ly) * e2;   // light / shimmer (quicker)
+}
+
+/* ---------------- draw ---------------- */
+const scenes = [...document.querySelectorAll('.scene')];
+const chrome = [document.getElementById('head'), document.getElementById('meta'), document.getElementById('track')];
+const trackFill = document.getElementById('trackFill');
+const mLabel = document.getElementById('mLabel'), mVal = document.getElementById('mVal');
+const LABELS = ['Canyon mouth', 'First arch', 'The slot', 'Last arch', 'The spring'];
+const cam = { x: 0, y: 0, z: 0 }, ahead = { x: 0, y: 0, z: 0 };
+let lastLabel = -1;
+
+function draw(st, t, boot) {
+  const s = st.s;
+  const kAll = smooth(0.35, 3.7, s);           // warmth -> blue hour (light, shimmer, dust)
+  const haveVid = setVideo(s);
+  const vid = haveVid ? smooth(0.0, 0.14, s) * (1 - smooth(S_MAX - 0.14, S_MAX, s)) : 0;
+  // the layered 3D scene holds its two rest views; with no frames yet it flies the whole way itself
+  const sPose = haveVid ? (s < S_MAX / 2 ? 0 : S_MAX) : s;
+  const k = haveVid ? (s < S_MAX / 2 ? 0 : 1) : kAll;
+  camAt(sPose, cam); camAt(sPose + 0.45, ahead);
+  // pointer parallax (scaled down while flying fast)
+  const px = (st.mx - 0.5), py = (st.my - 0.5);
+  const calm = 1 - smooth(0.4, 1.6, Math.abs(st.v));
+  camera.position.set(cam.x + px * 0.55 * calm, cam.y - py * 0.32 * calm, cam.z);
+  const look = new THREE.Vector3(lerp(cam.x, ahead.x, 0.55) + px * 0.25, lerp(cam.y, ahead.y, 0.55) - py * 0.12 - 0.15, cam.z - 10);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(look);
+  // bank into lateral motion
+  const lateral = (ahead.x - cam.x);
+  camera.rotateZ(clamp(-lateral * 0.03 * Math.abs(st.v) , -0.05, 0.05));
+  camera.updateMatrixWorld();
+
+  const top = mixC(PAL.skyTopA, PAL.skyTopB, k), hor = mixC(PAL.skyHorA, PAL.skyHorB, k);
+  const haze = mixC(PAL.hazeA, PAL.hazeB, k), tint = mixC(PAL.tintA, PAL.tintB, k * 0.85);
+  skyMat.uniforms.uTop.value.copy(top); skyMat.uniforms.uHor.value.copy(hor);
+  skyMat.uniforms.uSun.value.copy(mixC(PAL.sunA, PAL.sunB, k));
+  skyMat.uniforms.uSunAmt.value = lerp(1.0, 0.25, k);
+  skyMat.uniforms.uSunPos.value.set(lerp(0.10, 0.30, k), lerp(0.42, 0.30, k));
+
+  const fogD = lerp(0.012, 0.008, k);
+  PLANES.forEach((P, i) => {
+    const u = planeMeshes[i].material.uniforms;
+    u.uLoaded.value = (loaded[i] ? 1 : 0) * (1 - vid);
+    planeMeshes[i].visible = loaded[i] && vid < 0.995;
+    u.uHaze.value.copy(haze); u.uFog.value = fogD;
+    // the oasis already sits in blue hour: give it only a light grade
+    if (P.img === 'oasis') { u.uTint.value.copy(mixC(new THREE.Color(1.0, 0.9, 0.82), new THREE.Color(0.98, 1.0, 1.1), k)); u.uFog.value = fogD * 0.35; u.uExpo.value = lerp(1.2, 1.9, k); u.uLift.value = 0.07 * k; return; }
+    else u.uTint.value.copy(tint);
+    u.uExpo.value = lerp(1.12, 0.86, k);
+  });
+  const gu = ground.material.uniforms;
+  gu.uTint.value.copy(tint).multiplyScalar(lerp(1.0, 0.62, k)); gu.uHaze.value.copy(haze); gu.uFog.value = fogD * 1.25; gu.uWet.value = 1; gu.uAlpha.value = 1 - vid; ground.visible = vid < 0.995;
+  hazeSheets.forEach((m, i) => {
+    const u = m.material.uniforms; u.uT.value = t; u.uCol.value.copy(haze).lerp(new THREE.Color(1, 1, 1), 0.12);
+    u.uAmt.value = lerp(0.55, 0.38, k) * (1 - vid);
+  });
+  vidMat.uniforms.uAmt.value = vid; vidQuad.visible = vid > 0.001;
+  vidMat.uniforms.uScale.value.set(Math.min(1, (W / H) / (16 / 9)), Math.min(1, (16 / 9) / (W / H)));
+  vidMat.uniforms.uExpo.value = 1.0;
+  dust.material.uniforms.uT.value = t;
+  dust.material.uniforms.uZoff.value = haveVid ? s * 16 : 0;
+  dust.material.uniforms.uCamZ.value = cam.z;
+  dust.material.uniforms.uCol.value.copy(mixC(new THREE.Color('#FFD7A0'), new THREE.Color('#BFD0FF'), kAll));
+  dust.material.uniforms.uAmt.value = lerp(0.9, 0.45, kAll);
+
+  postMat.uniforms.uT.value = t;
+  postMat.uniforms.uMouse.value.set(st.lx, 1 - st.ly);
+  postMat.uniforms.uHeat.value = lerp(1.0, 0.18, kAll);
+  postMat.uniforms.uLight.value.copy(mixC(new THREE.Color('#FFB466'), new THREE.Color('#9FB4FF'), kAll));
+  postMat.uniforms.uLightAmt.value = lerp(0.32, 0.22, kAll) * smooth(0.0, 0.8, boot);
+  postMat.uniforms.uGrain.value = Math.floor(t * 24) % 97;
+
+  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+
+  // headline per depth
+  const bounds = [0, 1, 2, 3, 4];
+  scenes.forEach((el, i) => {
+    const d = s - bounds[i];
+    const w = i === 0 ? 1 - smooth(0.18, 0.5, d) : i === 4 ? smooth(-0.5, -0.12, d) : 1 - smooth(0.2, 0.5, Math.abs(d));
+    const o = w * smooth(0.1, 0.7, boot);
+    const y = (1 - w) * (d < 0 ? 12 : -12) + (1 - easeOut(boot / 0.9)) * 20;
+    el.style.opacity = o.toFixed(3);
+    el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+    el.style.visibility = o < 0.002 ? 'hidden' : 'visible';
+  });
+  const li = clamp(Math.round(s), 0, 4);
+  if (li !== lastLabel) { lastLabel = li; mLabel.textContent = LABELS[li]; }
+  mVal.textContent = (s / S_MAX * 2.4).toFixed(1) + ' km';
+  trackFill.style.transform = `scaleY(${(s / S_MAX).toFixed(4)})`;
+  const co = easeOut((boot - 0.2) / 0.6).toFixed(3);
+  for (const el of chrome) el.style.opacity = co;
+}
+
+/* ---------------- capture timeline ---------------- */
+const cursorEl = document.getElementById('capCursor');
+const cta = document.getElementById('cta');
+// scroll target over time (the page eases toward it with the walk spring)
+const TGT = [[0, 0], [0.75, 0], [1.05, 0.55], [1.95, 1.08], [2.35, 1.35], [3.05, 2.06], [3.45, 2.35], [4.15, 3.05], [4.45, 3.3], [5.15, 4.0], [7.0, 4.0]];
+function capTarget(t) {
+  let i = 0; while (i < TGT.length - 2 && t >= TGT[i + 1][0]) i++;
+  const [ta, a] = TGT[i], [tb, b] = TGT[i + 1];
+  return lerp(a, b, clamp((t - ta) / (tb - ta), 0, 1));
+}
+const CK = [[0.0, [0.80, 0.95]], [0.70, [0.58, 0.66]], [1.6, [0.56, 0.62]], [3.2, [0.52, 0.60]], [4.6, [0.50, 0.62]], [5.5, [0.47, 0.80]], [6.05, [0.40, 0.78]], [6.55, null], [7.0, null]];
+function capCursor(t) {
+  const ctaR = cta.getBoundingClientRect();
+  const C = [ctaR.left + 26, ctaR.top + ctaR.height * 0.55];
+  const pts = CK.map(([tt, p]) => [tt, p ? [p[0] * W, p[1] * H] : C]);
+  let i = 0; while (i < pts.length - 2 && t >= pts[i + 1][0]) i++;
+  const [ta, a] = pts[i], [tb, b] = pts[i + 1];
+  const u = easeInOut((t - ta) / (tb - ta));
+  return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(clamp(u, 0, 1) * Math.PI) * 10];
+}
+function capScrollPulse(t) {   // small two-finger scroll nudges visible on the cursor
+  let p = 0;
+  for (const [ta] of TGT.slice(1, 10)) { const d = t - ta; if (d > -0.05 && d < 0.25) p = Math.max(p, Math.sin((d + 0.05) / 0.3 * Math.PI)); }
+  return t < 5.2 ? p : 0;
+}
+const capStates = [];
+function capStateAt(f) {
+  if (!capStates.length) capStates.push(newState());
+  while (capStates.length <= f) {
+    const n = capStates.length - 1, t = n / 60;
+    const s = { ...capStates[n] };
+    const [x, y] = capCursor(t);
+    stepSim(s, { target: capTarget(t), px: x / W, py: y / H });
+    capStates.push(s);
+  }
+  return capStates[f];
+}
+
+let ready = false;
+window.__ready = () => ready;
+window.__seek = (t) => {
+  const f = Math.max(0, Math.round(t * 60));
+  const s = capStateAt(f), tt = f / 60;
+  draw(s, tt + 2.0, tt + 1.0);
+  const [x, y] = capCursor(tt);
+  cursorEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(1 - capScrollPulse(tt) * 0.12).toFixed(3)})`;
+  cta.style.setProperty('--h', smooth(6.35, 6.75, tt).toFixed(3));
+};
+
+/* ---------------- live mode ---------------- */
+function bindLive() {
+  const ptr = { px: 0.62, py: 0.38 };
+  let target = 0, touchY = null;
+  addEventListener('pointermove', (e) => { ptr.px = e.clientX / W; ptr.py = e.clientY / H; });
+  addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    target = clamp(target + d * 0.0022, 0, S_MAX);
+  }, { passive: false });
+  addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (touchY == null) return; const y = e.touches[0].clientY;
+    target = clamp(target + (touchY - y) * 0.006, 0, S_MAX); touchY = y;
+    ptr.px = e.touches[0].clientX / W; ptr.py = y / H; e.preventDefault();
+  }, { passive: false });
+  addEventListener('touchend', () => { touchY = null; });
+  addEventListener('keydown', (e) => {
+    if (['ArrowDown', 'PageDown', ' '].includes(e.key)) target = clamp(Math.floor(target + 1.001), 0, S_MAX);
+    if (['ArrowUp', 'PageUp'].includes(e.key)) target = clamp(Math.ceil(target - 1.001), 0, S_MAX);
+  });
+  document.querySelectorAll('a').forEach(a => a.addEventListener('click', (e) => e.preventDefault()));
+
+  const st = newState();
+  const t0 = performance.now() / 1000; let prev = t0, acc = 0;
+  function frame() {
+    const tn = performance.now() / 1000; acc = Math.min(acc + (tn - prev), 0.25); prev = tn;
+    while (acc >= DT) { stepSim(st, { target, px: ptr.px, py: ptr.py }); acc -= DT; }
+    draw(st, tn - t0, tn - t0);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- boot ---------------- */
+addEventListener('resize', layout);
+layout();
+const fontsP = Promise.all([document.fonts.load('400 70px "Newsreader"'), document.fonts.load('500 27px "Newsreader"'), document.fonts.load('400 15px "Hanken Grotesk"')]);
+const first = Promise.all([loadPlane(0), loadGround(), fontsP]);
+const rest = [1, 2, 3].map(loadPlane);
+const flight = loadFrames();
+first.then(async () => {
+  if (IS_CAPTURE) { await Promise.all([...rest, flight]); window.__seek(0); ready = true; }
+  else { bindLive(); ready = true; }
+  requestAnimationFrame(() => document.getElementById('poster').classList.add('gone'));
+});
+</script>
+</body>
+</html>

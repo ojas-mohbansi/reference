@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ninebay — Every pack has a bay</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #11161F; --ink2: #4B5563; --wall: #E3E7EA; --line: rgba(17,22,31,0.14); --cobalt: #2C4FD0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink);
+    font-family: 'IBM Plex Sans', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+
+  .nav { position: fixed; top: 0; left: 0; right: 0; height: 84px; padding: 0 64px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+  .brand { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 0.02em; text-transform: uppercase; pointer-events: auto; }
+  .brand b { display: inline-block; width: 9px; height: 9px; background: var(--cobalt); margin-left: 3px; vertical-align: 2px; border-radius: 1px; }
+  .links { display: flex; gap: 34px; pointer-events: auto; }
+  .links a { font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; letter-spacing: 0.01em; }
+  .links a:hover { color: var(--cobalt); }
+
+  .intro { position: fixed; left: 64px; top: 50%; transform: translateY(-46%); z-index: 6; width: 470px; pointer-events: none; will-change: opacity, transform; }
+  .intro h1 { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; text-transform: uppercase;
+    font-size: clamp(64px, 7.1vw, 112px); line-height: 0.88; letter-spacing: -0.005em; color: var(--ink); }
+  .intro p { margin-top: 30px; max-width: 330px; font-size: 16px; line-height: 1.55; color: var(--ink2); }
+  .foot { position: fixed; left: 64px; bottom: 52px; z-index: 6; pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: var(--ink2); will-change: opacity; }
+  .foot span + span::before { content: ''; display: inline-block; width: 18px; height: 1px; background: var(--line); margin: 0 12px; vertical-align: 4px; }
+
+  .detail { position: fixed; left: 61vw; top: 50%; transform: translateY(-50%); width: 400px; z-index: 6; opacity: 0; pointer-events: none; will-change: opacity, transform; }
+  .detail.live { pointer-events: auto; }
+  .detail h2 { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; text-transform: uppercase; font-size: 76px; line-height: 0.9; letter-spacing: 0; }
+  .detail .lede { margin-top: 18px; font-size: 15px; line-height: 1.55; color: var(--ink2); max-width: 340px; }
+  .specs { margin-top: 30px; border-top: 1px solid var(--line); }
+  .specs div { display: flex; justify-content: space-between; padding: 12px 0 11px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .specs dt { color: var(--ink2); }
+  .specs dd { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 12.5px; color: var(--ink); }
+  .actions { margin-top: 30px; display: flex; align-items: center; gap: 26px; }
+  .btn { background: var(--ink); color: #F4F6F8; border: 0; border-radius: 2px; padding: 14px 26px 13px; font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; transition: background .2s; }
+  .btn:hover { background: var(--cobalt); }
+  .back { background: none; border: 0; font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 4px 0; border-bottom: 1px solid var(--ink); }
+  .back:hover { color: var(--cobalt); border-color: var(--cobalt); }
+
+  #capCursor { position: fixed; left: 0; top: 0; width: 24px; height: 24px; pointer-events: none; z-index: 40; display: none;
+    transform: translate(-100px,-100px); filter: drop-shadow(0 2px 4px rgba(10,14,22,0.35)); }
+  body.is-capture #capCursor { display: block; }
+  #toast { position: fixed; top: 96px; right: 64px; background: var(--ink); color: #F4F6F8; font-size: 13px; font-weight: 500;
+    padding: 11px 18px; border-radius: 2px; opacity: 0; pointer-events: none; z-index: 30; transition: opacity .22s; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header class="nav">
+  <div class="brand">Ninebay<b></b></div>
+  <nav class="links"><a href="#">Packs</a><a href="#">Bays</a><a href="#">Stores</a><a href="#">Bag (0)</a></nav>
+</header>
+
+<section class="intro" id="intro">
+  <h1>Every pack<br/>has a bay.</h1>
+  <p>Eight waterproof roll-tops, each kept in its own steel bay. Hover a door to look inside. Click to take one out.</p>
+</section>
+<div class="foot" id="foot"><span>Roll-top, 22–32 L</span><span>Laminated ripstop</span><span>From €210</span></div>
+
+<section class="detail" id="detail">
+  <h2 id="dName">Mercury 28</h2>
+  <p class="lede" id="dLede">Mirror-silver laminate over ripstop, welded seams and a three-fold roll-top. Kept in bay 02.</p>
+  <dl class="specs">
+    <div><dt>Volume</dt><dd id="dVol">28 L</dd></div>
+    <div><dt>Shell</dt><dd id="dShell">210D laminated ripstop</dd></div>
+    <div><dt>Weight</dt><dd id="dWeight">1.12 kg</dd></div>
+    <div><dt>Price</dt><dd id="dPrice">€240</dd></div>
+  </dl>
+  <div class="actions"><button class="btn" id="btnReserve" type="button">Reserve this pack</button><button class="back" id="btnBack" type="button">Back to the wall</button></div>
+</section>
+
+<svg id="capCursor" viewBox="0 0 24 24" fill="none">
+  <path d="M4 3L19 11.5L11.8 13.6L8.8 20.5L4 3Z" fill="#11161F" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+<div id="toast">Reserved. We will hold it in its bay for 48 hours.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const eio = x => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+/* ------------------------------------------------------------------ renderer */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: IS_CAPTURE });
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(dpr);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+const WALL_HEX = 0xE3E7EA;
+scene.background = new THREE.Color(WALL_HEX);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.38;
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 40);
+
+/* ------------------------------------------------------------------ dimensions (metres) */
+const CW = 0.40, CH = 0.62, ST = 0.035, D = 0.42, PL = 0.10;   // bay opening, stile, depth, plinth
+const COLS = 5, ROWS = 2, LIVE_COLS = 4;                        // 5th column runs off the right edge
+const WALL_W = COLS * CW + (COLS + 1) * ST, WALL_H = PL + ROWS * CH + (ROWS + 1) * ST;
+const bayX = c => ST + c * (CW + ST);                            // left edge of opening
+const bayY = r => PL + ST + (ROWS - 1 - r) * (CH + ST);          // bottom of opening (r 0 = top row)
+const PAINT = 0x2D3E68;                                          // deep ultramarine powder coat
+
+/* ------------------------------------------------------------------ assets */
+let loaded = 0, fontsReady = false, built = false;
+const texLoader = new THREE.TextureLoader();
+function loadTex(path) {
+  const t = texLoader.load(path, () => { loaded++; kick(); }, undefined, () => { loaded++; kick(); });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+const IMG = {
+  black:  { tex: loadTex('./assets/pack_black.webp'),     w: 1032, h: 1500 },
+  silver: { tex: loadTex('./assets/pack_silver.webp'),    w: 1025, h: 1856 },
+  slate:  { tex: loadTex('./assets/pack_slate.webp'),     w:  902, h: 1500 },
+  side:   { tex: loadTex('./assets/pack_silver_3q.webp'), w:  962, h: 1631 },
+  pearl:  { tex: loadTex('./assets/pack_pearl.webp'),     w:  875, h: 1537 },
+  moss:   { tex: loadTex('./assets/pack_moss.webp'),      w:  871, h: 1511 },
+};
+const NEED = 6;
+// bay order: top row left->right, then bottom row
+const BAYS = [
+  { img: 'black',  H: 0.50, flip: false, name: 'Obsidian 28', lede: 'Gloss black laminate over ripstop, welded seams and a three-fold roll-top.', vol: '28 L', shell: '210D laminated ripstop', wt: '1.14 kg', price: '€240' },
+  { img: 'silver', H: 0.53, flip: false, name: 'Mercury 28',  lede: 'Mirror-silver laminate over ripstop, welded seams and a three-fold roll-top.', vol: '28 L', shell: '210D laminated ripstop', wt: '1.12 kg', price: '€240' },
+  { img: 'moss',   H: 0.50, flip: false, name: 'Moss 28',     lede: 'Deep green laminate over ripstop, welded seams and a three-fold roll-top.', vol: '28 L', shell: '210D laminated ripstop', wt: '1.12 kg', price: '€240' },
+  { img: 'pearl',  H: 0.50, flip: false, name: 'Pearl 28',    lede: 'Pearl-white laminate over ripstop, welded seams and a three-fold roll-top.', vol: '28 L', shell: '210D laminated ripstop', wt: '1.10 kg', price: '€240' },
+  { img: 'slate',  H: 0.50, flip: false, name: 'Slate 28',    lede: 'Blue-grey laminate over ripstop, welded seams and a three-fold roll-top.', vol: '28 L', shell: '210D laminated ripstop', wt: '1.12 kg', price: '€240' },
+  { img: 'pearl',  H: 0.43, flip: true,  name: 'Pearl 22',    lede: 'The day size. Pearl-white laminate, welded seams, a two-fold roll-top.', vol: '22 L', shell: '210D laminated ripstop', wt: '0.94 kg', price: '€210' },
+  { img: 'side',   H: 0.55, flip: false, name: 'Mercury 32',  lede: 'The travel size. Mirror-silver laminate with a padded harness and side access.', vol: '32 L', shell: '420D laminated ripstop', wt: '1.36 kg', price: '€280' },
+  { img: 'black',  H: 0.43, flip: true,  name: 'Obsidian 22', lede: 'The day size. Gloss black laminate, welded seams, a two-fold roll-top.', vol: '22 L', shell: '210D laminated ripstop', wt: '0.96 kg', price: '€210' },
+];
+
+/* ------------------------------------------------------------------ door textures (drawn at load) */
+const TW = 512, TH = 800;                       // door face texture, door is (CW+0.022) x (CH+0.022)
+const LOUV = [];                                 // slot rects in texture px
+for (let k = 0; k < 5; k++) { LOUV.push([136, 92 + k * 22, 240, 8]); LOUV.push([136, 618 + k * 22, 240, 8]); }
+function heightField() {
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, TW, TH);
+  // pressed perimeter flange
+  g.strokeStyle = '#9a9a9a'; g.lineWidth = 10; g.strokeRect(12, 12, TW - 24, TH - 24);
+  g.filter = 'blur(3px)'; g.drawImage(c, 0, 0); g.filter = 'none';
+  // louvres: raised hood, then the dark slit under it
+  for (const [x, y, w, h] of LOUV) {
+    const gr = g.createLinearGradient(0, y - 12, 0, y + h);
+    gr.addColorStop(0, '#808080'); gr.addColorStop(0.6, '#c8c8c8'); gr.addColorStop(0.75, '#d8d8d8'); gr.addColorStop(0.78, '#202020'); gr.addColorStop(1, '#303030');
+    g.fillStyle = gr; roundRect(g, x, y - 12, w, h + 12, 5); g.fill();
+  }
+  // handle recess and the lever inside it
+  g.fillStyle = '#3c3c3c'; roundRect(g, 426, 352, 40, 104, 8); g.fill();
+  g.fillStyle = '#b0b0b0'; roundRect(g, 438, 364, 16, 80, 6); g.fill();
+  // number plate (raised)
+  g.fillStyle = '#9c9c9c'; roundRect(g, 214, 232, 84, 40, 3); g.fill();
+  return g.getImageData(0, 0, TW, TH).data;
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function makeNormalMap(hd) {
+  const out = new Uint8Array(TW * TH * 4);
+  const H = (x, y) => hd[(clamp(y, 0, TH - 1) * TW + clamp(x, 0, TW - 1)) * 4] / 255;
+  // orange-peel micro texture of powder coat
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const peel = new Float32Array(TW * TH); for (let i = 0; i < peel.length; i++) peel[i] = rnd();
+  const P = (x, y) => peel[(clamp(y, 0, TH - 1)) * TW + clamp(x, 0, TW - 1)];
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+    let dx = (H(x + 1, y) - H(x - 1, y)) * 2.2, dy = (H(x, y + 1) - H(x, y - 1)) * 2.2;
+    dx += (P(x + 1, y) - P(x - 1, y)) * 0.035; dy += (P(x, y + 1) - P(x, y - 1)) * 0.035;
+    const l = Math.hypot(dx, dy, 1);
+    const i = (y * TW + x) * 4;
+    out[i] = (-dx / l * 0.5 + 0.5) * 255; out[i + 1] = (dy / l * 0.5 + 0.5) * 255; out[i + 2] = (1 / l * 0.5 + 0.5) * 255; out[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(out, TW, TH); t.flipY = true; t.needsUpdate = true; t.anisotropy = maxAniso;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter;
+  return t;
+}
+function doorColorMap(num) {
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2D3E68'; g.fillRect(0, 0, TW, TH);
+  // soft wear: very faint vertical variation
+  const v = g.createLinearGradient(0, 0, 0, TH); v.addColorStop(0, 'rgba(255,255,255,0.025)'); v.addColorStop(1, 'rgba(0,0,0,0.04)');
+  g.fillStyle = v; g.fillRect(0, 0, TW, TH);
+  for (const [x, y, w, h] of LOUV) { g.fillStyle = '#0A0E18'; roundRect(g, x + 2, y, w - 4, h, 3); g.fill(); }
+  g.fillStyle = '#121A2E'; roundRect(g, 426, 352, 40, 104, 8); g.fill();
+  const lev = g.createLinearGradient(438, 0, 454, 0); lev.addColorStop(0, '#8A919B'); lev.addColorStop(0.45, '#E9EDF1'); lev.addColorStop(1, '#6F7782');
+  g.fillStyle = lev; roundRect(g, 438, 364, 16, 80, 6); g.fill();
+  // brushed aluminium number plate
+  const pl = g.createLinearGradient(214, 232, 298, 272); pl.addColorStop(0, '#C7CDD3'); pl.addColorStop(0.5, '#E6EAEE'); pl.addColorStop(1, '#B4BBC3');
+  g.fillStyle = pl; roundRect(g, 214, 232, 84, 40, 3); g.fill();
+  g.globalAlpha = 0.18; g.fillStyle = '#8D959F'; for (let i = 0; i < 40; i++) g.fillRect(216, 234 + i, 80, 0.5); g.globalAlpha = 1;
+  g.fillStyle = '#1A2133'; g.font = '600 25px "IBM Plex Mono"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(num).padStart(2, '0'), 256, 253);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+function louvreMask() {
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH);
+  for (const [x, y, w, h] of LOUV) { g.fillStyle = '#fff'; roundRect(g, x + 6, y + 2, w - 12, h - 3, 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function aoTex() {
+  // darkens the corners of each bay panel (ambient occlusion for the fill light)
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const id = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const u = x / 127, v = y / 127, e = Math.min(u, 1 - u, v, 1 - v);
+    const a = 0.38 + 0.62 * Math.pow(clamp(e / 0.32, 0, 1), 0.7);
+    const i = (y * 128 + x) * 4; id.data[i] = id.data[i + 1] = id.data[i + 2] = a * 255; id.data[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0); return new THREE.CanvasTexture(c);
+}
+function radialTex(inner = 0.0) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, inner * 64, 64, 64, 64);
+  r.addColorStop(0, 'rgb(255,255,255)'); r.addColorStop(0.45, 'rgb(140,140,140)'); r.addColorStop(1, 'rgb(0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+/* ------------------------------------------------------------------ scene build */
+const world = new THREE.Group(); scene.add(world);
+const bays = [];        // { door pivot, doorMat, pack mesh, clip, shadow, light level ... }
+let pointA, pointB, cursorLight, spill = [];
+function build() {
+  const paint = new THREE.MeshStandardMaterial({ color: PAINT, roughness: 0.52, metalness: 0.0 });
+  const inner = new THREE.MeshStandardMaterial({ color: 0x22305A, roughness: 0.62, metalness: 0.0, side: THREE.FrontSide, aoMap: aoTex(), aoMapIntensity: 1.0 });
+
+  // room: floor + back wall
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), new THREE.MeshStandardMaterial({ color: 0xD3D9DD, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 4); world.add(floor);
+  // soft contact shadow where the carcass meets the floor
+  const cs = document.createElement('canvas'); cs.width = 8; cs.height = 64; const cg = cs.getContext('2d');
+  const gr = cg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgb(230,230,230)'); gr.addColorStop(0.12, 'rgb(89,89,89)'); gr.addColorStop(0.45, 'rgb(20,20,20)'); gr.addColorStop(1, 'rgb(0,0,0)');
+  cg.fillStyle = gr; cg.fillRect(0, 0, 8, 64);
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W + 0.04, 0.5), new THREE.MeshBasicMaterial({ color: 0x0B1020, alphaMap: new THREE.CanvasTexture(cs), transparent: true, depthWrite: false, opacity: 0.34 }));
+  contact.rotation.x = -Math.PI / 2; contact.position.set(WALL_W / 2 + 0.01, 0.001, 0.25 - 0.06); world.add(contact);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(24, 10), new THREE.MeshStandardMaterial({ color: WALL_HEX, roughness: 0.95 }));
+  back.position.set(0, 5, -D - 0.004); back.receiveShadow = true; world.add(back);
+
+  // carcass front: one extruded frame with a hole per bay
+  const sh = new THREE.Shape(); sh.moveTo(0, PL); sh.lineTo(WALL_W, PL); sh.lineTo(WALL_W, WALL_H); sh.lineTo(0, WALL_H); sh.lineTo(0, PL);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = bayX(c), y = bayY(r), h = new THREE.Path();
+    h.moveTo(x, y); h.lineTo(x, y + CH); h.lineTo(x + CW, y + CH); h.lineTo(x + CW, y); h.lineTo(x, y); sh.holes.push(h);
+  }
+  const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3, curveSegments: 4 });
+  const frame = new THREE.Mesh(fg, paint); frame.position.z = -0.03; frame.castShadow = frame.receiveShadow = true; world.add(frame);
+  // sides + top of the carcass
+  const side = new THREE.Mesh(new THREE.BoxGeometry(0.02, WALL_H - PL, D), paint); side.position.set(0.01, PL + (WALL_H - PL) / 2, -D / 2); side.castShadow = side.receiveShadow = true; world.add(side);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(WALL_W, 0.02, D), paint); top.position.set(WALL_W / 2, WALL_H - 0.01, -D / 2); top.castShadow = top.receiveShadow = true; world.add(top);
+  // recessed plinth
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(WALL_W - 0.02, PL, D - 0.05), new THREE.MeshStandardMaterial({ color: 0x151B2A, roughness: 0.7 }));
+  plinth.position.set(WALL_W / 2, PL / 2, -D / 2 - 0.03); plinth.receiveShadow = true; world.add(plinth);
+
+  const nMap = makeNormalMap(heightField());
+  const lMask = louvreMask();
+  const shadowTex = radialTex();
+  const slitTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+    for (let y = 0; y < 128; y++) { const v = Math.min(1, Math.min(y, 127 - y) / 22); const gr = g.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, '#000'); gr.addColorStop(0.5, `rgb(${v*255|0},${v*255|0},${v*255|0})`); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, y, 64, 1); }
+    return new THREE.CanvasTexture(c); })();
+  const doorW = CW + 0.022, doorH = CH + 0.022, doorT = 0.016;
+  const doorGeo = new THREE.BoxGeometry(doorW, doorH, doorT); doorGeo.translate(doorW / 2, 0, doorT / 2);
+  const edgeMat = paint;
+  const innerFace = new THREE.MeshStandardMaterial({ color: 0x26355B, roughness: 0.6 });
+
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const i = r * LIVE_COLS + c, live = c < LIVE_COLS, num = live ? i + 1 : (r === 0 ? 9 : 10);
+    const x0 = bayX(c), y0 = bayY(r), cx = x0 + CW / 2;
+    // interior shell
+    const parts = [
+      [new THREE.PlaneGeometry(CW, CH), [cx, y0 + CH / 2, -D + 0.002], [0, 0, 0]],
+      [new THREE.PlaneGeometry(CW, D), [cx, y0, -D / 2], [-Math.PI / 2, 0, 0]],
+      [new THREE.PlaneGeometry(CW, D), [cx, y0 + CH, -D / 2], [Math.PI / 2, 0, 0]],
+      [new THREE.PlaneGeometry(D, CH), [x0, y0 + CH / 2, -D / 2], [0, Math.PI / 2, 0]],
+      [new THREE.PlaneGeometry(D, CH), [x0 + CW, y0 + CH / 2, -D / 2], [0, -Math.PI / 2, 0]],
+    ];
+    for (const [g, p, rot] of parts) { const m = new THREE.Mesh(g, inner); m.position.set(...p); m.rotation.set(...rot); m.receiveShadow = true; m.castShadow = true; world.add(m); }
+
+    // door on a hinge at the opening's left edge
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: doorColorMap(num), normalMap: nMap, normalScale: new THREE.Vector2(1, 1),
+      roughness: 0.5, metalness: 0.0, emissive: new THREE.Color(0xDCE8FF), emissiveMap: lMask, emissiveIntensity: 0 });
+    const door = new THREE.Mesh(doorGeo, [edgeMat, edgeMat, edgeMat, edgeMat, mat, innerFace]);
+    door.castShadow = door.receiveShadow = true;
+    const pivot = new THREE.Group(); pivot.position.set(x0 - 0.011, y0 + CH / 2, 0.001); pivot.add(door); world.add(pivot);
+
+    const bay = { r, c, live, x0, y0, cx, pivot, door, mat };
+    if (live) {
+      const def = BAYS[i], im = IMG[def.img];
+      const W = def.H * im.w / im.h;
+      const geo = new THREE.PlaneGeometry(W, def.H); geo.translate(0, def.H / 2 - def.H * (14 / im.h), 0);
+      if (def.flip) { const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, 1 - uv.getX(k)); }
+      const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), y0 + CH - 0.004);
+      const pm = new THREE.MeshLambertMaterial({ map: im.tex, emissiveMap: im.tex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.62,
+        transparent: true, alphaTest: 0.02, clippingPlanes: [clip], clipShadows: true, side: THREE.DoubleSide });
+      const pack = new THREE.Mesh(geo, pm); pack.castShadow = true; pack.receiveShadow = true;
+      pack.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: im.tex, alphaTest: 0.5, clippingPlanes: [clip], clipShadows: true });
+      pack.renderOrder = 5; world.add(pack);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x05070C, alphaMap: shadowTex, transparent: true, depthWrite: false, opacity: 0.6 }));
+      shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 4; world.add(shadow);
+      // LED strip under the top lip
+      const led = new THREE.Mesh(new THREE.BoxGeometry(CW - 0.04, 0.008, 0.012), new THREE.MeshBasicMaterial({ color: 0x2A3A62 }));
+      led.position.set(cx, y0 + CH - 0.006, -0.05); world.add(led);
+      // light escaping through the gap of an ajar door
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.05, CH * 0.98), new THREE.MeshBasicMaterial({ color: 0xDCE8FF, alphaMap: slitTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+      sp.position.set(x0 + CW + 0.01, y0 + CH / 2, 0.03); sp.renderOrder = 8; world.add(sp);
+      Object.assign(bay, { def, pack, clip, shadow, led, sp, W, img: im });
+    }
+    bays.push(bay);
+  }
+  bays.sort((a, b) => (a.live === b.live ? (a.r * LIVE_COLS + a.c) - (b.r * LIVE_COLS + b.c) : a.live ? -1 : 1));
+
+  // key light from the upper left, soft shadows
+  const key = new THREE.DirectionalLight(0xFFFFFF, 2.6);
+  key.position.set(-1.6, 4.2, 3.0); key.target.position.set(1.0, 0.7, 0); world.add(key, key.target);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 5;
+  Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 1.9, bottom: -1.6, near: 1, far: 10 }); key.shadow.camera.updateProjectionMatrix();
+  world.add(new THREE.HemisphereLight(0xF2F5FA, 0x8C96A3, 0.85));
+  // two interior lights that follow the brightest bays
+  pointA = new THREE.PointLight(0xE2ECFF, 0, 0.62, 2); pointB = new THREE.PointLight(0xE2ECFF, 0, 0.62, 2); world.add(pointA, pointB);
+  // the cursor torch: a soft light that rakes the louvres wherever the pointer is
+  cursorLight = new THREE.PointLight(0xFFFFFF, 0, 2.4, 2); world.add(cursorLight);
+
+  // veil that pushes the wall back in the detail view
+  veil = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.MeshBasicMaterial({ color: WALL_HEX, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  veil.renderOrder = 20; scene.add(veil);
+  detailShadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x0A0E16, alphaMap: shadowTex, transparent: true, depthWrite: false, opacity: 0 }));
+  detailShadow.renderOrder = 21; scene.add(detailShadow);
+  built = true;
+}
+let veil, detailShadow;
+
+/* ------------------------------------------------------------------ simulation: fixed 1/120 s steps, driven by a time-stamped event list */
+const DT = 1 / 120, T0 = -0.6, G = 15.0;
+const OPEN = 1.78, AJAR = 0.30;
+function newSim() {
+  return {
+    n: 0, t: T0, events: [], ei: 0, slams: [],
+    door: Array.from({ length: 10 }, (_, k) => ({ a: k < 8 ? OPEN : 0, v: 0, target: k < 8 ? OPEN : 0 })),
+    pack: Array.from({ length: 8 }, () => ({ y: 9, vy: 0, live: false, hit: -1, hitV: 0, rest: false })),
+    light: Array.from({ length: 8 }, () => ({ x: 0, v: 0, target: 0 })),
+    pull: { i: -1, p: 0, v: 0, target: 0 },
+    tilt: { x: 0, v: 0, target: 0 },
+  };
+}
+// neighbours for the slam rattle (bay index layout: 0-3 top, 4-7 bottom, 8 = top col 5, 9 = bottom col 5)
+const colOf = k => (k < 8 ? k % 4 : 4), rowOf = k => (k < 8 ? (k < 4 ? 0 : 1) : k - 8);
+function neighbours(k) { const out = []; for (let j = 0; j < 10; j++) if (j !== k && Math.abs(colOf(j) - colOf(k)) + Math.abs(rowOf(j) - rowOf(k)) === 1) out.push(j); return out; }
+const NB = Array.from({ length: 10 }, (_, k) => neighbours(k));
+
+function applyEvent(S, e) {
+  if (e.type === 'drop') { const p = S.pack[e.i]; p.y = CH + 0.02; p.vy = -0.4; p.live = true; p.hit = -1; p.rest = false; }
+  else if (e.type === 'door') S.door[e.i].target = e.a;
+  else if (e.type === 'light') S.light[e.i].target = e.v;
+  else if (e.type === 'pull') { S.pull.i = e.i; S.pull.target = e.v; }
+  else if (e.type === 'tilt') S.tilt.target = e.v;
+}
+function stepSim(S) {
+  while (S.ei < S.events.length && S.events[S.ei].t <= S.t + 1e-9) applyEvent(S, S.events[S.ei++]);
+  // doors: underdamped hinge spring that slams against the frame at angle 0
+  S.door.forEach((d, k) => {
+    const opening = d.target > d.a;
+    const kk = opening ? 70 : 120, cc = opening ? 11 : 9.5;
+    d.v += (kk * (d.target - d.a + (d.target === 0 ? -0.06 : 0)) - cc * d.v) * DT;
+    d.a += d.v * DT;
+    if (d.a < 0) {
+      if (d.v < -1.2) { S.slams.push({ t: S.t, s: Math.min(1, -d.v / 7), k }); NB[k].forEach(j => { if (S.door[j].a < 0.02) S.door[j].v += 0.5 * Math.min(1, -d.v / 7); }); }
+      d.a = 0; d.v = -d.v * 0.3; if (d.v < 0.05) d.v = 0;
+    }
+  });
+  // packs: gravity, a small bounce on the bay floor
+  S.pack.forEach(p => {
+    if (!p.live || p.rest) return;
+    p.vy -= G * DT; p.y += p.vy * DT;
+    if (p.y <= 0) {
+      if (p.hit < 0) { p.hit = S.t; p.hitV = -p.vy; }
+      p.y = 0; p.vy = -p.vy * 0.26;
+      if (p.vy < 0.25) { p.vy = 0; p.rest = true; }
+    }
+  });
+  S.light.forEach(l => { l.v += (90 * (l.target - l.x) - 19 * l.v) * DT; l.x += l.v * DT; });
+  const P = S.pull; P.v += (34 * (P.target - P.p) - 9.0 * P.v) * DT; P.p += P.v * DT;
+  if (P.target === 0 && P.p < 0.002 && Math.abs(P.v) < 0.01) { P.p = 0; P.v = 0; }
+  const T = S.tilt; T.v += (60 * (T.target - T.x) - 13 * T.v) * DT; T.x += T.v * DT;
+  S.n++; S.t = T0 + S.n * DT;
+}
+
+/* ------------------------------------------------------------------ the scripted opening (also plays live on load) */
+const DROP_ORDER = [0, 4, 1, 5, 2, 6, 3, 7];
+const HERO = 1;                                       // Mercury 28, top row, second bay
+function introEvents() {
+  const ev = [];
+  DROP_ORDER.forEach((i, k) => ev.push({ t: -0.42 + k * 0.135, type: 'drop', i }));
+  DROP_ORDER.forEach((i, k) => ev.push({ t: 1.02 + k * 0.095, type: 'door', i, a: 0 }));
+  return ev;
+}
+function captureEvents() {
+  const ev = introEvents();
+  ev.push({ t: 2.42, type: 'door', i: HERO, a: AJAR }, { t: 2.42, type: 'light', i: HERO, v: 1 });
+  ev.push({ t: 3.02, type: 'door', i: HERO, a: OPEN });
+  ev.push({ t: 3.18, type: 'pull', i: HERO, v: 1 });
+  for (let k = 0; k <= 24; k++) { const t = 4.2 + k * 0.06; ev.push({ t, type: 'tilt', v: tiltFromCursor(capCursorPos(t).x) }); }
+  // "Back to the wall": the pack flies home and the door slams shut again
+  ev.push({ t: 5.80, type: 'pull', i: HERO, v: 0 }, { t: 5.80, type: 'tilt', v: 0 });
+  ev.push({ t: 6.30, type: 'door', i: HERO, a: 0 }, { t: 6.30, type: 'light', i: HERO, v: 0 });
+  return ev.sort((a, b) => a.t - b.t);
+}
+function tiltFromCursor(x) { return clamp((x - 0.36) * 1.1, -0.22, 0.22); }
+// scripted pointer (fractions of the viewport)
+let backPos = null;
+function capCursorPos(t) {
+  const hero = bayScreen(HERO);
+  const hx = hero.x + 0.012, hy = hero.y + 0.03;
+  if (t < 2.40) { const k = eio(ss(1.80, 2.40, t)); return { x: lerp(0.33, hx, k), y: lerp(0.86, hy, k) }; }
+  if (t < 3.90) return { x: hx, y: hy };
+  if (t < 4.80) { const k = eio(ss(3.90, 4.80, t)); return { x: lerp(hx, 0.44, k), y: lerp(hy, 0.52, k) }; }
+  if (!backPos) {
+    const det = $('detail'), keep = det.style.transform; det.style.transform = 'translateY(-50%)';
+    const r = $('btnBack').getBoundingClientRect(); det.style.transform = keep;
+    backPos = { x: (r.left + r.width * 0.45) / innerWidth, y: (r.top + r.height * 0.55) / innerHeight };
+  }
+  const k = eio(ss(5.05, 5.70, t)); return { x: lerp(0.44, backPos.x, k), y: lerp(0.52, backPos.y, k) };
+}
+/* ------------------------------------------------------------------ camera framing */
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3();
+function frameCamera() {
+  const asp = innerWidth / innerHeight;
+  camera.aspect = asp; camera.updateProjectionMatrix();
+  // keep the wall's height at ~72% of the frame and its left edge at ~41% of the width
+  const visH = WALL_H / 0.70, dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(15));
+  const visW = visH * asp;
+  const left = asp > 1.2 ? 0.41 : 0.06;
+  const cx = 0 - visW * (left - 0.5);
+  camBase.set(cx, WALL_H * 0.58, dist); camLook.set(cx, WALL_H * 0.47, 0);
+}
+const _v = new THREE.Vector3();
+function bayScreen(i) {
+  camera.position.copy(camBase); camera.lookAt(camLook); camera.updateMatrixWorld();
+  const c = BAYXY(i); _v.set(c.x, c.y, 0).project(camera);
+  return { x: _v.x * 0.5 + 0.5, y: 0.5 - _v.y * 0.5 };
+}
+function BAYXY(i) { const r = i < 4 ? 0 : 1, c = i % 4; return { x: bayX(c) + CW / 2, y: bayY(r) + CH / 2 }; }
+
+/* ------------------------------------------------------------------ apply sim state to the scene */
+const _dPos = new THREE.Vector3(), _q = new THREE.Vector3(), _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3();
+let curDetail = -1;
+function render(S, cursor, cursorOn) {
+  const t = S.t;
+  // camera, with the tiny shake of slams
+  let shake = 0; for (const s of S.slams) { const d = t - s.t; if (d >= 0 && d < 0.5) shake += 0.0016 * s.s * Math.exp(-d * 16) * Math.sin(d * 80); }
+  camera.position.set(camBase.x, camBase.y + shake, camBase.z);
+  camera.lookAt(camLook.x, camLook.y + shake * 0.5, camLook.z);
+  camera.updateMatrixWorld();
+
+  const P = S.pull, detail = P.i >= 0 ? clamp((P.p - 0.32) / 0.55, 0, 1) : 0;
+  // two brightest bay lights
+  const order = S.light.map((l, i) => [l.x, i]).sort((a, b) => b[0] - a[0]);
+  [pointA, pointB].forEach((L, k) => { const [x, i] = order[k]; const c = BAYXY(i); L.position.set(c.x, c.y + CH * 0.36, -0.08); L.intensity = Math.max(0, x) * 0.30; });
+
+  bays.forEach((b, k) => {
+    const idx = b.live ? b.r * LIVE_COLS + b.c : 8 + b.r;
+    const d = S.door[idx];
+    b.pivot.rotation.y = -d.a;
+    if (!b.live) return;
+    const li = Math.max(0, S.light[idx].x);
+    b.mat.emissiveIntensity = li * 0.9 * (1 - clamp(d.a / 0.5, 0, 1) * 0.6);
+    b.led.material.color.setRGB(lerp(0.165, 0.95, li), lerp(0.227, 0.97, li), lerp(0.384, 1.0, li));
+    b.sp.material.opacity = li * clamp(Math.sin(d.a) * 3.2, 0, 1) * (1 - ss(0.5, 1.0, d.a)) * 0.38;
+    const p = S.pack[idx], pm = b.pack.material;
+    pm.emissiveIntensity = 0.60 + li * 0.18;
+    // drop + squash
+    let y = p.live ? p.y : 9, sx = 1, sy = 1;
+    if (p.live && p.hit < 0) { const st = clamp(-p.vy / 9, 0, 1); sy = 1 + 0.05 * st; sx = 1 - 0.03 * st; }
+    if (p.hit >= 0) { const ta = t - p.hit, amp = 0.085 * clamp(p.hitV / 4.5, 0, 1.2); const sq = amp * Math.exp(-ta * 9) * Math.cos(ta * 30); sy = 1 - sq; sx = 1 + sq * 0.55; }
+    const baseZ = -D * 0.48;
+    let px = b.cx, py = b.y0 + y, pz = baseZ, sc = 1, yaw = 0;
+    if (P.i === idx && P.p > 0.0005) {
+      const q = P.p;
+      const out = { x: b.cx, y: b.y0 + 0.02, z: 0.34 };
+      // detail pose: in front of the camera, left of centre, ~74% of the frame tall
+      const dist = 1.55, Hs = 2 * dist * Math.tan(THREE.MathUtils.degToRad(15)) * 0.74;
+      const s2 = Hs / b.def.H;
+      camera.getWorldDirection(_fwd); _right.set(1, 0, 0).applyQuaternion(camera.quaternion); _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      const vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(15)), vw = vh * camera.aspect;
+      _dPos.copy(camera.position).addScaledVector(_fwd, dist).addScaledVector(_right, vw * (0.36 - 0.5)).addScaledVector(_up, -vh * 0.39);
+      const k1 = clamp(q / 0.3, 0, 1), e1 = 1 - Math.pow(1 - k1, 3);
+      const k2 = (q - 0.3) / 0.7;                 // can overshoot past 1 (spring), gently
+      if (q < 0.3) { px = lerp(b.cx, out.x, e1); py = lerp(b.y0 + y, out.y, e1); pz = lerp(baseZ, out.z, e1); sc = 1; }
+      else {
+        const e2 = k2;
+        px = lerp(out.x, _dPos.x, e2); py = lerp(out.y, _dPos.y, e2) + Math.sin(Math.PI * clamp(k2, 0, 1)) * 0.10; pz = lerp(out.z, _dPos.z, e2);
+        sc = lerp(1, s2, clamp(e2, 0, 1.05));
+      }
+      yaw = S.tilt.x * detail + Math.sin(Math.PI * clamp(k2, 0, 1)) * -0.18;
+      b.clip.constant = q > 0.18 ? 99 : b.y0 + CH - 0.004;
+      b.pack.renderOrder = 30; pm.depthTest = detail < 0.5;
+      pm.emissiveIntensity = lerp(pm.emissiveIntensity, 0.72, detail);
+      detailShadow.position.set(_dPos.x, _dPos.y - 0.01, _dPos.z);
+      detailShadow.scale.set(b.W * s2 * 1.05, 0.07 * s2, 1); detailShadow.rotation.x = -Math.PI / 2 + 0.25;
+      detailShadow.material.opacity = 0.16 * ss(0.8, 1.0, detail);
+    } else { b.clip.constant = b.y0 + CH - 0.004; b.pack.renderOrder = 5; pm.depthTest = true; }
+    b.pack.position.set(px, py, pz); b.pack.scale.set(sx * sc, sy * sc, 1); b.pack.rotation.set(0, yaw, 0);
+    b.pack.visible = p.live;
+    // contact shadow on the bay floor
+    const h = p.live ? y : 9, inBay = !(P.i === idx && P.p > 0.25);
+    b.shadow.visible = p.live && inBay && h < 0.5;
+    b.shadow.position.set(b.cx + 0.01, b.y0 + 0.0015, baseZ + 0.03);
+    b.shadow.scale.set(b.W * (1.15 + h * 1.2), 0.17 * (1 + h), 1);
+    b.shadow.material.opacity = 0.62 * Math.exp(-h * 5.0) * (P.i === idx ? 1 - clamp(P.p / 0.2, 0, 1) : 1);
+  });
+  if (P.i < 0 || P.p < 0.0005) detailShadow.material.opacity = 0;
+  veil.material.opacity = 0.94 * eio(detail);
+  veil.position.copy(camera.position).addScaledVector(camera.getWorldDirection(_q), 2.4); veil.quaternion.copy(camera.quaternion);
+  // cursor torch
+  if (cursor) {
+    _q.set(cursor.x * 2 - 1, -(cursor.y * 2 - 1), 0.5).unproject(camera).sub(camera.position).normalize();
+    const k = (0.0 - camera.position.z) / _q.z; const hx = camera.position.x + _q.x * k, hy = camera.position.y + _q.y * k;
+    cursorLight.position.set(hx, hy, 0.45); cursorLight.intensity = 0.55 * cursorOn * (1 - detail);
+  } else cursorLight.intensity = 0;
+
+  renderer.render(scene, camera);
+
+  // DOM
+  const intro = $('intro'), foot = $('foot'), det = $('detail');
+  intro.style.opacity = (1 - ss(0.0, 0.5, detail)).toFixed(3);
+  intro.style.transform = `translateY(calc(-46% - ${(detail * 18).toFixed(1)}px))`;
+  foot.style.opacity = (1 - ss(0.0, 0.5, detail)).toFixed(3);
+  const dIn = ss(0.80, 1.0, detail);
+  det.style.opacity = dIn.toFixed(3);
+  det.style.transform = `translateY(calc(-50% + ${((1 - dIn) * 22).toFixed(1)}px))`;
+  det.classList.toggle('live', dIn > 0.6 && !IS_CAPTURE);
+  if (P.i >= 0 && P.i !== curDetail) {
+    curDetail = P.i; const d = BAYS[P.i];
+    $('dName').textContent = d.name; $('dLede').textContent = `${d.lede} Kept in bay ${String(P.i + 1).padStart(2, '0')}.`;
+    $('dVol').textContent = d.vol; $('dShell').textContent = d.shell; $('dWeight').textContent = d.wt; $('dPrice').textContent = d.price;
+  }
+}
+
+/* ------------------------------------------------------------------ capture contract */
+let capSim = null;
+const capCursor = $('capCursor');
+window.__seek = function (t) {
+  if (!built) return;
+  const target = Math.round((t - T0) / DT);
+  if (!capSim || capSim.n > target) { capSim = newSim(); capSim.events = captureEvents(); }
+  while (capSim.n < target) stepSim(capSim);
+  const c = capCursorPos(t), on = ss(1.80, 2.05, t) * (1 - ss(6.2, 6.6, t));
+  const press = ss(2.90, 2.96, t) - ss(3.02, 3.12, t) + ss(5.70, 5.76, t) - ss(5.82, 5.92, t);
+  capCursor.style.opacity = on.toFixed(3);
+  capCursor.style.transform = `translate(${(c.x * innerWidth - 4).toFixed(1)}px, ${(c.y * innerHeight - 3).toFixed(1)}px) scale(${(1 - press * 0.16).toFixed(3)})`;
+  render(capSim, c, on);
+};
+window.__ready = () => built && fontsReady && loaded >= NEED;
+function kick() {
+  if (!fontsReady || loaded < NEED) return;
+  if (!built) { build(); frameCamera(); if (!IS_CAPTURE) startLive(); }
+  if (IS_CAPTURE) window.__seek(0);
+}
+
+window.addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); frameCamera(); });
+
+/* ------------------------------------------------------------------ live interaction */
+function startLive() {
+  const S = newSim(); S.events = introEvents();
+  let last = performance.now(), acc = 0, pointer = null, pointerOn = 0, hover = -1, detailI = -1;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const push = (dt, e) => { e.t = S.t + dt; S.events.push(e); S.events.sort((a, b) => a.t - b.t); };
+  function pickBay(cx, cy) {
+    ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.z) < 1e-6) return -1;
+    const k = (0.0 - o.z) / d.z, x = o.x + d.x * k, y = o.y + d.y * k;
+    for (let i = 0; i < 8; i++) { const r = i < 4 ? 0 : 1, c = i % 4; if (x > bayX(c) - 0.012 && x < bayX(c) + CW + 0.012 && y > bayY(r) && y < bayY(r) + CH) return i; }
+    return -1;
+  }
+  const ready = () => S.t > 1.9;
+  function setHover(i) {
+    if (i === hover) return;
+    if (hover >= 0 && detailI < 0) { push(0, { type: 'door', i: hover, a: 0 }); push(0, { type: 'light', i: hover, v: 0 }); }
+    hover = i;
+    if (i >= 0 && detailI < 0) { push(0, { type: 'door', i, a: AJAR }); push(0, { type: 'light', i, v: 1 }); }
+    canvas.style.cursor = i >= 0 ? 'pointer' : 'default';
+  }
+  function openBay(i) {
+    detailI = i; hover = -1; canvas.style.cursor = 'default';
+    push(0, { type: 'door', i, a: OPEN }); push(0, { type: 'light', i, v: 1 }); push(0.16, { type: 'pull', i, v: 1 });
+  }
+  function closeDetail() {
+    if (detailI < 0) return; const i = detailI;
+    push(0, { type: 'pull', i, v: 0 }); push(0, { type: 'tilt', v: 0 });
+    push(0.55, { type: 'door', i, a: 0 }); push(0.55, { type: 'light', i, v: 0 });
+    detailI = -2; setTimeout(() => { detailI = -1; }, 700);
+  }
+  addEventListener('pointermove', e => {
+    pointer = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }; pointerOn = 1;
+    if (detailI >= 0) push(0, { type: 'tilt', v: tiltFromCursor(pointer.x) });
+    else if (detailI === -1 && ready()) setHover(pickBay(e.clientX, e.clientY));
+  });
+  document.addEventListener('pointerleave', () => { pointerOn = 0; if (detailI === -1) setHover(-1); });
+  canvas.addEventListener('click', e => {
+    if (!ready()) return;
+    if (detailI >= 0) { closeDetail(); return; }
+    if (detailI === -1) { const i = pickBay(e.clientX, e.clientY); if (i >= 0) openBay(i); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+  $('btnBack').addEventListener('click', closeDetail);
+  $('btnReserve').addEventListener('click', () => { const t = $('toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); });
+  let cOn = 0;
+  function raf(now) {
+    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    while (acc >= DT) { stepSim(S); acc -= DT; }
+    if (S.slams.length > 40) S.slams.splice(0, S.slams.length - 40);
+    cOn += (pointerOn - cOn) * 0.12;
+    render(S, pointer, cOn);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+
+Promise.all([document.fonts.load('600 25px "IBM Plex Mono"'), document.fonts.load('800 100px "Big Shoulders Display"'), document.fonts.ready])
+  .then(() => { fontsReady = true; kick(); });
+</script>
+</body>
+</html>

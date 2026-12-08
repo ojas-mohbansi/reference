@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Riffle, prints by the bin</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0D1416; --ink: #E8ECEA; --mute: #8D9A98; --line: rgba(232, 236, 234, .14);
+  }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas#gl.grabbing { cursor: grabbing; }
+  canvas#gl.pointing { cursor: pointer; }
+  body.is-capture canvas#gl { cursor: none; }
+
+  header {
+    position: fixed; left: 44px; right: 44px; top: 30px; z-index: 5;
+    display: flex; align-items: baseline; justify-content: space-between; pointer-events: none;
+  }
+  .brand { font-family: 'Gloock', serif; font-size: 27px; letter-spacing: -.01em; }
+  nav { display: flex; gap: 34px; font-size: 13px; font-weight: 500; letter-spacing: .01em; color: var(--mute); pointer-events: auto; }
+  nav a { color: inherit; text-decoration: none; }
+  nav a:hover { color: var(--ink); }
+  nav .bag { color: var(--ink); }
+  nav .bag b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .intro { position: fixed; left: 44px; bottom: 44px; z-index: 5; pointer-events: none; will-change: opacity, transform; }
+  .intro h1 { font-family: 'Gloock', serif; font-weight: 400; font-size: 74px; line-height: .98; letter-spacing: -.022em; }
+  .intro p { margin-top: 18px; max-width: 340px; font-size: 14px; line-height: 1.55; color: var(--mute); }
+
+  .now { position: fixed; right: 44px; bottom: 44px; z-index: 5; text-align: right; pointer-events: none; will-change: opacity; }
+  .now .t { font-family: 'Gloock', serif; font-size: 25px; letter-spacing: -.005em; }
+  .now .m { margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--mute); }
+  .now .m span { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .now .row { will-change: opacity, transform; }
+
+  /* product view */
+  .pv {
+    position: fixed; z-index: 6; top: 50%; left: 57vw; width: min(400px, 31vw);
+    transform: translateY(-50%); pointer-events: none;
+  }
+  .pv.live { pointer-events: auto; }
+  .pv > * { opacity: 0; will-change: opacity, transform; }
+  .pv .artist { font-size: 13px; color: var(--mute); letter-spacing: .01em; }
+  .pv h2 { margin-top: 10px; font-family: 'Gloock', serif; font-weight: 400; font-size: 50px; line-height: 1.02; letter-spacing: -.02em; }
+  .pv .desc { margin-top: 16px; font-size: 14px; line-height: 1.6; color: var(--mute); max-width: 360px; }
+  .pv .label { margin-top: 30px; font-size: 12px; color: var(--mute); letter-spacing: .02em; }
+  .sizes { margin-top: 10px; border-top: 1px solid var(--line); }
+  .size {
+    display: flex; align-items: center; gap: 14px; width: 100%; height: 50px; padding: 0 2px;
+    border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--mute);
+    font: 500 14px 'Manrope', sans-serif; text-align: left; cursor: pointer; transition: color .2s;
+  }
+  .size .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(232,236,234,.35); position: relative; flex: none; }
+  .size .dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--ink); transform: scale(var(--on, 0)); }
+  .size .dim { flex: 1; font-variant-numeric: tabular-nums; }
+  .size .pr { font-variant-numeric: tabular-nums; }
+  .size.on { color: var(--ink); }
+  .size:hover { color: var(--ink); }
+  .buy { margin-top: 26px; display: flex; align-items: center; gap: 22px; }
+  .price { font-family: 'Gloock', serif; font-size: 34px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; min-width: 86px; }
+  .add {
+    flex: 1; height: 50px; border: 0; border-radius: 3px; background: var(--ink); color: #0D1416;
+    font: 600 14px 'Manrope', sans-serif; letter-spacing: .01em; cursor: pointer;
+  }
+  .paper { margin-top: 14px; font-size: 12px; color: var(--mute); }
+  .back { display: inline-block; margin-top: 30px; font-size: 13px; color: var(--ink); text-decoration: none; cursor: pointer; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+
+  /* scripted cursor (capture mode only) */
+  #capCursor { position: fixed; left: 0; top: 0; z-index: 60; width: 22px; height: 22px; pointer-events: none; display: none; will-change: transform; }
+  body.is-capture #capCursor { display: block; }
+  #capCursor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+
+  @media (max-width: 820px) {
+    .intro h1 { font-size: 48px; }
+    .now { display: none; }
+    .pv { left: 24px; right: 24px; width: auto; top: auto; bottom: 24px; transform: none; }
+    .pv h2 { font-size: 34px; }
+    .pv .desc, .pv .label, .paper { display: none; }
+    nav a:not(.bag) { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header>
+  <div class="brand">Riffle</div>
+  <nav>
+    <a href="#">Prints</a>
+    <a href="#">Artists</a>
+    <a href="#">Framing</a>
+    <a href="#" class="bag">Bag <b id="bagN">0</b></a>
+  </nav>
+</header>
+
+<div class="intro" id="intro">
+  <h1>The Winter Bin</h1>
+  <p>Twenty prints on cotton rag, flipped by hand. Drag or scroll to riffle through, click a print to pull it out.</p>
+</div>
+
+<div class="now" id="now">
+  <div class="row" id="nowRow">
+    <div class="t" id="nowT"></div>
+    <div class="m" id="nowM"></div>
+  </div>
+</div>
+
+<div class="pv" id="pv">
+  <div class="artist" id="pvA"></div>
+  <h2 id="pvT"></h2>
+  <p class="desc" id="pvD"></p>
+  <div class="label">Size</div>
+  <div class="sizes" id="sizes">
+    <button class="size" data-k="0"><span class="dot"></span><span class="dim">40 × 60 cm</span><span class="pr"></span></button>
+    <button class="size" data-k="1"><span class="dot"></span><span class="dim">50 × 75 cm</span><span class="pr"></span></button>
+    <button class="size" data-k="2"><span class="dot"></span><span class="dim">70 × 105 cm</span><span class="pr"></span></button>
+  </div>
+  <div class="buy"><span class="price" id="pvP"></span><button class="add" id="add">Add to bag</button></div>
+  <div class="paper">Giclée on 308 g cotton rag. Ships rolled in a tube.</div>
+  <a class="back" id="back">Back to the bin</a>
+</div>
+
+<div id="capCursor"><svg viewBox="0 0 22 22"><path d="M3 2l14.5 10.3-6.4.9 3.6 6.9-2.6 1.3-3.6-6.9L3.5 19z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+/* ---------------- helpers ---------------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const easeOut = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const easeIn = (u) => clamp(u) * clamp(u);
+const easeInOut = (u) => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const D2R = Math.PI / 180;
+const DT = 1 / 60;
+
+/* ---------------- catalogue ---------------- */
+const PRINTS = [
+  { img: 'p03', t: 'Stair, Noon', a: 'Teo Vallin', k: 'Photograph', p: 46, d: 'Board-marked concrete and one hard diagonal shadow, shot at midday under a cobalt sky.' },
+  { img: 'p11', t: 'Ginkgo Fall', a: 'Mira Oshiro', k: 'Gouache', p: 42, d: 'Golden ginkgo leaves dropped onto bottle green, painted flat with every vein kept.' },
+  { typo: 'slow', t: 'Slow Days', a: 'Studio Hollis', k: 'Screen print', p: 38, d: 'Two words for the weekend, set big in black on signal red.' },
+  { img: 'p01', t: 'Blue Hour Stacks', a: 'Ines Marló', k: 'Photograph', p: 48, d: 'Three basalt stacks in a long exposure, the sea pulled into a low mist.' },
+  { img: 'p08', t: 'Shape Study 4', a: 'Ada Brenner', k: 'Screen print', p: 42, d: 'Circles and halves in four inks, printed with a little misregistration on purpose.' },
+  { img: 'p10', t: 'Desert Modern', a: 'Cal Ruiz', k: 'Photograph', p: 46, d: 'A glass house, a pool and one palm in the last hour of light.' },
+  { img: 'p07', t: 'Parrot Tulips', a: 'Noor Halvorsen', k: 'Oil on linen', p: 48, d: 'Three ruffled tulips bending out of a slim glass vase, painted low and dark.' },
+  { img: 'p15', t: 'The Long Left', a: 'Kai Moana', k: 'Photograph', p: 46, d: 'One surfer and a glassy wall of water, shot from the channel at sundown.' },
+  { typo: '1972', t: 'Nineteen Seventy-Two', a: 'Studio Hollis', k: 'Screen print', p: 38, d: 'Four numerals in white on ultramarine, cropped hard at the edge.' },
+  { img: 'p04', t: 'Lace in Blue', a: 'Elsie Morrow', k: 'Cyanotype', p: 42, d: 'Queen Anne’s lace laid straight on coated paper and left in the sun.' },
+  { img: 'p12', t: 'Red Boat, Grey Lake', a: 'Jonas Feld', k: 'Aerial photograph', p: 46, d: 'A glacial lake from straight above, with one red rowing boat for scale.' },
+  { img: 'p06', t: 'Shutters at Noon', a: 'Lucia Ferro', k: 'Photograph', p: 44, d: 'Apricot plaster, mint shutters and the shadow of a balcony rail.' },
+  { img: 'p13', t: 'Plum over Ember', a: 'Rafael Okoye', k: 'Acrylic on canvas', p: 48, d: 'Two soft-edged fields of colour stacked on a dark oxblood ground.' },
+  { typo: 'late', t: 'Open Late', a: 'Studio Hollis', k: 'Screen print', p: 38, d: 'A sign for the hours after midnight, pink on near black.' },
+  { img: 'p09', t: 'Tram in Fog', a: 'Henrik Sall', k: 'Photograph', p: 44, d: 'The last tram of the night under sodium lamps and wet cobbles.' },
+  { img: 'p02', t: 'Maidenhair', a: 'Elsie Morrow', k: 'Herbarium print', p: 42, d: 'A pressed maidenhair frond on handmade grey paper, every leaflet intact.' },
+  { img: 'p14', t: 'Nautilus Stair', a: 'Teo Vallin', k: 'Silver gelatin', p: 46, d: 'A white spiral staircase seen from the bottom step, printed in silver.' },
+  { img: 'p05', t: 'Salt Morning', a: 'Ines Marló', k: 'Photograph', p: 44, d: 'A walker crossing a flooded salt flat at sunrise, almost all sky.' },
+  { typo: 'early', t: 'Early Hours', a: 'Studio Hollis', k: 'Screen print', p: 38, d: 'An ochre sun rising over the hour before anyone else is up.' },
+  { img: 'p16', t: 'Seed Head', a: 'Mira Oshiro', k: 'Photograph', p: 44, d: 'A dandelion clock in side light, every parachute sharp.' },
+];
+const N = PRINTS.length;
+const SIZE_ADD = [0, 18, 44];
+const SIZE_SCALE = [0.9, 1.0, 1.1];
+const priceOf = (i, s) => PRINTS[i].p + SIZE_ADD[s];
+
+/* ---------------- geometry constants (metres) ---------------- */
+const PW = 0.50, PH = 0.75;
+const BIN_W = 0.60, BIN_D = 0.48, WALL = 0.018, FLOOR_T = 0.02;
+const FRONT_H = 0.19, BACK_H = 0.44;
+const Z_FRONT = BIN_D / 2;
+const PIVOT_Y = FLOOR_T;
+const zPivot = (i) => Z_FRONT - 0.09 - i * 0.0153;
+const BACK_A = -9 * D2R;
+const fwdA = (i) => (25 - i * 0.25) * D2R;
+
+/* ---------------- renderer / scene ---------------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.autoClear = false;
+
+const BG = new THREE.Color('#0D1416');
+const scene = new THREE.Scene();
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 3.6, 7.5);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.22;
+
+const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.05, 30);
+let W = innerWidth, H = innerHeight;
+
+/* lights: layer 0 = bin, layer 1 = lifted print */
+const hemi = new THREE.HemisphereLight('#D5DEE0', '#151B1D', 0.55);
+hemi.layers.enableAll(); scene.add(hemi);
+const key = new THREE.SpotLight('#FFF6EC', 2.6, 0, 0.62, 0.85, 0);
+key.position.set(-1.25, 2.7, 1.55);
+key.target.position.set(0.02, 0.2, 0.0);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.012;
+key.shadow.camera.near = 1.2; key.shadow.camera.far = 5.5;
+key.layers.enableAll();
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight('#BFD4E0', 0.55);
+rim.position.set(1.6, 1.4, -1.8); rim.layers.enableAll(); scene.add(rim);
+const prodKey = new THREE.DirectionalLight('#FFF8F0', 0);
+prodKey.position.set(-1.0, 1.6, 2.4); prodKey.layers.set(1); scene.add(prodKey);
+scene.add(prodKey.target);
+
+/* floor */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#1A2427', roughness: 0.94, metalness: 0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+function radialTex(size, stops) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [o, col] of stops) gr.addColorStop(o, col);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/* soft contact shadow under the crate */
+const ao = new THREE.Mesh(new THREE.PlaneGeometry(BIN_W + 0.42, BIN_D + 0.42),
+  new THREE.MeshBasicMaterial({ map: radialTex(256, [[0, 'rgba(0,0,0,0.75)'], [0.5, 'rgba(0,0,0,0.45)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
+ao.rotation.x = -Math.PI / 2; ao.position.y = 0.0015; scene.add(ao);
+
+/* ---------------- crate ---------------- */
+const texLoader = new THREE.TextureLoader();
+const woodTex = texLoader.load('assets/wood.webp');
+woodTex.colorSpace = THREE.SRGBColorSpace; woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
+woodTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.68, metalness: 0, color: '#C9C6C0' });
+const woodSideTex = woodTex.clone(); woodSideTex.repeat.set(1 / 0.62, 1 / 0.31); woodSideTex.needsUpdate = true;
+const woodSideMat = new THREE.MeshStandardMaterial({ map: woodSideTex, roughness: 0.68, metalness: 0, color: '#C9C6C0' });
+const crate = new THREE.Group(); scene.add(crate);
+function board(w, h, d, x, y, z, mat = woodMat) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.003), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; crate.add(m); return m;
+}
+const OW = BIN_W + 2 * WALL;
+board(OW, FLOOR_T, BIN_D + 2 * WALL, 0, FLOOR_T / 2, 0);
+board(OW, FRONT_H, WALL, 0, FRONT_H / 2, Z_FRONT + WALL / 2);
+board(OW, BACK_H, WALL, 0, BACK_H / 2, -Z_FRONT - WALL / 2);
+{ // sloped side walls
+  const s = new THREE.Shape();
+  const z0 = -Z_FRONT - WALL, z1 = Z_FRONT + WALL;
+  s.moveTo(z0, 0); s.lineTo(z1, 0); s.lineTo(z1, FRONT_H); s.lineTo(z0 + 0.06, BACK_H); s.lineTo(z0, BACK_H); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: WALL, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, steps: 1 });
+  for (const sx of [-1, 1]) {
+    const m = new THREE.Mesh(g, woodSideMat);
+    m.rotation.y = -Math.PI / 2; // shape x -> world z
+    m.position.x = sx < 0 ? -BIN_W / 2 : BIN_W / 2 + WALL;
+    m.castShadow = m.receiveShadow = true; crate.add(m);
+  }
+}
+/* a brass label holder on the front board */
+{
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.042, 0.004, 2, 0.0015),
+    new THREE.MeshStandardMaterial({ color: '#B89A62', metalness: 1, roughness: 0.32 }));
+  plate.position.set(0, FRONT_H * 0.52, Z_FRONT + WALL + 0.002); plate.castShadow = true; crate.add(plate);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const g = c.getContext('2d'); g.fillStyle = '#F2F1EC'; g.fillRect(0, 0, 512, 160);
+  g.fillStyle = '#1C2124'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '64px Gloock'; g.fillText('Winter', 256, 84);
+  const lt = new THREE.CanvasTexture(c); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.104, 0.0325), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }));
+  label.position.set(0, FRONT_H * 0.52, Z_FRONT + WALL + 0.0042); crate.add(label);
+  crate.userData.labelCanvas = c; crate.userData.labelTex = lt;
+}
+
+/* ---------------- posters ---------------- */
+const posterVS = `
+uniform float uBend; uniform float uCup; uniform float uCorner;
+`;
+function makePosterMaterial() {
+  const u = { uBend: { value: 0 }, uCup: { value: 0.006 }, uCorner: { value: 0.012 }, uBack: { value: new THREE.Color('#8E918C') } };
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+  m.userData.u = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+${posterVS}
+vec3 pDisp(vec3 p, out vec3 nrm) {
+  float v = clamp(p.y / ${PH.toFixed(3)}, 0.0, 1.0);
+  float u = p.x / ${(PW / 2).toFixed(3)};
+  float cr = smoothstep(0.72, 1.0, v);
+  float dz = uBend * ${PH.toFixed(3)} * v * v + uCup * u * u + uCorner * cr * u * u * u * u;
+  float dzdx = (2.0 * uCup * u + 4.0 * uCorner * cr * u * u * u) / ${(PW / 2).toFixed(3)};
+  float dcr = (v > 0.72 && v < 1.0) ? 6.0 * ((v - 0.72) / 0.28) * (1.0 - (v - 0.72) / 0.28) / 0.28 : 0.0;
+  float dzdy = (2.0 * uBend * ${PH.toFixed(3)} * v + uCorner * dcr * u * u * u * u) / ${PH.toFixed(3)};
+  nrm = normalize(vec3(-dzdx, -dzdy, 1.0));
+  return vec3(p.x, p.y, p.z + dz);
+}`)
+      .replace('#include <beginnormal_vertex>', `vec3 _pn; vec3 _pp = pDisp(position, _pn); vec3 objectNormal = _pn;
+#ifdef USE_TANGENT
+  vec3 objectTangent = vec3( tangent.xyz );
+#endif`)
+      .replace('#include <begin_vertex>', `vec3 transformed = _pp;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform vec3 uBack;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+if (!gl_FrontFacing) {
+  vec2 q = floor(vMapUv * vec2(260.0, 390.0));
+  float n = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
+  diffuseColor.rgb = uBack * (0.93 + 0.07 * n);
+}`);
+  };
+  m.customProgramCacheKey = () => 'poster-v1';
+  return m;
+}
+
+const posterGeo = new THREE.PlaneGeometry(PW, PH, 12, 30);
+posterGeo.translate(0, PH / 2, 0);
+const posters = [];
+for (let i = 0; i < N; i++) {
+  const g = new THREE.Group();
+  const mat = makePosterMaterial();
+  const mesh = new THREE.Mesh(posterGeo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.userData.index = i;
+  g.add(mesh);
+  // soft floating shadow, only visible in the product view
+  g.position.set(0, PIVOT_Y, zPivot(i));
+  scene.add(g);
+  posters.push({ g, mesh, mat, tex: null });
+}
+const floatShadow = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.32, PH * 1.22),
+  new THREE.MeshBasicMaterial({ map: radialTex(256, [[0, 'rgba(0,0,0,0.85)'], [0.55, 'rgba(0,0,0,0.5)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, opacity: 0 }));
+floatShadow.layers.set(1); scene.add(floatShadow);
+
+/* ---------------- poster artwork (canvas compositing) ---------------- */
+const PAPER = '#F3F4F1';
+function drawTypo(g, w, h, kind) {
+  const s = w / 1024;
+  g.save(); g.scale(s, s);
+  const W0 = 1024, H0 = 1536;
+  if (kind === 'slow') {
+    g.fillStyle = '#E3452C'; g.fillRect(0, 0, W0, H0);
+    g.fillStyle = '#151414';
+    g.font = '500 30px Manrope'; g.textBaseline = 'alphabetic';
+    g.fillText('Sat', 72, 112); g.fillText('Sun', 300, 112);
+    g.textAlign = 'right'; g.fillText('Weekend edition', W0 - 72, 112); g.textAlign = 'left';
+    g.fillRect(72, 138, W0 - 144, 3);
+    g.font = '800 360px Manrope'; g.letterSpacing = '-18px';
+    g.fillText('Slow', 52, 520); g.fillText('Days', 52, 840);
+    g.letterSpacing = '0px';
+    g.beginPath(); g.arc(780, 1170, 150, 0, Math.PI * 2); g.fill();
+    g.font = '500 30px Manrope'; g.fillText('Printed in two inks', 72, 1440);
+  } else if (kind === '1972') {
+    g.fillStyle = '#2433A6'; g.fillRect(0, 0, W0, H0);
+    g.fillStyle = '#F4F3EE'; g.font = '560px Gloock'; g.letterSpacing = '-20px';
+    g.fillText('19', 40, 640); g.fillText('72', 40, 1160); g.letterSpacing = '0px';
+    g.fillRect(72, 1300, W0 - 144, 2);
+    g.font = '500 30px Manrope'; g.fillText('A year in colour', 72, 1380);
+    g.textAlign = 'right'; g.fillText('Edition of 200', W0 - 72, 1380); g.textAlign = 'left';
+  } else if (kind === 'late') {
+    g.fillStyle = '#141617'; g.fillRect(0, 0, W0, H0);
+    g.fillStyle = '#F0B5C3'; g.textAlign = 'center';
+    g.beginPath(); g.arc(512, 330, 120, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#141617'; g.beginPath(); g.arc(560, 290, 112, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#F0B5C3'; g.font = '330px Gloock'; g.letterSpacing = '-8px';
+    g.fillText('Open', 512, 870); g.fillText('Late', 512, 1170); g.letterSpacing = '0px';
+    g.font = '500 30px Manrope'; g.fillText('Kitchen until two', 512, 1400);
+    g.textAlign = 'left';
+  } else if (kind === 'early') {
+    g.fillStyle = '#D9DEE2'; g.fillRect(0, 0, W0, H0);
+    g.fillStyle = '#D69E33'; g.beginPath(); g.arc(512, 560, 250, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1B2024'; g.fillRect(72, 860, W0 - 144, 2);
+    g.textAlign = 'center'; g.font = '190px Gloock'; g.letterSpacing = '-4px';
+    g.fillText('Early', 512, 1080); g.fillText('Hours', 512, 1270); g.letterSpacing = '0px';
+    g.font = '500 30px Manrope'; g.fillText('Six to eight, every morning', 512, 1420);
+    g.textAlign = 'left';
+  }
+  g.restore();
+}
+function composePoster(i, src, w, h, sx, sy, sw, sh) {
+  const P = PRINTS[i];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (P.typo) { drawTypo(g, w, h, P.typo); return c; }
+  g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
+  const m = w * 0.075, aw = w - 2 * m, ah = aw * 1.5;
+  // art (cover fit, 2:3 into 2:3)
+  if (src) g.drawImage(src, sx, sy, sw, sh, m, m, aw, ah);
+  // tiny print caption in the bottom margin
+  const cy = m + ah + (h - m - ah) * 0.52;
+  g.fillStyle = '#23292B'; g.textBaseline = 'middle';
+  g.font = `${Math.round(h * 0.024)}px Gloock`; g.fillText(P.t, m, cy);
+  g.fillStyle = '#6E7678'; g.textAlign = 'right';
+  g.font = `500 ${Math.round(h * 0.0125)}px Manrope`; g.fillText(`${P.a}, ${P.k}`, w - m, cy + h * 0.002);
+  g.textAlign = 'left';
+  return c;
+}
+const IMG_INDEX = (P) => parseInt(P.img.slice(1), 10) - 1;
+function setPosterCanvas(i, c) {
+  const p = posters[i];
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (p.tex) p.tex.dispose();
+  p.tex = t; p.mat.map = t; p.mat.needsUpdate = true;
+}
+function loadImg(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+
+/* ---------------- simulation ---------------- */
+function newState() {
+  return {
+    t: 0, cur: 0, cd: 0, queue: 0,
+    ang: new Float64Array(N).fill(BACK_A), vel: new Float64Array(N),
+    bend: new Float64Array(N), bendV: new Float64Array(N),
+    lift: 0, hoverI: -1,
+    mode: 0, sel: -1, openT: -9, closeT: -9, openAng: 0,
+    size: 1, scale: 1, scaleV: 0,
+    tx: 0, ty: 0, camX: 0,
+    changeT: -9, bag: 0, addT: -9, idleDir: 1,
+  };
+}
+function cloneState(s) {
+  const o = { ...s };
+  o.ang = s.ang.slice(); o.vel = s.vel.slice(); o.bend = s.bend.slice(); o.bendV = s.bendV.slice();
+  return o;
+}
+const OPEN_RISE = 0.40, OPEN_FLY0 = 0.30, OPEN_FLY = 0.74, OPEN_DONE = 1.1;
+const CLOSE_FLY = 0.52, CLOSE_DROP0 = 0.46, CLOSE_DROP = 0.26;
+const CLOSE_END = CLOSE_DROP0 + CLOSE_DROP;
+
+function stepSim(s, inp) {
+  const t = s.t;
+  // input
+  if (inp.flip) s.queue += inp.flip;
+  if (inp.open && s.mode === 0) { s.mode = 1; s.sel = s.cur; s.openT = t; s.closeT = -9; s.openAng = s.ang[s.cur]; s.size = 1; s.scale = SIZE_SCALE[1]; s.scaleV = 0; s.queue = 0; }
+  if (inp.close && s.mode === 1 && s.closeT < 0 && t - s.openT > OPEN_DONE) { s.closeT = t; }
+  if (inp.size != null && s.mode === 1 && s.closeT < 0) s.size = inp.size;
+  if (inp.add && s.mode === 1 && s.closeT < 0) { s.bag += 1; s.addT = t; }
+  // flips (riffle cadence)
+  s.cd -= DT;
+  if (s.mode === 0 && s.queue !== 0 && s.cd <= 0) {
+    const dir = Math.sign(s.queue);
+    if (dir > 0 && s.cur < N - 1) { s.vel[s.cur] += 3.2; s.bendV[s.cur] -= 4; s.cur++; s.changeT = t; s.cd = 0.072; }
+    else if (dir < 0 && s.cur > 0) { s.cur--; s.vel[s.cur] -= 3.2; s.bendV[s.cur] += 4; s.changeT = t; s.cd = 0.072; }
+    else s.queue = 0;
+    if (s.queue !== 0) s.queue -= dir;
+  }
+  // hover lift for the front standing print
+  const hov = s.mode === 0 && inp.hover ? 1 : 0;
+  s.lift += (hov - s.lift) * (1 - Math.exp(-DT * 10));
+  // per-print hinge springs with contact against the stack
+  for (let i = 0; i < N; i++) {
+    if (s.mode === 1 && i === s.sel) continue;
+    const flipped = i < s.cur;
+    let target = flipped ? fwdA(i) : BACK_A;
+    if (!flipped && i === s.cur) target += 6 * D2R * s.lift;
+    const acc = 95 * (target - s.ang[i]) - 7.5 * s.vel[i];
+    s.vel[i] += acc * DT; s.ang[i] += s.vel[i] * DT;
+    if (flipped && s.ang[i] > fwdA(i)) { s.ang[i] = fwdA(i); if (s.vel[i] > 0) { s.bendV[i] += s.vel[i] * 0.55; s.vel[i] *= -0.3; } }
+    if (!flipped && s.ang[i] < BACK_A) { s.ang[i] = BACK_A; if (s.vel[i] < 0) { s.bendV[i] += s.vel[i] * 0.55; s.vel[i] *= -0.3; } }
+    // paper flex lags the swing
+    const bt = clamp(-s.vel[i] * 0.05, -0.35, 0.35);
+    const ba = 300 * (bt - s.bend[i]) - 8 * s.bendV[i];
+    s.bendV[i] += ba * DT; s.bend[i] += s.bendV[i] * DT;
+  }
+  // product view
+  if (s.mode === 1) {
+    const st = SIZE_SCALE[s.size];
+    const a = 170 * (st - s.scale) - 18 * s.scaleV; s.scaleV += a * DT; s.scale += s.scaleV * DT;
+    s.tx += ((inp.py - 0.5) * 0.16 - s.tx) * (1 - Math.exp(-DT * 4));
+    s.ty += ((inp.px - 0.5) * 0.22 - s.ty) * (1 - Math.exp(-DT * 4));
+    if (s.closeT >= 0 && t - s.closeT >= CLOSE_END) {
+      // land in the slot standing straight, then let the hinge settle back
+      const i = s.sel; s.ang[i] = 0; s.vel[i] = -1.6; s.bendV[i] = 3.5;
+      s.mode = 0; s.sel = -1; s.closeT = -9; s.openT = -9; s.changeT = t;
+    }
+  }
+  s.camX += ((inp.px - 0.5) - s.camX) * (1 - Math.exp(-DT * 2.2));
+  s.t = t + DT;
+}
+
+/* ---------------- camera + layout ---------------- */
+const CAM = { yaw: 24 * D2R, elev: 38 * D2R, dist: 2.42, target: new THREE.Vector3(0, 0.30, 0.06) };
+let narrow = false;
+function layout() {
+  W = innerWidth; H = innerHeight; narrow = W < 820;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.fov = narrow ? 44 : 30;
+  // push the crate right of centre on wide screens, leaving room for the title
+  if (!narrow) camera.setViewOffset(W, H, -W * 0.1, -H * 0.03, W, H); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+function placeCamera(s, tt) {
+  const yaw = CAM.yaw + (IS_CAPTURE ? lerp(-2.5, 2.5, smooth(0, 7, tt)) * D2R : s.camX * 4 * D2R);
+  const e = CAM.elev, d = CAM.dist * (narrow ? 1.25 : 1);
+  camera.position.set(CAM.target.x + Math.sin(yaw) * Math.cos(e) * d, CAM.target.y + Math.sin(e) * d, CAM.target.z + Math.cos(yaw) * Math.cos(e) * d);
+  camera.lookAt(CAM.target);
+  camera.updateMatrixWorld();
+}
+
+/* product pose: poster centre floats in front of the camera, left of the panel */
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(), _up = new THREE.Vector3(), _f = new THREE.Vector3();
+function productPose(s, outPos, outQuat) {
+  const frac = narrow ? 0.5 : 0.7;
+  const depth = PH / (frac * 2 * Math.tan(camera.fov * D2R / 2));
+  const ndcX = narrow ? 0 : -0.27, ndcY = narrow ? 0.28 : 0.0;
+  _v.set(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+  _f.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const k = depth / _v.dot(_f);
+  const centre = camera.position.clone().addScaledVector(_v, k);
+  // face the viewer, with a small tilt that follows the pointer
+  _e.set(-s.tx, s.ty, 0);
+  _q.setFromEuler(_e);
+  outQuat.copy(camera.quaternion).multiply(_q);
+  _up.set(0, 1, 0).applyQuaternion(outQuat);
+  outPos.copy(centre).addScaledVector(_up, -PH / 2 * s.scale);
+}
+const binQuat = (a) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, 0, 0));
+const LIFT = 0.24, LIFT_Z = 0.26;
+
+/* ---------------- draw ---------------- */
+const dimScene = new THREE.Scene();
+const dimCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const dimMat = new THREE.MeshBasicMaterial({ color: BG, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false });
+dimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dimMat));
+
+const el = {
+  intro: document.getElementById('intro'), nowRow: document.getElementById('nowRow'),
+  nowT: document.getElementById('nowT'), nowM: document.getElementById('nowM'), now: document.getElementById('now'),
+  pv: document.getElementById('pv'), pvA: document.getElementById('pvA'), pvT: document.getElementById('pvT'),
+  pvD: document.getElementById('pvD'), pvP: document.getElementById('pvP'), bagN: document.getElementById('bagN'),
+  sizes: [...document.querySelectorAll('.size')], add: document.getElementById('add'),
+};
+const pvKids = [...el.pv.children];
+let shownCur = -1, shownSel = -1, shownSize = -1, shownBag = -1, shownAdd = '';
+
+function setText(node, txt) { if (node.textContent !== txt) node.textContent = txt; }
+
+let viewState = { dim: 0, overlay: false };
+function draw(s) {
+  const t = s.t;
+  placeCamera(s, t);
+
+  // bin prints
+  for (let i = 0; i < N; i++) {
+    const p = posters[i];
+    if (s.mode === 1 && i === s.sel) continue;
+    p.g.position.set(0, PIVOT_Y + (i === s.cur ? 0.012 * s.lift : 0), zPivot(i));
+    p.g.quaternion.setFromEuler(_e.set(s.ang[i], 0, 0));
+    p.g.scale.setScalar(1);
+    p.mesh.layers.set(0); p.mesh.receiveShadow = true;
+    p.mat.userData.u.uBend.value = s.bend[i];
+  }
+
+  // selected print: rise, straighten, float to the product view (and back)
+  let dim = 0, overlay = false, prodK = 0, panel = 0;
+  if (s.mode === 1) {
+    const p = posters[s.sel];
+    const zs = zPivot(s.sel);
+    const liftPos = new THREE.Vector3(0, PIVOT_Y + LIFT, zs + LIFT_Z);
+    const liftQ = binQuat(0);
+    const prodPos = new THREE.Vector3(), prodQ = new THREE.Quaternion();
+    productPose(s, prodPos, prodQ);
+    let pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = 1, bend = 0;
+    if (s.closeT < 0) {
+      const o = t - s.openT;
+      const r = easeOut(o / OPEN_RISE);
+      const f = easeInOut((o - OPEN_FLY0) / OPEN_FLY);
+      const binPos = new THREE.Vector3(0, PIVOT_Y, zs);
+      pos.lerpVectors(binPos, liftPos, r);
+      q.copy(binQuat(s.openAng)).slerp(liftQ, r);
+      if (f > 0) {
+        pos.lerp(prodPos, f); _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+        pos.addScaledVector(_up, Math.sin(f * Math.PI) * -0.05);
+        q.slerp(prodQ, f);
+      }
+      sc = lerp(1, s.scale, f);
+      // paper flex: pulled up (top lags), then a soft settle on arrival
+      bend = -0.10 * Math.sin(clamp(o / OPEN_RISE) * Math.PI) + 0.08 * Math.sin(clamp(f) * Math.PI)
+        + (o > OPEN_FLY0 + OPEN_FLY ? 0.035 * Math.sin((o - OPEN_FLY0 - OPEN_FLY) * 14) * Math.exp(-(o - OPEN_FLY0 - OPEN_FLY) * 5) : 0);
+      overlay = o > OPEN_RISE - 0.02;
+      dim = smooth(0.3, 0.95, o);
+      panel = clamp((o - 0.55) / 0.5);
+    } else {
+      const c = t - s.closeT;
+      const g = easeInOut(c / CLOSE_FLY);
+      const dr = easeIn((c - CLOSE_DROP0) / CLOSE_DROP);
+      pos.lerpVectors(prodPos, liftPos, g);
+      _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      pos.addScaledVector(_up, Math.sin(g * Math.PI) * -0.04);
+      q.copy(prodQ).slerp(liftQ, g);
+      pos.y -= LIFT * dr; pos.z = lerp(pos.z, zs, dr);
+      sc = lerp(s.scale, 1, g);
+      bend = 0.06 * Math.sin(g * Math.PI) + 0.08 * Math.sin(clamp(dr) * Math.PI * 0.5);
+      overlay = c < CLOSE_DROP0;
+      dim = 1 - smooth(0.0, 0.5, c);
+      panel = 1 - clamp(c / 0.28);
+    }
+    p.g.position.copy(pos); p.g.quaternion.copy(q); p.g.scale.setScalar(sc);
+    p.mat.userData.u.uBend.value = bend;
+    p.mesh.layers.set(overlay ? 1 : 0);
+    p.mesh.receiveShadow = !overlay;
+    prodK = dim;
+    // floating shadow sits just behind the print, offset down-right
+    if (overlay) {
+      _up.set(0, 1, 0).applyQuaternion(p.g.quaternion);
+      _f.set(0, 0, 1).applyQuaternion(p.g.quaternion);
+      const rt = new THREE.Vector3(1, 0, 0).applyQuaternion(p.g.quaternion);
+      floatShadow.position.copy(p.g.position).addScaledVector(_up, PH / 2 * sc - 0.035).addScaledVector(rt, 0.02).addScaledVector(_f, -0.05);
+      floatShadow.quaternion.copy(p.g.quaternion); floatShadow.scale.setScalar(sc);
+      floatShadow.material.opacity = 0.55 * dim;
+      floatShadow.visible = true;
+    } else floatShadow.visible = false;
+  } else floatShadow.visible = false;
+
+  prodKey.intensity = 1.6 * prodK;
+  prodKey.target.position.copy(camera.position).add(new THREE.Vector3(0, 0, -2).applyQuaternion(camera.quaternion));
+  dimMat.opacity = 0.8 * dim;
+
+  // render: bin, dim veil, lifted print on top
+  renderer.clear();
+  camera.layers.set(0);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
+  if (dim > 0.001) renderer.render(dimScene, dimCam);
+  if (overlay) {
+    renderer.clearDepth();
+    renderer.shadowMap.autoUpdate = false;
+    camera.layers.set(1);
+    renderer.render(scene, camera);
+    renderer.shadowMap.autoUpdate = true;
+    camera.layers.set(0);
+  }
+
+  // DOM: intro + caption fade out while a print is out
+  const uiK = 1 - (s.mode === 1 ? Math.max(panel, dim) : 0);
+  el.intro.style.opacity = uiK.toFixed(3);
+  el.intro.style.transform = `translate3d(0, ${((1 - uiK) * 10).toFixed(2)}px, 0)`;
+  el.now.style.opacity = uiK.toFixed(3);
+  if (shownCur !== s.cur) {
+    shownCur = s.cur; const P = PRINTS[s.cur];
+    setText(el.nowT, P.t);
+    el.nowM.innerHTML = `${P.a}, ${P.k.toLowerCase()}<br>From <span>€${P.p}</span>`;
+  }
+  const ch = smooth(0, 0.22, t - s.changeT);
+  el.nowRow.style.opacity = (0.35 + 0.65 * ch).toFixed(3);
+  el.nowRow.style.transform = `translate3d(0, ${((1 - ch) * 5).toFixed(2)}px, 0)`;
+
+  if (s.mode === 1 && shownSel !== s.sel) {
+    shownSel = s.sel; const P = PRINTS[s.sel];
+    setText(el.pvA, `${P.a}, ${P.k.toLowerCase()}`); setText(el.pvT, P.t); setText(el.pvD, P.d);
+    el.sizes.forEach((b, k) => setText(b.querySelector('.pr'), `€${priceOf(s.sel, k)}`));
+    shownSize = -1;
+  }
+  if (s.mode === 1 && shownSize !== s.size) {
+    shownSize = s.size;
+    el.sizes.forEach((b, k) => b.classList.toggle('on', k === s.size));
+    setText(el.pvP, `€${priceOf(s.sel, s.size)}`);
+  }
+  if (s.mode === 0) shownSel = -1;
+  // radio dots animate with the size spring
+  if (s.mode === 1) el.sizes.forEach((b, k) => {
+    const on = k === s.size ? 1 : 0;
+    b.style.setProperty('--on', on ? clamp(1 - Math.abs(SIZE_SCALE[k] - s.scale) * 6, 0.35, 1).toFixed(3) : '0');
+  });
+  pvKids.forEach((k, j) => {
+    const u = easeOut(clamp(panel * 1.6 - j * 0.09));
+    k.style.opacity = u.toFixed(3);
+    k.style.transform = `translate3d(${((1 - u) * 18).toFixed(2)}px, 0, 0)`;
+  });
+  el.pv.classList.toggle('live', s.mode === 1 && s.closeT < 0 && !IS_CAPTURE);
+  if (shownBag !== s.bag) { shownBag = s.bag; setText(el.bagN, String(s.bag)); }
+  const added = s.mode === 1 && t - s.addT < 1.4 ? 'Added to bag' : 'Add to bag';
+  if (shownAdd !== added) { shownAdd = added; el.add.textContent = added; }
+  viewState = { dim, overlay };
+}
+
+/* ---------------- picking ---------------- */
+const ray = new THREE.Raycaster();
+function screenOf(v3) { const v = v3.clone().project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+function pickPoster(x, y) {
+  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
+  ray.layers.set(0);
+  const hits = ray.intersectObjects(posters.map((p) => p.mesh), false);
+  return hits.length ? hits[0].object.userData.index : -1;
+}
+/* a point on print i in its current bin pose (u: -0.5..0.5 across, v: 0..1 up) */
+function posterPoint(s, i, u, v) {
+  const a = s.ang[i];
+  return new THREE.Vector3(u * PW, PIVOT_Y + Math.cos(a) * v * PH, zPivot(i) + Math.sin(a) * v * PH);
+}
+
+/* ---------------- capture timeline ---------------- */
+const cursorEl = document.getElementById('capCursor');
+const T_PRESS = 0.30, T_REL = 1.62, FLIP_PX = 46, DRAG_PX = 7 * FLIP_PX + 14;
+const T_CLICK = 2.62, T_SIZE = 4.30, T_BACK = 5.12, T_W1 = 6.18, T_W2 = 6.44;
+let capKeys = null;
+function buildCapKeys() {
+  // positions are taken from the scene at the moments they are used
+  const s0 = newState(); placeCamera(s0, T_PRESS);
+  const grab = screenOf(posterPoint(s0, 0, 0.12, 0.9));
+  const sA = capStateAt(Math.round(2.3 * 60)); placeCamera(sA, 2.3);
+  const hov = screenOf(posterPoint(sA, sA.cur, 0.06, 0.66));
+  const sz = el.sizes[2].getBoundingClientRect();
+  const bk = document.getElementById('back').getBoundingClientRect();
+  const SZ = [sz.left + 120, sz.top + sz.height / 2];
+  const BK = [bk.left + bk.width * 0.55, bk.top + bk.height / 2 + 1];
+  const END = [W * 0.70, H * 0.52];
+  capKeys = [
+    [0.00, [W * 0.80, H * 0.86]], [T_PRESS - 0.02, grab], [T_PRESS, grab],
+    [T_REL, [grab[0] + 28, grab[1] + DRAG_PX]], [1.95, [grab[0] + 36, grab[1] + DRAG_PX + 4]],
+    [2.45, hov], [T_CLICK, hov], [3.4, [hov[0] + 120, hov[1] + 40]],
+    [T_SIZE - 0.04, SZ], [T_SIZE + 0.25, [SZ[0] + 6, SZ[1] + 2]],
+    [T_BACK - 0.04, BK], [5.7, [BK[0] - 30, BK[1] - 60]], [6.1, END], [7.0, [END[0] + 10, END[1] + 6]],
+  ];
+  capStates.length = 0; // re-simulate with the scripted cursor path
+}
+function capCursor(t) {
+  const K = capKeys;
+  let k = 0; while (k < K.length - 2 && t >= K[k + 1][0]) k++;
+  const [ta, a] = K[k], [tb, b] = K[k + 1];
+  const u = easeInOut((t - ta) / (tb - ta));
+  const arc = (ta === T_PRESS || ta === T_PRESS - 0.02) ? 0 : Math.sin(clamp(u) * Math.PI) * -10;
+  return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + arc];
+}
+function dragY(t) { return t < T_PRESS ? 0 : DRAG_PX * easeInOut((Math.min(t, T_REL) - T_PRESS) / (T_REL - T_PRESS)); }
+function capInput(f) {
+  const t = f / 60;
+  const hit = (te) => f === Math.round(te * 60);
+  let flip = Math.floor(dragY(t) / FLIP_PX) - Math.floor(dragY(Math.max(0, t - DT)) / FLIP_PX);
+  if (hit(T_W1) || hit(T_W2)) flip += 1;
+  const [x, y] = capKeys ? capCursor(t) : [W / 2, H / 2];
+  return {
+    flip, open: hit(T_CLICK), close: hit(T_BACK), size: hit(T_SIZE) ? 2 : null,
+    hover: t > 2.25 && t < T_CLICK, px: x / W, py: y / H,
+  };
+}
+function capPress(t) {
+  let p = 0;
+  const pulse = (te, d) => { const dt = t - te + 0.03; if (dt > 0 && dt < d) p = Math.max(p, Math.sin(dt / d * Math.PI)); };
+  if (t >= T_PRESS - 0.03 && t < T_REL + 0.05) p = Math.max(p, smooth(T_PRESS - 0.05, T_PRESS + 0.03, t) * (1 - smooth(T_REL - 0.02, T_REL + 0.06, t)));
+  pulse(T_CLICK, 0.22); pulse(T_SIZE, 0.22); pulse(T_BACK, 0.22); pulse(T_W1, 0.16); pulse(T_W2, 0.16);
+  return p;
+}
+const capStates = [];
+function capStateAt(f) {
+  if (!capStates.length) capStates.push(newState());
+  while (capStates.length <= f) {
+    const s = cloneState(capStates[capStates.length - 1]);
+    stepSim(s, capInput(capStates.length - 1));
+    capStates.push(s);
+  }
+  return capStates[f];
+}
+
+let ready = false;
+window.__ready = () => ready;
+window.__seek = (t) => {
+  const f = Math.max(0, Math.round(t * 60));
+  const s = capStateAt(f);
+  draw(s);
+  const [x, y] = capCursor(f / 60);
+  cursorEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(1 - capPress(f / 60) * 0.15).toFixed(3)})`;
+};
+
+/* ---------------- live mode ---------------- */
+const ptr = { x: W / 2, y: H / 2, down: false, sx: 0, sy: 0, st: 0, acc: 0, lastY: 0, vy: 0, lt: 0 };
+let liveState = null, flipQ = 0, openQ = false, closeQ = false, sizeQ = null, addQ = false, lastInput = 0;
+const nowS = () => performance.now() / 1000;
+function bindLive() {
+  canvas.addEventListener('pointerdown', (e) => {
+    if (liveState.mode === 1) return;
+    ptr.down = true; ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.st = nowS(); ptr.acc = 0; ptr.lastY = e.clientY; ptr.vy = 0; ptr.lt = nowS();
+    canvas.setPointerCapture(e.pointerId); canvas.classList.add('grabbing'); lastInput = nowS();
+  });
+  addEventListener('pointermove', (e) => {
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    if (ptr.down) {
+      const dy = e.clientY - ptr.lastY; ptr.lastY = e.clientY;
+      const tn = nowS(); const dtm = Math.max(1e-3, tn - ptr.lt); ptr.lt = tn;
+      ptr.vy = ptr.vy * 0.6 + (dy / dtm) * 0.4;
+      ptr.acc += dy;
+      while (ptr.acc >= FLIP_PX) { flipQ += 1; ptr.acc -= FLIP_PX; }
+      while (ptr.acc <= -FLIP_PX) { flipQ -= 1; ptr.acc += FLIP_PX; }
+      lastInput = tn;
+    }
+  });
+  const up = (e) => {
+    if (!ptr.down) return; ptr.down = false; canvas.classList.remove('grabbing'); lastInput = nowS();
+    const moved = Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy);
+    if (moved < 6 && nowS() - ptr.st < 0.45) {
+      const i = pickPoster(e.clientX, e.clientY);
+      if (i === liveState.cur) openQ = true;
+      else if (i >= 0 && i < liveState.cur) flipQ -= 1;
+      else if (i > liveState.cur) flipQ += 1;
+    } else if (nowS() - ptr.lt < 0.08 && Math.abs(ptr.vy) > 700) {
+      // a quick throw keeps riffling
+      flipQ += Math.sign(ptr.vy) * Math.min(5, Math.round(Math.abs(ptr.vy) / 650));
+    }
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  let wheelAcc = 0, wheelAt = 0;
+  addEventListener('wheel', (e) => {
+    e.preventDefault(); lastInput = nowS();
+    if (liveState.mode === 1) return;
+    wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    const tm = performance.now();
+    if (Math.abs(wheelAcc) > 40 && tm - wheelAt > 70) { flipQ += Math.sign(wheelAcc); wheelAcc = 0; wheelAt = tm; }
+  }, { passive: false });
+  addEventListener('keydown', (e) => {
+    lastInput = nowS();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') flipQ += 1;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') flipQ -= 1;
+    if (e.key === 'Enter' || e.key === ' ') { if (liveState.mode === 0) openQ = true; }
+    if (e.key === 'Escape') closeQ = true;
+  });
+  el.sizes.forEach((b) => b.addEventListener('click', () => { sizeQ = +b.dataset.k; lastInput = nowS(); }));
+  el.add.addEventListener('click', () => { addQ = true; });
+  document.getElementById('back').addEventListener('click', (e) => { e.preventDefault(); closeQ = true; });
+  canvas.addEventListener('click', () => { if (liveState.mode === 1 && nowS() - lastInput > 0.05) closeQ = true; });
+  document.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+  liveState = newState();
+  let acc = 0, prev = nowS(), lastAuto = prev;
+  function frame() {
+    const tn = nowS(); acc = Math.min(acc + (tn - prev), 0.25); prev = tn;
+    let hoverI = -1;
+    if (!ptr.down && liveState.mode === 0) hoverI = pickPoster(ptr.x, ptr.y);
+    canvas.classList.toggle('pointing', !ptr.down && liveState.mode === 0 && hoverI === liveState.cur);
+    while (acc >= DT) {
+      let flip = 0;
+      if (flipQ) { flip = flipQ; flipQ = 0; }
+      else if (tn - lastInput > 7 && tn - lastAuto > 2.2 && liveState.mode === 0) {
+        lastAuto = tn;
+        if (liveState.cur >= N - 1) liveState.idleDir = -1; else if (liveState.cur <= 0) liveState.idleDir = 1;
+        flip = liveState.idleDir;
+      }
+      stepSim(liveState, { flip, open: openQ, close: closeQ, size: sizeQ, add: addQ, hover: hoverI === liveState.cur, px: ptr.x / W, py: ptr.y / H });
+      openQ = closeQ = addQ = false; sizeQ = null; acc -= DT;
+    }
+    draw(liveState);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- boot ---------------- */
+addEventListener('resize', () => { layout(); if (IS_CAPTURE && ready) { capKeys = null; buildCapKeys(); } });
+async function boot() {
+  await Promise.all([
+    document.fonts.load('400 40px Gloock'), document.fonts.load('500 20px Manrope'), document.fonts.load('800 60px Manrope'),
+  ]).catch(() => {});
+  layout();
+  // 1) sharp first frame from the small sheet
+  const thumbs = await loadImg('assets/posters/thumbs.webp');
+  for (let i = 0; i < N; i++) {
+    const P = PRINTS[i];
+    if (P.typo) { setPosterCanvas(i, composePoster(i, null, 512, 768)); continue; }
+    const k = IMG_INDEX(P);
+    setPosterCanvas(i, composePoster(i, thumbs, 320, 480, (k % 4) * 192, Math.floor(k / 4) * 288, 192, 288));
+  }
+  // label on the crate front needs the font
+  { const c = crate.userData.labelCanvas, g = c.getContext('2d'); g.fillStyle = '#F2F1EC'; g.fillRect(0, 0, 512, 160);
+    g.fillStyle = '#1C2124'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '64px Gloock'; g.fillText('Winter', 256, 84);
+    crate.userData.labelTex.needsUpdate = true; }
+  const st0 = newState();
+  if (!IS_CAPTURE) { bindLive(); }
+  else draw(st0);
+  // 2) stream full-size prints, nearest the front first
+  const jobs = [];
+  for (let i = 0; i < N; i++) {
+    const P = PRINTS[i];
+    if (P.typo) { setPosterCanvas(i, composePoster(i, null, 1024, 1536)); continue; }
+    jobs.push(loadImg(`assets/posters/${P.img}.webp`).then((im) => {
+      setPosterCanvas(i, composePoster(i, im, 1024, 1536, 0, 0, im.naturalWidth, im.naturalHeight));
+      renderer.initTexture(posters[i].tex);
+    }));
+  }
+  await Promise.all(jobs);
+  await new Promise((r) => { if (woodTex.image) r(); else woodTex.onUpdate = r; setTimeout(r, 3000); });
+  renderer.compile(scene, camera);
+  if (IS_CAPTURE) { buildCapKeys(); window.__seek(0); ready = true; }
+  else ready = true;
+}
+boot();
+</script>
+</body>
+</html>

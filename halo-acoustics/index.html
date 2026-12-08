@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Oriel 01 — Every part, in its place</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #15171B;
+    --ink2: #5B626C;
+    --ink3: #8A919B;
+    --hair: rgba(21, 23, 27, 0.46);
+    --cobalt: #2D4FE3;
+    --serif: 'Instrument Serif', 'Times New Roman', serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    background: #E4E7EB;
+    color: var(--ink);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body.capture-mode { height: 100vh; overflow: hidden; }
+
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 62% at 54% 40%, #F7F8FA 0%, #EDEFF2 46%, #E1E4E8 78%, #D8DCE1 100%);
+  }
+  #gl { position: fixed; inset: 0; z-index: 2; width: 100vw; height: 100vh; display: block; pointer-events: none; }
+  #scrollTrack { position: relative; width: 100%; height: 460vh; z-index: 0; pointer-events: none; }
+  body.capture-mode #scrollTrack { height: 100vh; }
+
+  /* Nav: a serif wordmark and three quiet mono links. */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 76px; z-index: 20;
+    padding: 0 56px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .wordmark { font-family: var(--serif); font-size: 27px; letter-spacing: -0.01em; color: var(--ink); line-height: 1; }
+  .links { display: flex; gap: 34px; }
+  .links button {
+    background: none; border: 0; cursor: pointer; font-family: var(--mono); font-size: 11.5px;
+    letter-spacing: 0.04em; color: var(--ink2); padding: 6px 0; transition: color .2s;
+  }
+  .links button:hover { color: var(--ink); }
+
+  .hud { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+
+  /* Hero lockup, left column */
+  .lockup { position: absolute; left: 64px; top: 50%; width: 470px; will-change: opacity, transform; }
+  .lockup h1 {
+    font-family: var(--serif); font-weight: 400; font-size: 92px; line-height: 0.94;
+    letter-spacing: -0.025em; color: var(--ink);
+  }
+  .lockup h1 em { font-style: italic; color: #2A2E35; }
+  .lockup p {
+    margin-top: 30px; max-width: 330px; font-size: 12.5px; line-height: 1.75; color: var(--ink2);
+  }
+  .lockup .hint {
+    margin-top: 34px; display: flex; align-items: center; gap: 14px;
+    font-size: 11.5px; color: var(--ink2); letter-spacing: 0.02em;
+  }
+  .lockup .hint i { display: block; width: 44px; height: 1px; background: var(--hair); }
+
+  /* Closing lockup */
+  .cta h1 { font-size: 96px; }
+  .cta .price { margin-top: 26px; font-size: 12.5px; line-height: 1.75; color: var(--ink2); }
+  .cta .row { margin-top: 30px; display: flex; align-items: center; gap: 26px; }
+  .btn-order {
+    pointer-events: auto; cursor: pointer; border: 0; border-radius: 3px;
+    background: var(--ink); color: #F3F4F6; font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em;
+    padding: 15px 26px; transition: background .25s, transform .25s;
+  }
+  .btn-order:hover, .btn-order.is-hover { background: var(--cobalt); }
+  .btn-link {
+    pointer-events: auto; cursor: pointer; background: none; border: 0; font-family: var(--mono); font-size: 12px;
+    color: var(--ink); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 5px;
+  }
+
+  /* Callouts: SVG hairlines + HTML labels */
+  #leaders { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 11; pointer-events: none; overflow: visible; }
+  #leaders path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .co {
+    position: absolute; left: 0; top: 0; width: 214px; padding-left: 16px; pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .co.live { pointer-events: auto; cursor: default; }
+  .co .n { font-family: var(--serif); font-size: 21px; line-height: 1; color: var(--ink); padding-bottom: 9px; }
+  .co .s { font-size: 11px; line-height: 1.45; color: var(--ink2); padding-top: 9px; letter-spacing: 0.01em; }
+  .co.r { text-align: right; padding-left: 0; padding-right: 16px; }
+
+  /* Clearance readout, bottom right */
+  .readout {
+    position: absolute; left: 50%; top: 31px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px;
+    font-size: 11.5px; color: var(--ink2); font-variant-numeric: tabular-nums;
+  }
+  .readout .track { position: relative; width: 132px; height: 9px; }
+  .readout .track::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--hair); }
+  .readout .track b { position: absolute; top: 0; width: 1px; height: 9px; background: var(--ink); }
+  .readout .val { color: var(--ink); min-width: 62px; text-align: right; }
+
+  #capCursor {
+    position: fixed; left: 0; top: 0; z-index: 50; width: 24px; height: 24px; pointer-events: none; display: none;
+    will-change: transform;
+  }
+  body.is-capture #capCursor { display: block; }
+
+  #toast {
+    position: fixed; bottom: 40px; left: 64px; z-index: 40;
+    font-size: 11.5px; color: var(--ink); opacity: 0; transform: translateY(8px);
+    transition: opacity .3s, transform .3s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<canvas id="gl"></canvas>
+<div id="scrollTrack"></div>
+
+<header class="nav">
+  <div class="wordmark">Oriel</div>
+  <nav class="links">
+    <button type="button" data-p="0.52">Parts</button>
+    <button type="button" data-p="0.0">Sound</button>
+    <button type="button" data-p="1.0">Order</button>
+  </nav>
+</header>
+
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+
+<div class="hud">
+  <div class="lockup" id="hero">
+    <h1>Every part,<br/><em>in its place.</em></h1>
+    <p>Oriel 01 closed-back headphones. Thirty-one parts, each one replaceable with a single T6 screwdriver.</p>
+    <div class="hint"><i></i>Scroll to take it apart</div>
+  </div>
+
+  <div class="lockup cta" id="cta">
+    <h1>Oriel 01</h1>
+    <div class="price">Closed-back studio headphones.<br/>$449, shipping in March.</div>
+    <div class="row">
+      <button class="btn-order" id="btnOrder" type="button">Order Oriel 01</button>
+      <button class="btn-link" id="btnParts" type="button">Parts list</button>
+    </div>
+  </div>
+
+  <div id="labels"></div>
+
+  <div class="readout" id="readout">
+    <span>Clearance</span>
+    <span class="track"><b id="tick"></b></span>
+    <span class="val" id="clearVal">0.0 mm</span>
+  </div>
+</div>
+
+<svg id="capCursor" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M5 2.5 L5 19.2 L9.2 15.3 L11.9 21.4 L14.6 20.2 L11.9 14.2 L17.6 14.2 Z" fill="#15171B" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>
+<div id="toast"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('capture-mode', 'is-capture');
+
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({
+  canvas, alpha: true, antialias: true,
+  preserveDrawingBuffer: IS_CAPTURE, powerPreference: 'high-performance',
+});
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR());
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.05, 60);
+
+// ---------------------------------------------------------------------------
+// Seeded noise + procedural surface maps (deterministic, built at load)
+// ---------------------------------------------------------------------------
+function hash2(x, y, seed) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed, 982451653)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function vnoise(x, y, period, seed) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const m = (a) => ((a % period) + period) % period;
+  const a = hash2(m(xi), m(yi), seed), b = hash2(m(xi + 1), m(yi), seed);
+  const c = hash2(m(xi), m(yi + 1), seed), d = hash2(m(xi + 1), m(yi + 1), seed);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function dataTex(data, W, Hh, repeat) {
+  const t = new THREE.DataTexture(data, W, Hh, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = MAX_ANISO;
+  t.repeat.set(repeat[0], repeat[1]); t.needsUpdate = true;
+  return t;
+}
+function heightToNormalTex(H, W, Hh, strength, repeat) {
+  const data = new Uint8Array(W * Hh * 4);
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const xl = H[y * W + (x - 1 + W) % W], xr = H[y * W + (x + 1) % W];
+    const yu = H[((y - 1 + Hh) % Hh) * W + x], yd = H[((y + 1) % Hh) * W + x];
+    let nx = (xl - xr) * strength, ny = (yd - yu) * strength, nz = 1;
+    const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const i = (y * W + x) * 4;
+    data[i] = (nx * 0.5 + 0.5) * 255; data[i + 1] = (ny * 0.5 + 0.5) * 255; data[i + 2] = (nz * 0.5 + 0.5) * 255; data[i + 3] = 255;
+  }
+  return dataTex(data, W, Hh, repeat);
+}
+function grayTex(H, W, Hh, lo, hi, repeat) {
+  const data = new Uint8Array(W * Hh * 4);
+  for (let i = 0; i < W * Hh; i++) { const v = (lo + (hi - lo) * H[i]) * 255; data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255; }
+  return dataTex(data, W, Hh, repeat);
+}
+// Pebbled protein-leather grain: Worley F2-F1 cell valleys + fine pores.
+function buildLeather(S = 1024, cells = 56, seed = 11) {
+  const H = new Float32Array(S * S), cs = S / cells;
+  const pts = new Float32Array(cells * cells * 2);
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+    pts[(j * cells + i) * 2] = (i + 0.15 + 0.7 * hash2(i, j, seed)) * cs;
+    pts[(j * cells + i) * 2 + 1] = (j + 0.15 + 0.7 * hash2(i, j, seed + 1)) * cs;
+  }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const ci = Math.floor(x / cs), cj = Math.floor(y / cs);
+    let f1 = 1e9, f2 = 1e9;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = (ci + di + cells) % cells, jj = (cj + dj + cells) % cells;
+      let px = pts[(jj * cells + ii) * 2], py = pts[(jj * cells + ii) * 2 + 1];
+      px += (ci + di - ii) * cs; py += (cj + dj - jj) * cs;
+      const d = Math.hypot(px - x, py - y);
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    const edge = Math.min(1, (f2 - f1) / (cs * 0.32));
+    const fine = vnoise(x / 3.1, y / 3.1, S / 3.1 | 0, seed + 5);
+    const soft = vnoise(x / 90, y / 90, Math.round(S / 90), seed + 9);
+    H[y * S + x] = Math.sqrt(edge) * 0.8 + fine * 0.14 + soft * 0.16;
+  }
+  return H;
+}
+// Brushed metal: streaks constant along u, varying along v.
+function buildBrushed(W = 256, Hh = 1024, seed = 23) {
+  const H = new Float32Array(W * Hh), row = new Float32Array(Hh);
+  for (let y = 0; y < Hh; y++) row[y] = hash2(y, 0, seed) * 0.55 + vnoise(0, y / 4, Hh / 4, seed + 1) * 0.3 + vnoise(0, y / 37, Math.round(Hh / 37), seed + 2) * 0.15;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) H[y * W + x] = row[y] * 0.9 + vnoise(x / 64, y / 2, 4, seed + 3) * 0.1;
+  return H;
+}
+// Bead-blasted grain.
+function buildGrain(S = 512, seed = 37) {
+  const H = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) H[i] = hash2(i % S, (i / S) | 0, seed) * 0.6 + vnoise((i % S) / 2.2, ((i / S) | 0) / 2.2, Math.round(S / 2.2), seed) * 0.4;
+  return H;
+}
+// Woven acoustic fabric.
+function buildWeave(S = 256, seed = 41) {
+  const H = new Float32Array(S * S), p = 8;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const cx = Math.floor(x / p), cy = Math.floor(y / p), fx = (x % p) / p, fy = (y % p) / p;
+    const over = (cx + cy) % 2 === 0, a = Math.sin(Math.PI * fx), b = Math.sin(Math.PI * fy);
+    H[y * S + x] = (over ? a * (0.6 + 0.4 * b) : b * (0.6 + 0.4 * a)) * 0.85 + hash2(x, y, seed) * 0.15;
+  }
+  return H;
+}
+// Hexagonal perforation for the grille: colour (holes dark) + metalness (holes 0).
+function buildPerforation() {
+  const W = 128, Hh = 222, R = 41;
+  const col = new Uint8Array(W * Hh * 4), met = new Uint8Array(W * Hh * 4);
+  const centres = [[0, 0], [W, 0], [0, Hh], [W, Hh], [W / 2, Hh / 2]];
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    let d = 1e9; for (const [cx, cy] of centres) d = Math.min(d, Math.hypot(x + 0.5 - cx, y + 0.5 - cy));
+    const hole = 1 - Math.min(1, Math.max(0, d - R + 0.5));        // 1 inside the hole, AA edge
+    const lip = Math.exp(-Math.pow((d - R - 2.5) / 2.2, 2)) * 0.12; // bright chamfer ring
+    const v = (0.70 + lip + (hash2(x, y, 7) - 0.5) * 0.04) * (1 - hole) + 0.035 * hole;
+    const i = (y * W + x) * 4;
+    col[i] = col[i + 1] = col[i + 2] = Math.min(255, v * 255); col[i + 3] = 255;
+    met[i] = met[i + 1] = met[i + 2] = (1 - hole) * 255; met[i + 3] = 255;
+  }
+  const rep = [1 / 0.040, 1 / (0.040 * 1.734)];
+  const c = dataTex(col, W, Hh, rep); c.colorSpace = THREE.SRGBColorSpace;
+  return { color: c, metal: dataTex(met, W, Hh, rep) };
+}
+const leatherH = buildLeather();
+const leatherN = heightToNormalTex(leatherH, 1024, 1024, 2.2, [4.2, 4.2]);
+const leatherR = grayTex(leatherH, 1024, 1024, 1.0, 0.76, [4.2, 4.2]);
+const brushedH = buildBrushed();
+const brushedN = heightToNormalTex(brushedH, 256, 1024, 1.6, [1, 7]);
+const brushedR = grayTex(brushedH, 256, 1024, 0.30, 0.46, [1, 7]);
+const grainN = heightToNormalTex(buildGrain(), 512, 512, 0.9, [7, 7]);
+const weaveN = heightToNormalTex(buildWeave(), 256, 256, 3.0, [16, 16]);
+const braidN = heightToNormalTex(buildWeave(), 256, 256, 2.4, [40, 2]);
+const perf = buildPerforation();
+
+// ---------------------------------------------------------------------------
+// Light studio: pale cyc walls, a big key softbox and two strip rims (PMREM)
+// ---------------------------------------------------------------------------
+function buildStudioEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene();
+  env.background = new THREE.Color(0.30, 0.31, 0.33);
+  const add = (pos, size, col, look = [0, 0, 0]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(...look); env.add(m);
+  };
+  add([-6.0, 6.5, 6.5], [10.0, 6.0], [3.0, 3.0, 3.05]);   // key softbox, top-left front
+  add([8.0, 2.0, -5.0], [1.6, 12], [4.6, 4.7, 4.9]);      // right-rear rim strip
+  add([-8.5, 1.0, -4.0], [1.2, 10], [2.4, 2.45, 2.5]);    // left-rear strip
+  add([0.0, 9.0, 0.5], [12, 1.6], [3.0, 3.0, 3.05]);      // overhead strip
+  add([0.0, 3.0, -9.0], [18, 8], [0.85, 0.87, 0.90]);     // pale back cyc
+  add([9.0, 0.0, 3.0], [5, 9], [1.1, 1.12, 1.16]);        // right fill card
+  add([0.0, -4.5, 8.0], [12, 2.5], [0.9, 0.92, 0.95]);    // low front bounce
+  add([0.0, -7.0, 0.0], [30, 30], [0.62, 0.64, 0.67]);    // pale floor
+  const rt = pmrem.fromScene(env, 0.02);
+  pmrem.dispose();
+  return rt.texture;
+}
+scene.environment = buildStudioEnvMap();
+
+const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.4); keyLight.position.set(-5.5, 7.5, 6.0); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xE4ECFF, 1.6); rimLight.position.set(7.5, 3.0, -5.5); scene.add(rimLight);
+const fillLight = new THREE.DirectionalLight(0xF2F4F8, 0.45); fillLight.position.set(1.5, -4.0, 6.5); scene.add(fillLight);
+// Cursor light: a soft point that follows the pointer across the front of the object.
+const cursorLight = new THREE.PointLight(0xFFFFFF, 0, 0, 1.6); scene.add(cursorLight);
+const shadowLight = new THREE.DirectionalLight(0xFFFFFF, 0.5);
+shadowLight.position.set(0.4, 9.0, 1.2);
+shadowLight.castShadow = true;
+shadowLight.shadow.mapSize.set(2048, 2048);
+Object.assign(shadowLight.shadow.camera, { left: -3.6, right: 3.6, top: 3.6, bottom: -3.6, near: 1, far: 16 });
+shadowLight.shadow.radius = 18; shadowLight.shadow.blurSamples = 24; shadowLight.shadow.bias = -0.0005;
+scene.add(shadowLight); scene.add(shadowLight.target);
+
+// ---------------------------------------------------------------------------
+// Materials (graphite leather, cool brushed aluminium, dark anodised shells)
+// ---------------------------------------------------------------------------
+const matLeather = new THREE.MeshPhysicalMaterial({
+  color: 0x2B2D31, metalness: 0, roughness: 0.64, roughnessMap: leatherR,
+  normalMap: leatherN, normalScale: new THREE.Vector2(0.45, 0.45),
+  sheen: 0.55, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x5A5F67),
+  clearcoat: 0.06, clearcoatRoughness: 0.6, envMapIntensity: 0.62,
+});
+const matBandLeather = matLeather.clone();
+matBandLeather.color = new THREE.Color(0x232529);
+matBandLeather.normalScale = new THREE.Vector2(0.28, 0.28);
+matBandLeather.envMapIntensity = 0.55; matBandLeather.roughness = 0.82; matBandLeather.clearcoat = 0.0;
+const matBrushed = new THREE.MeshPhysicalMaterial({
+  color: 0xCDD1D6, metalness: 1.0, roughness: 0.8, roughnessMap: brushedR,
+  normalMap: brushedN, normalScale: new THREE.Vector2(0.18, 0.18),
+  anisotropy: 0.75, anisotropyRotation: 0, envMapIntensity: 1.1,
+});
+const matPolished = new THREE.MeshPhysicalMaterial({ color: 0xD2D5DA, metalness: 1.0, roughness: 0.14, envMapIntensity: 1.15 });
+const matGunmetal = new THREE.MeshPhysicalMaterial({ color: 0x2B2E33, metalness: 0.85, roughness: 0.38, normalMap: grainN, normalScale: new THREE.Vector2(0.12, 0.12) });
+const matAnodized = new THREE.MeshPhysicalMaterial({
+  color: 0x2C3035, metalness: 0.35, roughness: 0.5, normalMap: grainN, normalScale: new THREE.Vector2(0.16, 0.16),
+  clearcoat: 0.2, clearcoatRoughness: 0.4, envMapIntensity: 0.9, side: THREE.DoubleSide,
+});
+const matPlate = new THREE.MeshPhysicalMaterial({
+  color: 0x1E2125, metalness: 0.2, roughness: 0.55, normalMap: grainN, normalScale: new THREE.Vector2(0.1, 0.1), side: THREE.DoubleSide,
+});
+const matGloss = new THREE.MeshPhysicalMaterial({ color: 0x07080A, metalness: 0.2, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
+const matRubber = new THREE.MeshPhysicalMaterial({ color: 0x131417, metalness: 0, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.5, side: THREE.DoubleSide });
+const matDome = new THREE.MeshPhysicalMaterial({
+  color: 0xC9CDD3, metalness: 1.0, roughness: 0.2, iridescence: 0.35, iridescenceIOR: 1.6,
+  iridescenceThicknessRange: [180, 420], envMapIntensity: 1.2, side: THREE.DoubleSide,
+});
+const matGrille = new THREE.MeshPhysicalMaterial({
+  color: 0xFFFFFF, map: perf.color, metalness: 1.0, metalnessMap: perf.metal, roughness: 0.34, envMapIntensity: 1.1, side: THREE.DoubleSide,
+});
+const matFabric = new THREE.MeshPhysicalMaterial({
+  color: 0x16171A, roughness: 0.92, metalness: 0, normalMap: weaveN, normalScale: new THREE.Vector2(0.9, 0.9),
+  sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x34373D), side: THREE.DoubleSide,
+});
+const matBraid = new THREE.MeshPhysicalMaterial({
+  color: 0x222428, roughness: 0.7, metalness: 0, normalMap: braidN, normalScale: new THREE.Vector2(1.0, 1.0),
+  sheen: 0.8, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x4C5058),
+});
+const matThread = new THREE.MeshStandardMaterial({ color: 0x4B4F56, roughness: 0.75, metalness: 0 });
+
+// ---------------------------------------------------------------------------
+// Geometry helpers
+// ---------------------------------------------------------------------------
+const superE = (c, s, e) => [Math.sign(c) * Math.pow(Math.abs(c), e), Math.sign(s) * Math.pow(Math.abs(s), e)];
+function sweep(pts, B, section, M) {
+  const N = pts.length, pos = [], uv = [], idx = [];
+  let len = 0;
+  for (let k = 0; k < N; k++) {
+    if (k > 0) len += pts[k].distanceTo(pts[k - 1]);
+    const T = new THREE.Vector3().subVectors(pts[Math.min(N - 1, k + 1)], pts[Math.max(0, k - 1)]).normalize();
+    const Nn = new THREE.Vector3().crossVectors(T, B).normalize();
+    const sec = section(k, k / (N - 1));
+    let per = 0;
+    for (let j = 0; j <= M; j++) {
+      const [n, b] = sec[j % M];
+      if (j > 0) { const [pn, pb] = sec[(j - 1) % M]; per += Math.hypot(n - pn, b - pb); }
+      const p = pts[k].clone().addScaledVector(Nn, n).addScaledVector(B, b);
+      pos.push(p.x, p.y, p.z); uv.push(len, per);
+    }
+  }
+  for (let k = 0; k < N - 1; k++) for (let j = 0; j < M; j++) {
+    const a = k * (M + 1) + j, b = a + M + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); fixSeam(g, N, M);
+  return g;
+}
+function fixSeam(g, rows, M) {
+  const n = g.attributes.normal;
+  for (let k = 0; k < rows; k++) {
+    const a = k * (M + 1), b = a + M;
+    const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1;
+    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+  }
+}
+// Oval lathe around +x: profile [r, h] (r normalised), scaled by RY (y) and RZ (z).
+function ovalLathe(profile, RY, RZ, seg = 160, planar = false) {
+  const pos = [], uv = [], idx = [], P = profile.length;
+  const acc = [0];
+  for (let j = 1; j < P; j++) acc.push(acc[j - 1] + Math.hypot(profile[j][0] - profile[j - 1][0], profile[j][1] - profile[j - 1][1]));
+  for (let i = 0; i <= seg; i++) {
+    const th = (i / seg) * Math.PI * 2, s = Math.sin(th), c = Math.cos(th);
+    for (let j = 0; j < P; j++) {
+      const [r, h] = profile[j];
+      const y = r * RY * s, z = r * RZ * c;
+      pos.push(h, y, z);
+      if (planar) uv.push(z, y); else uv.push((i / seg) * 5.6, acc[j]);
+    }
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < P - 1; j++) {
+    const a = i * P + j, b = (i + 1) * P + j;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const n = g.attributes.normal;
+  for (let j = 0; j < P; j++) {
+    const a = j, b = seg * P + j;
+    const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1;
+    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+  }
+  return g;
+}
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+// ---------------------------------------------------------------------------
+// Parts registry: every part is one or more groups that slide along one axis
+// ---------------------------------------------------------------------------
+const parts = [];
+const shadowCasters = [];
+function makePart(key, dir, st, callout = null) {
+  const P = { key, dir: new THREE.Vector3(...dir), st, groups: [], meshes: [], glowU: { value: 0 }, glow: 0, callout, e: 0 };
+  parts.push(P); return P;
+}
+function partGroup(P, parent) { const g = new THREE.Group(); parent.add(g); P.groups.push(g); g.userData.part = P; return g; }
+const addMesh = (parent, geo, mat, cast = true) => {
+  const m = new THREE.Mesh(geo, mat); parent.add(m);
+  if (cast) { m.castShadow = true; shadowCasters.push(m); }
+  return m;
+};
+
+const headphoneRoot = new THREE.Group();
+scene.add(headphoneRoot);
+const headphoneGroup = new THREE.Group();
+headphoneGroup.scale.setScalar(0.66);
+headphoneGroup.position.y = 0.02;
+headphoneRoot.add(headphoneGroup);
+
+// Headband arch (superellipse), ends at the slider cuffs.
+const ARCH_X = 1.30, ARCH_Y0 = 0.60, ARCH_H = 1.30;
+function archPoint(t) {
+  const ang = Math.PI * (1 - t), c = Math.cos(ang), s = Math.sin(ang), e = 2 / 2.5;
+  return new THREE.Vector3(Math.sign(c) * Math.pow(Math.abs(c), e) * ARCH_X, ARCH_Y0 + Math.pow(Math.abs(s), e) * ARCH_H, 0);
+}
+const Z = new THREE.Vector3(0, 0, 1);
+const BAND_M = 48;
+const pBand = makePart('band', [0, 0.56, 0], 0.0, {
+  name: 'Headband', spec: 'Spring-steel core, 38 g', anchor: [0.0, ARCH_Y0 + ARCH_H + 0.112, 0.0], off: [170, -26],
+});
+const bandG = partGroup(pBand, headphoneGroup);
+{
+  const archPts = []; for (let k = 0; k <= 180; k++) archPts.push(archPoint(k / 180));
+  addMesh(bandG, sweep(archPts, Z, () => {
+    const out = [];
+    for (let j = 0; j < BAND_M; j++) { const a = (j / BAND_M) * Math.PI * 2; const [cn, sb] = superE(Math.cos(a), Math.sin(a), 0.42); out.push([-(0.056 + 0.056 * cn), 0.30 * sb]); }
+    return out;
+  }, BAND_M), matBandLeather);
+  const padPts = []; for (let k = 0; k <= 160; k++) padPts.push(archPoint(0.09 + 0.82 * k / 160));
+  addMesh(bandG, sweep(padPts, Z, (k, t) => {
+    const end = smoothstep(0.0, 0.07, t) * smoothstep(1.0, 0.93, t);
+    const crease = 1 + 0.05 * Math.sin(t * 46 + Math.sin(t * 9) * 2.0) * (0.4 + 0.6 * Math.abs(Math.sin(t * 7.3)));
+    const out = [];
+    for (let j = 0; j < BAND_M; j++) {
+      const a = (j / BAND_M) * Math.PI * 2; const [cn, sb] = superE(Math.cos(a), Math.sin(a), 0.6);
+      const th = 0.062 * Math.max(0.12, end) * crease;
+      out.push([th + th * cn - 0.004, (0.205 + 0.02 * end) * sb]);
+    }
+    return out;
+  }, BAND_M), matLeather);
+  // Twin rows of stitching along the top edges
+  const geo = new THREE.CapsuleGeometry(0.0062, 0.026, 3, 8);
+  const inst = new THREE.InstancedMesh(geo, matThread, 2 * 96);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  let n = 0;
+  for (const side of [-1, 1]) for (let i = 0; i < 96; i++) {
+    const t = 0.035 + 0.93 * (i + 0.5) / 96;
+    const p = archPoint(t), p2 = archPoint(t + 0.001);
+    const T = p2.clone().sub(p).normalize();
+    const Nn = new THREE.Vector3().crossVectors(T, Z).normalize().negate();
+    const b = 0.255, sA = Math.pow(b / 0.30, 1 / 0.42), nOff = 0.056 + 0.056 * Math.pow(Math.sqrt(1 - sA * sA), 0.42);
+    const pos = p.clone().addScaledVector(Nn, nOff + 0.001).add(new THREE.Vector3(0, 0, side * b));
+    q.setFromUnitVectors(up, T);
+    m.compose(pos, q, new THREE.Vector3(1, 1, 1)); inst.setMatrixAt(n++, m);
+  }
+  bandG.add(inst);
+}
+
+// Ear cushion geometry (wrinkled protein leather torus), shared by both sides.
+function cushionGeometry() {
+  const NT = 360, NP = 56, RYc = 0.665, RZc = 0.555, W = 0.215, T = 0.168, A0 = -0.172;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= NT; i++) {
+    const th = i / NT * Math.PI * 2, s = Math.sin(th), c = Math.cos(th);
+    const cy = RYc * s, cz = RZc * c;
+    let ny = RZc * s, nz = RYc * c; const nl = Math.hypot(ny, nz); ny /= nl; nz /= nl;
+    const f = Math.sin(th * 31 + 2.1 * Math.sin(th * 4 + 0.7) + 0.9 * Math.sin(th * 11 + 2.0));
+    const pleat = Math.pow(Math.abs(f), 0.65) * (0.55 + 0.45 * Math.sin(th * 6.3 + 1.1) ** 2) + 0.25 * vnoise(th * 18, 3.3, 1e6, 77);
+    const lowW = Math.sin(th * 9 + 0.4) * 0.5 + Math.sin(th * 15 + 2.5) * 0.3;
+    for (let j = 0; j <= NP; j++) {
+      const ph = j / NP * Math.PI * 2, cp = Math.cos(ph), sp = Math.sin(ph);
+      let [d, a] = superE(cp, sp, 0.58); d *= W; a = A0 + a * T;
+      const inner = smoothstep(0.05, 0.85, -cp), face = smoothstep(0.1, 1.0, -sp);
+      const outer = smoothstep(0.1, 0.9, cp) * smoothstep(-0.2, 0.6, -sp);
+      const disp = 0.017 * pleat * inner * (0.45 + 0.55 * face) + 0.0045 * lowW * outer - 0.006 * inner;
+      const dl = Math.hypot(cp, sp);
+      d += disp * cp / dl; a += disp * sp / dl * 0.6;
+      pos.push(a, cy + d * ny, cz + d * nz);
+      uv.push(i / NT * 3.8, j / NP * 1.25);
+    }
+  }
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) {
+    const a = i * (NP + 1) + j, b = a + NP + 1;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  cg.setIndex(idx); cg.computeVertexNormals();
+  const nrm = cg.attributes.normal, R = NP + 1;
+  const avg = (a, b) => { const x = nrm.getX(a) + nrm.getX(b), y = nrm.getY(a) + nrm.getY(b), z = nrm.getZ(a) + nrm.getZ(b), l = Math.hypot(x, y, z) || 1; nrm.setXYZ(a, x / l, y / l, z / l); nrm.setXYZ(b, x / l, y / l, z / l); };
+  for (let i = 0; i <= NT; i++) avg(i * R, i * R + NP);
+  for (let j = 0; j <= NP; j++) avg(j, NT * R + j);
+  return cg;
+}
+const CUSHION_GEO = cushionGeometry();
+
+// 50 mm driver: rippled dome, rubber surround, polished frame ring, magnet can behind.
+function driverGeometries() {
+  const dome = [];
+  for (let k = 0; k <= 40; k++) {
+    const r = 0.30 * k / 40, u = r / 0.30;
+    dome.push([r, -0.022 - 0.050 * (1 - u * u) - 0.0028 * Math.sin(u * 26) * (1 - u) * u * 4]);
+  }
+  const sur = [];
+  for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; sur.push([0.30 + 0.03 * (1 - Math.cos(a)), -0.022 - 0.022 * Math.sin(a)]); }
+  const ring = [[0.355, -0.012], [0.362, -0.02], [0.41, -0.02], [0.418, -0.012], [0.418, 0.012], [0.355, 0.012]];
+  const can = [[0.0, 0.135], [0.15, 0.135], [0.17, 0.125], [0.18, 0.105], [0.18, 0.02], [0.30, 0.012], [0.33, 0.0]];
+  return {
+    dome: ovalLathe(dome, 1, 1, 128, true),
+    surround: ovalLathe(sur, 1, 1, 128),
+    ring: ovalLathe(ring, 1, 1, 128),
+    can: ovalLathe(can, 1, 1, 128),
+  };
+}
+const DRV = driverGeometries();
+
+function buildSide(isLeft) {
+  const sideKey = isLeft ? 'L' : 'R';
+  const side = new THREE.Group();
+
+  // Slider + cuff travel with the headband.
+  const sl = partGroup(pBand, side);
+  const cuff = addMesh(sl, new RoundedBoxGeometry(0.12, 0.16, 0.36, 5, 0.05), matBandLeather);
+  cuff.position.set(ARCH_X, ARCH_Y0 + 0.02, 0);
+  const slp = []; for (let k = 0; k <= 20; k++) slp.push(new THREE.Vector3(ARCH_X, ARCH_Y0 + 0.02 - k / 20 * 0.46, 0));
+  addMesh(sl, sweep(slp, Z, () => {
+    const out = []; for (let j = 0; j < 32; j++) { const a = j / 32 * Math.PI * 2; const [c, s] = superE(Math.cos(a), Math.sin(a), 0.25); out.push([0.026 * c, 0.105 * s]); } return out;
+  }, 32), matBrushed);
+  for (let i = 0; i < 3; i++) {
+    const tick = addMesh(sl, new THREE.BoxGeometry(0.003, 0.0035, i === 1 ? 0.07 : 0.045), matGunmetal, false);
+    tick.position.set(ARCH_X + 0.0255, ARCH_Y0 - 0.12 - i * 0.04, 0);
+  }
+
+  // Cup carrier: slides outward as a whole, its parts then fan out along the cup axis (+x).
+  const RY = 0.96, RZ = 0.82;
+  const cup = new THREE.Group(); cup.position.set(1.17, -0.86, 0); side.add(cup);
+  side.userData.cup = cup;
+
+  // Yoke (fork, crown, pivot hubs)
+  const pYoke = makePart(sideKey + ':yoke', [0.10, 0.34, 0], 0.02, isLeft ? null : {
+    name: 'Yoke', spec: 'Machined 6061 aluminium', anchor: [0.13, 1.16, 0.0], off: [110, -64],
+  });
+  const yg = partGroup(pYoke, cup);
+  const YR = [1.06, 0.905], YX = 0.13, PSI = 1.30;
+  const yp = [];
+  for (let k = 0; k <= 260; k++) { const psi = -PSI + 2 * PSI * k / 260; yp.push(new THREE.Vector3(YX, YR[0] * Math.cos(psi), YR[1] * Math.sin(psi))); }
+  addMesh(yg, sweep(yp, new THREE.Vector3(1, 0, 0), () => {
+    const out = []; for (let j = 0; j < 48; j++) { const a = j / 48 * Math.PI * 2; const [c, s] = superE(Math.cos(a), Math.sin(a), 0.3); out.push([0.068 * c, 0.034 * s]); } return out;
+  }, 48), matBrushed);
+  const crown = addMesh(yg, new RoundedBoxGeometry(0.075, 0.14, 0.26, 4, 0.03), matBrushed);
+  crown.position.set(YX, YR[0] + 0.04, 0);
+  for (const sg of [-1, 1]) {
+    const psi = sg * PSI;
+    const dir = new THREE.Vector3(0, Math.cos(psi) / YR[0], Math.sin(psi) / YR[1]).normalize();
+    const hub = addMesh(yg, new THREE.CylinderGeometry(0.074, 0.074, 0.19, 48), matPolished);
+    hub.position.set(YX, YR[0] * Math.cos(psi), YR[1] * Math.sin(psi)).addScaledVector(dir, -0.035);
+    hub.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  }
+
+  // Housing: inner collar, brushed rim band, anodised outer cap with mic slot.
+  const pHousing = makePart(sideKey + ':housing', [1.02, 0, 0], 0.0, isLeft ? null : {
+    name: 'Housing', spec: 'Bead-blasted magnesium, 41 g', anchor: [0.40, -0.20, 0.30], off: [86, 30],
+  });
+  const hg = partGroup(pHousing, cup);
+  addMesh(hg, ovalLathe([[0.80, -0.02], [0.87, -0.015], [0.885, 0.02], [0.885, 0.05]], RY, RZ), matAnodized);
+  addMesh(hg, ovalLathe([[0.872, 0.03], [0.916, 0.042], [0.94, 0.075], [0.946, 0.13], [0.942, 0.19], [0.922, 0.222], [0.895, 0.232]], RY, RZ, 420), matBrushed);
+  addMesh(hg, ovalLathe([[0.884, 0.222], [0.895, 0.238], [0.89, 0.258], [0.872, 0.285], [0.83, 0.33], [0.74, 0.37], [0.6, 0.395], [0.42, 0.41], [0.2, 0.417], [0.0, 0.419]], RY, RZ, 300, true), matAnodized);
+  // Inner liner so the shell reads as a hollow part once it separates.
+  addMesh(hg, ovalLathe([[0.0, 0.40], [0.5, 0.385], [0.78, 0.33], [0.86, 0.24], [0.87, -0.015]], RY, RZ, 160, true), matPlate, false);
+  const slot = addMesh(hg, new THREE.CapsuleGeometry(0.012, 0.08, 4, 12), matGloss, false);
+  slot.position.set(0.392, 0.53, 0.16); slot.rotation.set(Math.PI / 2, 0, -0.28);
+  const pin = addMesh(hg, new THREE.CylinderGeometry(0.009, 0.009, 0.012, 20), matGloss, false);
+  pin.position.set(0.394, 0.28, 0.42); pin.rotation.z = Math.PI / 2;
+
+  // Grille: perforated steel plate with a polished lip, sits behind the driver.
+  const pGrille = makePart(sideKey + ':grille', [0.56, 0, 0], 0.07, isLeft ? null : {
+    name: 'Grille', spec: '0.4 mm perforated steel', anchor: [0.17, -0.45, 0.22], off: [96, 140],
+  });
+  const gg = partGroup(pGrille, cup);
+  const grilleProf = []; for (let k = 0; k <= 24; k++) { const r = 0.775 * k / 24; grilleProf.push([r, 0.17 - 0.018 * (r / 0.775) ** 2]); }
+  addMesh(gg, ovalLathe(grilleProf, RY, RZ, 200, true), matGrille);
+  addMesh(gg, ovalLathe([[0.765, 0.140], [0.80, 0.142], [0.812, 0.152], [0.80, 0.162], [0.775, 0.160]], RY, RZ, 240), matPolished);
+
+  // Driver: anodised mount plate + 50 mm unit.
+  const pDriver = makePart(sideKey + ':driver', [0.06, 0, 0], 0.13, isLeft ? {
+    name: 'Driver', spec: '50 mm beryllium-coated dome', anchor: [-0.06, 0.12, 0.10], off: [-150, -190],
+  } : null);
+  const dg = partGroup(pDriver, cup);
+  addMesh(dg, ovalLathe([[0.0, 0.0], [0.78, 0.0], [0.795, 0.01], [0.78, 0.022], [0.0, 0.022]], RY, RZ, 200, true), matPlate);
+  addMesh(dg, DRV.dome, matDome);
+  addMesh(dg, DRV.surround, matRubber);
+  addMesh(dg, DRV.ring, matPolished);
+  addMesh(dg, DRV.can, matPolished);
+  for (let i = 0; i < 6; i++) { // frame screws
+    const a = i / 6 * Math.PI * 2 + 0.26;
+    const sc = addMesh(dg, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), matGunmetal, false);
+    sc.rotation.z = Math.PI / 2; sc.position.set(-0.024, Math.sin(a) * 0.387, Math.cos(a) * 0.387);
+  }
+
+  // Acoustic cloth disc (no callout)
+  const pCloth = makePart(sideKey + ':cloth', [-0.30, 0, 0], 0.16);
+  const clg = partGroup(pCloth, cup);
+  addMesh(clg, ovalLathe([[0.0, -0.06], [0.5, -0.06], [0.56, -0.05], [0.66, -0.02]], RY, RZ, 120, true), matFabric, false);
+
+  // Cushion
+  const pCush = makePart(sideKey + ':cushion', [-0.62, 0, 0], 0.10, isLeft ? {
+    name: 'Ear cushion', spec: 'Slow-recovery foam, 24 mm', anchor: [-0.30, -0.50, 0.33], off: [40, 180],
+  } : null);
+  const cg = partGroup(pCush, cup);
+  addMesh(cg, CUSHION_GEO, matLeather);
+
+  // Detachable braided cable (left cup only)
+  if (isLeft) {
+    const pCable = makePart('L:cable', [0.30, -0.30, 0.18], 0.18, {
+      name: 'Cable', spec: 'Braided copper, 3.5 mm plug', anchor: [0.08, -1.30, 0.50], off: [-118, -72],
+    });
+    const cb = partGroup(pCable, cup);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.10, -0.97, 0.30), new THREE.Vector3(0.10, -1.08, 0.31),
+      new THREE.Vector3(0.06, -1.22, 0.40), new THREE.Vector3(0.10, -1.36, 0.56),
+      new THREE.Vector3(0.30, -1.45, 0.70), new THREE.Vector3(0.56, -1.47, 0.74),
+    ], false, 'centripetal');
+    addMesh(cb, new THREE.TubeGeometry(curve, 160, 0.026, 20, false), matBraid);
+    const plug = (pt, tan, flip) => {
+      const g = new THREE.Group(); g.position.copy(pt);
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan.clone().multiplyScalar(flip));
+      const relief = addMesh(g, new THREE.CylinderGeometry(0.030, 0.040, 0.09, 32), matRubber); relief.position.y = 0.045;
+      const body = addMesh(g, new THREE.CylinderGeometry(0.048, 0.048, 0.15, 40), matBrushed); body.position.y = 0.165;
+      const band = addMesh(g, new THREE.CylinderGeometry(0.049, 0.049, 0.012, 40), matGunmetal, false); band.position.y = 0.21;
+      const pinM = addMesh(g, new THREE.CylinderGeometry(0.0175, 0.0175, 0.13, 24), matPolished); pinM.position.y = 0.305;
+      const tip = addMesh(g, new THREE.SphereGeometry(0.0175, 20, 12), matPolished); tip.position.y = 0.37;
+      cb.add(g);
+    };
+    plug(curve.getPoint(1), curve.getTangent(1), 1);
+    plug(curve.getPoint(0), curve.getTangent(0), -1);
+  }
+  return side;
+}
+const rightSide = buildSide(false); headphoneGroup.add(rightSide);
+const leftSide = buildSide(true); leftSide.scale.x = -1; headphoneGroup.add(leftSide);
+
+// Per-part material clones with a soft cobalt rim-glow uniform.
+const GLOW_COL = new THREE.Color(0x5874FF);
+const glowCache = new Map();
+function glowMaterial(base, P) {
+  const k = base.uuid + P.key;
+  if (glowCache.has(k)) return glowCache.get(k);
+  const m = base.clone();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGlow = P.glowU; sh.uniforms.uGlowCol = { value: GLOW_COL };
+    sh.fragmentShader = 'uniform float uGlow;\nuniform vec3 uGlowCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {
+        float fr = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
+        totalEmissiveRadiance += uGlowCol * uGlow * (0.025 + 0.5 * pow(fr, 2.6));
+      }`);
+  };
+  m.customProgramCacheKey = () => 'oriel-glow';
+  glowCache.set(k, m); return m;
+}
+for (const P of parts) for (const g of P.groups) g.traverse((o) => {
+  if (o.isMesh) { o.material = glowMaterial(o.material, P); P.meshes.push(o); o.userData.part = P; }
+});
+const pickables = parts.flatMap((P) => P.meshes);
+
+// Floor: soft VSM contact shadow, pale studio sweep
+const FLOOR_Y = -1.52;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ color: 0x1A2230, opacity: 0.20 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; floor.receiveShadow = true; scene.add(floor);
+
+// ---------------------------------------------------------------------------
+// Scroll rig: hero (assembled, right) -> exploded (centred) -> reassembled (right)
+// ---------------------------------------------------------------------------
+const STOPS = [0.00, 0.10, 0.40, 0.66, 0.90, 1.00];
+const K = {
+  explode: [0, 0, 1, 1, 0, 0],
+  rootX:   [1.04, 1.04, 0.0, 0.0, 1.00, 1.00],
+  rootY:   [0.08, 0.08, -0.06, -0.06, 0.08, 0.08],
+  yaw:     [-0.70, -0.66, -0.40, -0.30, -1.02, -1.02],
+  pitch:   [0.12, 0.12, 0.16, 0.16, 0.10, 0.10],
+  camY:    [0.40, 0.40, 0.80, 0.80, 0.40, 0.40],
+  camZ:    [7.00, 7.00, 8.00, 8.00, 7.00, 7.00],
+  lookY:   [0.04, 0.04, 0.14, 0.14, 0.04, 0.04],
+};
+function sampleK(arr, p) {
+  for (let i = 0; i < STOPS.length - 1; i++) {
+    if (p <= STOPS[i + 1] || i === STOPS.length - 2) {
+      const u = smoothstep(STOPS[i], STOPS[i + 1], p);
+      return lerp(arr[i], arr[i + 1], u);
+    }
+  }
+  return arr[arr.length - 1];
+}
+
+const hero = document.getElementById('hero');
+const cta = document.getElementById('cta');
+const leaders = document.getElementById('leaders');
+const labelsEl = document.getElementById('labels');
+const clearVal = document.getElementById('clearVal');
+const tick = document.getElementById('tick');
+const capCursor = document.getElementById('capCursor');
+const btnOrder = document.getElementById('btnOrder');
+
+// Build callout DOM
+const callouts = parts.filter((P) => P.callout).map((P, i) => {
+  const c = P.callout;
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  leaders.appendChild(path); leaders.appendChild(dot);
+  const el = document.createElement('div'); el.className = 'co';
+  el.innerHTML = `<div class="n">${c.name}</div><div class="s">${c.spec}</div>`;
+  labelsEl.appendChild(el);
+  el.addEventListener('pointerenter', () => { labelHover = P; });
+  el.addEventListener('pointerleave', () => { if (labelHover === P) labelHover = null; });
+  return { P, i, path, dot, el, anchor: new THREE.Vector3(...c.anchor), screen: { x: 0, y: 0 } };
+});
+let labelHover = null;
+const ORDER = ['band', 'R:yoke', 'R:housing', 'R:grille', 'L:driver', 'L:cushion', 'L:cable'];
+callouts.sort((a, b) => ORDER.indexOf(a.P.key) - ORDER.indexOf(b.P.key)).forEach((c, i) => { c.i = i; });
+
+const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+function projectToScreen(v) {
+  tmpV2.copy(v).project(camera);
+  return { x: (tmpV2.x * 0.5 + 0.5) * window.innerWidth, y: (-tmpV2.y * 0.5 + 0.5) * window.innerHeight };
+}
+function partScreen(P) { // screen position of a part's callout anchor (or its first group's origin)
+  const g = P.groups[0];
+  tmpV.copy(P.callout ? new THREE.Vector3(...P.callout.anchor) : new THREE.Vector3());
+  g.localToWorld(tmpV);
+  return projectToScreen(tmpV);
+}
+
+let pointerNX = 0.25, pointerNY = -0.1; // cursor in -1..1 (drives the cursor light)
+let hovered = null;
+
+function poseRig(t, p, idle) {
+  const E = sampleK(K.explode, p);
+  headphoneRoot.position.set(sampleK(K.rootX, p), sampleK(K.rootY, p) + Math.sin(t * 1.6) * 0.022 * idle, 0);
+  headphoneRoot.rotation.set(sampleK(K.pitch, p) + pointerNY * 0.035, sampleK(K.yaw, p) + pointerNX * 0.05, 0);
+  camera.position.set(0, sampleK(K.camY, p), sampleK(K.camZ, p));
+  camera.lookAt(0, sampleK(K.lookY, p), 0);
+  camera.updateMatrixWorld();
+
+  // Cup carriers slide outward, then each part fans out along its axis with a stagger.
+  const cupE = easeInOutCubic(clamp(E / 0.8, 0, 1));
+  for (const s of [rightSide, leftSide]) s.userData.cup.position.x = 1.17 + 0.36 * cupE;
+  for (const P of parts) {
+    P.e = easeInOutCubic(clamp((E - P.st) / (1 - 0.18), 0, 1));
+    for (const g of P.groups) g.position.copy(P.dir).multiplyScalar(P.e);
+  }
+  headphoneRoot.updateMatrixWorld(true);
+  // Hover nudge: the part slides a little toward the camera.
+  for (const P of parts) {
+    if (P.glow < 0.001) continue;
+    for (const g of P.groups) {
+      tmpV.copy(camera.position); g.parent.worldToLocal(tmpV);
+      tmpV.sub(g.position).normalize();
+      g.position.addScaledVector(tmpV, 0.13 * P.glow);
+    }
+  }
+  headphoneRoot.updateMatrixWorld(true);
+
+  // Cursor light: floats in front of the object where the pointer is.
+  cursorLight.position.set(pointerNX * 3.2, 0.4 - pointerNY * 2.2, 3.0);
+  cursorLight.intensity = 5.5;
+  return E;
+}
+
+function drawCallouts(p) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const out = 1 - smoothstep(0.655, 0.715, p);
+  const focus = hovered && hovered.callout ? hovered : null;
+  for (const c of callouts) {
+    const P = c.P;
+    const prog = smoothstep(0.31 + c.i * 0.014, 0.40 + c.i * 0.014, p) * out;
+    if (prog <= 0.001) {
+      c.path.setAttribute('d', ''); c.dot.setAttribute('r', '0'); c.el.style.opacity = '0'; c.el.classList.remove('live');
+      continue;
+    }
+    tmpV.copy(c.anchor); P.groups[0].localToWorld(tmpV);
+    const a = projectToScreen(tmpV);
+    const [dx, dy] = P.callout.off;
+    const sx = Math.sign(dx) || 1;
+    let kx = a.x + dx, ky = a.y + dy;
+    const LW = 214;
+    // keep labels on screen
+    if (sx > 0) kx = Math.min(kx, vw - 40 - LW); else kx = Math.max(kx, 40 + LW);
+    ky = clamp(ky, 120, vh - 96);
+    const ex = kx + sx * LW;
+    const l1 = Math.hypot(kx - a.x, ky - a.y), l2 = LW, L = l1 + l2;
+    const shown = prog * L;
+    let d = `M${a.x.toFixed(2)},${a.y.toFixed(2)}`;
+    if (shown <= l1) {
+      const u = shown / l1; d += ` L${lerp(a.x, kx, u).toFixed(2)},${lerp(a.y, ky, u).toFixed(2)}`;
+    } else {
+      d += ` L${kx.toFixed(2)},${ky.toFixed(2)} L${(kx + sx * (shown - l1)).toFixed(2)},${ky.toFixed(2)}`;
+    }
+    const isF = focus === P;
+    const dim = focus && !isF ? 0.38 : 1;
+    const col = isF ? '#2D4FE3' : 'rgba(21,23,27,0.50)';
+    c.path.setAttribute('d', d);
+    c.path.setAttribute('stroke', col);
+    c.path.style.opacity = dim;
+    c.dot.setAttribute('cx', a.x.toFixed(2)); c.dot.setAttribute('cy', a.y.toFixed(2));
+    c.dot.setAttribute('r', ((isF ? 3.6 : 2.6) * smoothstep(0, 0.15, prog)).toFixed(2));
+    c.dot.setAttribute('fill', isF ? '#2D4FE3' : '#15171B');
+    c.dot.style.opacity = dim;
+    const tIn = smoothstep(0.55, 1.0, prog);
+    const left = sx > 0 ? kx : kx - LW;
+    c.el.classList.toggle('r', sx < 0);
+    c.el.style.opacity = (tIn * dim).toFixed(3);
+    c.el.style.transform = `translate(${left.toFixed(1)}px, ${(ky - 30 + (1 - tIn) * 6).toFixed(1)}px)`;
+    c.el.querySelector('.n').style.color = isF ? '#2D4FE3' : '';
+    c.el.classList.toggle('live', tIn > 0.5);
+    c.screen = a;
+  }
+}
+
+function renderAt(t, p, idle = 1) {
+  const E = poseRig(t, p, idle);
+  for (const P of parts) P.glowU.value = P.glow * 0.85;
+
+  // Copy
+  const heroOut = smoothstep(0.13, 0.24, p);
+  hero.style.opacity = (1 - heroOut).toFixed(3);
+  hero.style.transform = `translate(${(-heroOut * 28).toFixed(1)}px, -50%)`;
+  const ctaIn = smoothstep(0.86, 0.97, p);
+  cta.style.opacity = ctaIn.toFixed(3);
+  cta.style.transform = `translate(${((1 - ctaIn) * -24).toFixed(1)}px, -50%)`;
+  cta.style.pointerEvents = ctaIn > 0.6 ? 'auto' : 'none';
+  hero.style.visibility = heroOut > 0.999 ? 'hidden' : 'visible';
+  cta.style.visibility = ctaIn < 0.001 ? 'hidden' : 'visible';
+
+  const mm = 64 * E;
+  clearVal.textContent = `${mm.toFixed(1)} mm`;
+  tick.style.left = `${(E * 131).toFixed(2)}px`;
+
+  renderer.render(scene, camera);
+  drawCallouts(p);
+}
+
+// ---------------------------------------------------------------------------
+// Recording timeline (pure function of t)
+// ---------------------------------------------------------------------------
+function captureScroll(t) {
+  if (t < 0.30) return 0.10;
+  if (t < 2.10) return lerp(0.10, 0.40, smoothstep(0.30, 2.10, t));
+  if (t < 4.70) return lerp(0.40, 0.66, (t - 2.10) / 2.60);
+  if (t < 6.15) return lerp(0.66, 0.90, smoothstep(4.70, 6.15, t));
+  return lerp(0.90, 1.00, smoothstep(6.15, 6.70, t));
+}
+const partByKey = (k) => parts.find((P) => P.key === k);
+// Hover beats: [part, glowUp start, glowDown start]
+const HOVERS = [['L:driver', 2.42, 3.18], ['L:cushion', 3.52, 4.06], ['R:housing', 4.36, 4.86]];
+// Cursor path: each key is [time, target] — target is a part key or a fixed point.
+const CUR = [
+  [0.00, { x: 820, y: 640 }], [1.90, { x: 760, y: 560 }],
+  [2.36, 'L:driver'], [3.20, 'L:driver'],
+  [3.46, 'L:cushion'], [4.08, 'L:cushion'],
+  [4.32, 'R:housing'], [4.95, 'R:housing'],
+  [6.05, { x: 470, y: 520 }], [6.42, 'order'], [7.10, 'order'],
+];
+function targetPos(tg) {
+  if (tg === 'order') {
+    const r = btnOrder.getBoundingClientRect();
+    return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.6 };
+  }
+  if (typeof tg === 'string') {
+    const P = partByKey(tg); const s = partScreen(P);
+    return { x: s.x + 6, y: s.y + 4 };
+  }
+  return { x: tg.x / 1440 * window.innerWidth, y: tg.y / 900 * window.innerHeight };
+}
+function cursorAt(t) {
+  let i = 0; while (i < CUR.length - 2 && t >= CUR[i + 1][0]) i++;
+  const [t0, a] = CUR[i], [t1, b] = CUR[i + 1];
+  const u = easeInOutCubic(clamp((t - t0) / (t1 - t0), 0, 1));
+  const pa = targetPos(a), pb = targetPos(b);
+  return { x: lerp(pa.x, pb.x, u), y: lerp(pa.y, pb.y, u) };
+}
+
+window.__seek = function (t) {
+  const p = captureScroll(t);
+  for (const P of parts) P.glow = 0;
+  for (const [k, a, b] of HOVERS) partByKey(k).glow = smoothstep(a, a + 0.28, t) * (1 - smoothstep(b, b + 0.3, t));
+  hovered = null; let best = 0.2;
+  for (const P of parts) if (P.glow > best) { best = P.glow; hovered = P; }
+  // Pose first (no glow nudge needed for the cursor target), then place the cursor and the light.
+  pointerNX = 0.25; pointerNY = -0.1;
+  poseRig(t, p, 1);
+  const c = cursorAt(t);
+  pointerNX = c.x / window.innerWidth * 2 - 1; pointerNY = c.y / window.innerHeight * 2 - 1;
+  btnOrder.classList.toggle('is-hover', t > 6.5);
+  renderAt(t, p, 1);
+  const c2 = cursorAt(t);
+  capCursor.style.transform = `translate(${(c2.x - 5).toFixed(1)}px, ${(c2.y - 2.5).toFixed(1)}px)`;
+};
+
+let sceneReady = false, fontsReady = false;
+window.__ready = () => fontsReady && sceneReady;
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(DPR());
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+});
+
+renderer.compile(scene, camera);
+renderAt(0, 0.1);
+sceneReady = true;
+
+if (!IS_CAPTURE) {
+  let targetP = 0, smoothP = 0, tNX = 0.25, tNY = -0.1, lastTs = performance.now(), elapsed = 0;
+  let mouse = null;
+  const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const readScroll = () => { targetP = clamp(window.scrollY / maxScroll(), 0, 1); };
+  window.addEventListener('scroll', readScroll, { passive: true }); readScroll(); smoothP = targetP;
+  window.addEventListener('pointermove', (e) => {
+    tNX = e.clientX / window.innerWidth * 2 - 1; tNY = e.clientY / window.innerHeight * 2 - 1;
+    mouse = { x: e.clientX, y: e.clientY };
+  });
+  document.addEventListener('pointerleave', () => { mouse = null; });
+  const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+  document.querySelectorAll('[data-p]').forEach((el) => el.addEventListener('click', () => {
+    window.scrollTo({ top: parseFloat(el.dataset.p) * maxScroll(), behavior: 'smooth' });
+  }));
+  const toast = document.getElementById('toast'); let toastT = 0;
+  const showToast = (msg) => { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 2400); };
+  btnOrder.addEventListener('click', () => showToast('Oriel 01 added to your order.'));
+  document.getElementById('btnParts').addEventListener('click', () => window.scrollTo({ top: 0.52 * maxScroll(), behavior: 'smooth' }));
+  function raf(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now; elapsed += dt;
+    smoothP += (targetP - smoothP) * (1 - Math.exp(-6.0 * dt));
+    pointerNX += (tNX - pointerNX) * (1 - Math.exp(-4.0 * dt));
+    pointerNY += (tNY - pointerNY) * (1 - Math.exp(-4.0 * dt));
+    // Hover pick (on the pose of the previous frame)
+    let hit = labelHover;
+    if (!hit && mouse) {
+      ndc.set(mouse.x / window.innerWidth * 2 - 1, -(mouse.y / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const h = raycaster.intersectObjects(pickables, false)[0];
+      hit = h ? h.object.userData.part : null;
+    }
+    hovered = hit;
+    document.body.style.cursor = hit ? 'pointer' : '';
+    for (const P of parts) P.glow += ((P === hit ? 1 : 0) - P.glow) * (1 - Math.exp(-9.0 * dt));
+    renderAt(elapsed, smoothP, 1);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+
+document.fonts.ready.then(() => { fontsReady = true; if (IS_CAPTURE) window.__seek(0); });
+</script>
+</body>
+</html>

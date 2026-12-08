@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caldera · Geothermal data vaults beneath the highlands</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050d09'/%3E%3Cpath d='M16 5c2.6 3 3.2 6.4 0 10-3.2-3.6-2.6-7 0-10zm0 22c-2.6-3-3.2-6.4 0-10 3.2 3.6 2.6 7 0 10zM5 16c3-2.6 6.4-3.2 10 0-3.6 3.2-7 2.6-10 0zm22 0c-3 2.6-6.4 3.2-10 0 3.6-3.2 7-2.6 10 0z' fill='%23d9f3e3' fill-opacity='.85'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #fbfaf1;
+      --mint: #9fe7c0;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1510;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      touch-action: none;
+    }
+
+    body.is-capture, body.is-capture * { cursor: none !important; }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Low scrim behind the headline only; it leaves with the headline */
+    .hero-scrim {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52vh;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(16, 22, 8, 0.52) 0%, rgba(16, 22, 8, 0.22) 48%, rgba(16, 22, 8, 0) 100%);
+    }
+
+    /* Chrome */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 40px;
+      pointer-events: none;
+    }
+
+    .brand {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: 0;
+      color: #fff;
+      cursor: pointer;
+      font-family: var(--serif);
+      font-size: 29px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-shadow: 0 1px 14px rgba(20, 30, 10, 0.35);
+      transition: opacity 0.25s ease;
+    }
+    .brand:hover { opacity: 0.8; }
+    .brand svg { width: 19px; height: 19px; margin-top: 1px; filter: drop-shadow(0 1px 6px rgba(20, 30, 10, 0.35)); }
+
+    .menu-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 17px 0 19px;
+      border: 0;
+      border-radius: 999px;
+      background: #fff;
+      color: #0d150f;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(10, 18, 8, 0.2);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .menu-pill:hover { transform: translateY(-1px); background: #f2f6f2; }
+    .menu-pill:active { transform: scale(0.97); }
+    .menu-bars { display: flex; flex-direction: column; gap: 3.5px; width: 14px; }
+    .menu-bars span { display: block; height: 1.5px; background: #0d150f; border-radius: 1px; transition: transform 0.25s ease; }
+    .menu-pill[aria-expanded="true"] .menu-bars span:nth-child(1) { transform: translateY(2.5px) rotate(45deg); }
+    .menu-pill[aria-expanded="true"] .menu-bars span:nth-child(2) { transform: translateY(-2.5px) rotate(-45deg); }
+
+    /* Hero: editorial mixed lockup */
+    .hero {
+      position: fixed;
+      left: 50%;
+      bottom: 10.5vh;
+      z-index: 8;
+      width: min(1180px, 94vw);
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hero-title {
+      font-weight: 400;
+      color: var(--ink);
+      text-shadow: 0 1px 2px rgba(24, 30, 10, 0.28), 0 10px 44px rgba(24, 34, 10, 0.42);
+    }
+
+    .hl {
+      display: block;
+      font-family: var(--serif);
+      font-size: clamp(60px, 7.1vw, 118px);
+      line-height: 0.9;
+      letter-spacing: -0.012em;
+      white-space: nowrap;
+      will-change: transform, opacity, filter;
+    }
+
+    .hl em {
+      font-style: italic;
+      letter-spacing: -0.024em;
+      padding-right: 0.06em;
+    }
+
+    .hl .cap {
+      font-size: 0.93em;
+      letter-spacing: 0.012em;
+    }
+
+    .hl-2 { margin-top: 0.02em; }
+
+    .hero-sub {
+      margin-top: 26px;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 2;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: rgba(251, 250, 238, 0.86);
+      text-shadow: 0 1px 10px rgba(20, 28, 8, 0.55);
+      will-change: transform, opacity;
+    }
+
+    /* Vault card over the tunnel mouth */
+    .vault {
+      position: fixed;
+      left: 50%;
+      top: 52%;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .vault-card {
+      width: 312px;
+      padding: 24px 26px 18px;
+      border-radius: 16px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(12, 34, 24, 0.40) 0%, rgba(3, 12, 8, 0.58) 100%);
+      border: 1px solid rgba(196, 242, 218, 0.13);
+      backdrop-filter: blur(18px) saturate(1.25);
+      -webkit-backdrop-filter: blur(18px) saturate(1.25);
+      box-shadow: 0 40px 90px -24px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(222, 255, 236, 0.09);
+    }
+
+    .vault-icon { display: block; width: 22px; height: 22px; margin: 0 auto 14px; overflow: visible; }
+
+    .vault-title {
+      font-family: var(--serif);
+      font-size: 31px;
+      font-weight: 400;
+      line-height: 1.02;
+      letter-spacing: -0.012em;
+      color: #f4fbf6;
+    }
+    .vault-title em { font-style: italic; color: #d4f5e2; }
+
+    .vault-body {
+      margin: 10px auto 0;
+      max-width: 248px;
+      font-size: 13.5px;
+      text-wrap: balance;
+      font-weight: 400;
+      line-height: 1.58;
+      color: rgba(214, 234, 223, 0.76);
+    }
+
+    .vault-row {
+      margin-top: 17px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(196, 242, 218, 0.11);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(200, 230, 214, 0.56);
+    }
+
+    .vault-depth {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      color: #eaf7f0;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .vault-depth:hover, .vault-depth.is-hover { color: var(--mint); }
+    .vault-depth i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 3px rgba(159, 231, 192, 0.12), 0 0 10px rgba(159, 231, 192, 0.7);
+    }
+
+    /* Waypoint overlay */
+    .nav-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 12, 8, 0.8);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-overlay.is-open { opacity: 1; pointer-events: auto; }
+    .nav-inner { width: min(520px, 86vw); display: flex; flex-direction: column; }
+    .nav-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 16px 4px;
+      border: 0;
+      border-bottom: 1px solid rgba(190, 232, 208, 0.13);
+      background: none;
+      color: rgba(244, 249, 246, 0.86);
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.22s ease, padding-left 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+    }
+    .nav-item:hover { color: #fff; padding-left: 10px; border-bottom-color: rgba(159, 231, 192, 0.4); }
+    .nav-item-title { font-family: var(--serif); font-size: 38px; line-height: 1.05; }
+    .nav-item-depth { font-size: 11px; font-weight: 500; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; color: rgba(159, 231, 192, 0.7); }
+
+    /* Scripted cursor, only with ?capture=1 */
+    #captureCursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 56px;
+      height: 56px;
+      margin-left: -10px;
+      margin-top: -6px;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      will-change: transform;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+    }
+    body.is-capture #captureCursor { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div class="hero-scrim" id="heroScrim" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="Back to the surface">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5c2.7 3.1 3.3 6.6 0 10.3-3.3-3.7-2.7-7.2 0-10.3zm0 23c-2.7-3.1-3.3-6.6 0-10.3 3.3 3.7 2.7 7.2 0 10.3zM4.5 16c3.1-2.7 6.6-3.3 10.3 0-3.7 3.3-7.2 2.7-10.3 0zm23 0c-3.1 2.7-6.6 3.3-10.3 0 3.7-3.3 7.2-2.7 10.3 0z" fill="#fff" fill-opacity=".92"/></svg>
+      <span>Caldera</span>
+    </button>
+    <button class="menu-pill" id="menuBtn" type="button" aria-expanded="false" aria-controls="navOverlay">
+      <span>Menu</span>
+      <span class="menu-bars" aria-hidden="true"><span></span><span></span></span>
+    </button>
+  </header>
+
+  <section class="hero" id="hero" aria-label="Caldera">
+    <h1 class="hero-title">
+      <span class="hl hl-1" id="hl1"><em>A quieter</em> <span class="cap">CLOUD,</span></span>
+      <span class="hl hl-2" id="hl2"><em>cooled by</em> <span class="cap">BEDROCK</span></span>
+    </h1>
+    <p class="hero-sub" id="heroSub">Geothermal data vaults set 420 m into basalt<br />Cooled by groundwater, powered by the heat below</p>
+  </section>
+
+  <section class="vault" id="vault" aria-label="The vault">
+    <div class="vault-card">
+      <svg class="vault-icon" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="10.2" stroke="rgba(210,246,226,0.34)" stroke-width="0.9" />
+        <circle cx="11" cy="11" r="6" stroke="rgba(210,246,226,0.72)" stroke-width="1" />
+        <circle id="iconCore" cx="11" cy="11" r="1.9" fill="#9fe7c0" />
+      </svg>
+      <h2 class="vault-title">Silence, <em>at depth.</em></h2>
+      <p class="vault-body">Vaults cut 420 m into basalt and cooled by groundwater all year round. No chillers, no hum.</p>
+      <div class="vault-row">
+        <span>Vault depth</span>
+        <button class="vault-depth" id="depthBtn" type="button" title="Surface / vault"><i aria-hidden="true"></i><span id="depthVal">−420 m</span></button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="nav-overlay" id="navOverlay" aria-label="Waypoints">
+    <div class="nav-inner">
+      <button class="nav-item" type="button" data-u="0"><span class="nav-item-title">Highland</span><span class="nav-item-depth">0 M</span></button>
+      <button class="nav-item" type="button" data-u="0.274"><span class="nav-item-title">The rift</span><span class="nav-item-depth">−115 M</span></button>
+      <button class="nav-item" type="button" data-u="0.595"><span class="nav-item-title">Mist gate</span><span class="nav-item-depth">−250 M</span></button>
+      <button class="nav-item" type="button" data-u="1"><span class="nav-item-title">The vault</span><span class="nav-item-depth">−420 M</span></button>
+    </div>
+  </nav>
+
+  <svg id="captureCursor" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+    <path d="M10 6L44.5 30.2L28.8 32.5L35 46.4L28.3 49.5L22.1 35.6L11.6 44.5L10 6Z" fill="#FFFFFF" stroke="#000000" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+  </svg>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    /* ================= constants ================= */
+    const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+    const CAPTURE_DUR = 7.4;
+    const DEG = Math.PI / 180;
+    const TAN_P = 0.364;          // vertical half-FOV tangent of every plate (~40 deg)
+    const ASP_P = 16 / 9;         // plate aspect
+    const MAX_DEPTH_M = 420;
+
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+    const bump = (a, b, c, x) => sstep(a, b, x) * (1 - sstep(b, c, x));
+
+    /* monotone cubic (Fritsch-Carlson) through [x, y] knots */
+    function pchip(xs, ys) {
+      const n = xs.length, h = [], d = [], m = new Array(n).fill(0);
+      for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; d[i] = (ys[i + 1] - ys[i]) / h[i]; }
+      m[0] = d[0]; m[n - 1] = d[n - 2];
+      for (let i = 1; i < n - 1; i++) {
+        if (d[i - 1] * d[i] <= 0) m[i] = 0;
+        else { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+      }
+      return (x) => {
+        if (x <= xs[0]) return ys[0];
+        if (x >= xs[n - 1]) return ys[n - 1];
+        let i = 0; while (x > xs[i + 1]) i++;
+        const t = (x - xs[i]) / h[i], t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h[i] * m[i + 1];
+      };
+    }
+
+    /* ================= camera path over u (0 surface -> 1 vault) ================= */
+    const A_PITCH = -4.16;                        // the highland plate was shot tilted 4.16 deg down
+    const B_PITCH = -34;                          // shaft plate axis
+    const E = [-0.42, -0.75, -9.6];               // shaft plate origin: the camera meets it at u = 0.225
+    const aB = [0, -Math.sin(-B_PITCH * DEG), -Math.cos(-B_PITCH * DEG)];
+    const S_C = 18;                               // the tunnel plate sits further along the same axis
+    const OC = [E[0] + aB[0] * S_C, E[1] + aB[1] * S_C, E[2] + aB[2] * S_C];
+    // past the rift the camera flies one straight line (the shaft axis); s = distance from E, rel = pitch offset
+    const onAxis = (u, sd, rel) => [u, E[0] + aB[0] * sd, E[1] + aB[1] * sd, E[2] + aB[2] * sd, B_PITCH + rel];
+    const KEYS = [
+      // u,     x,     y,      z,      pitch
+      [0.000,  0.00,  0.00,   0.00,  A_PITCH],
+      [0.060,  0.00, -0.04,  -1.60,  -5.8],
+      [0.170, -0.22,  0.10,  -6.00, -15],
+      onAxis(0.225, 0, 0),
+      onAxis(0.270, 2.4, 0),
+      onAxis(0.450, 10.8, 0),
+      onAxis(0.530, S_C, -5),
+      onAxis(0.600, S_C + 1.5, -1.6),
+      onAxis(0.800, S_C + 3.3, -0.2),
+      onAxis(1.000, S_C + 4.9, 0.3),
+    ];
+    const ku = KEYS.map((k) => k[0]);
+    const trackX = pchip(ku, KEYS.map((k) => k[1]));
+    const trackY = pchip(ku, KEYS.map((k) => k[2]));
+    const trackZ = pchip(ku, KEYS.map((k) => k[3]));
+    const trackP = pchip(ku, KEYS.map((k) => k[4]));
+
+    /* capture: time -> u */
+    const TU = [
+      [0.00, 0.000], [0.85, 0.008], [1.30, 0.058], [1.78, 0.180], [2.06, 0.255],
+      [2.62, 0.450], [3.00, 0.545], [3.45, 0.650], [4.30, 0.800], [5.25, 0.930], [6.00, 0.985], [6.60, 1.000], [7.40, 1.000],
+    ];
+    const timeToU = pchip(TU.map((k) => k[0]), TU.map((k) => k[1]));
+
+    /* capture cursor (t, x%, y%) */
+    const CURSOR = [
+      [0.00, 21, 80], [0.95, 56, 70.5], [1.60, 53, 72], [3.30, 50, 70], [4.60, 36, 60],
+      [5.55, 46, 57], [6.30, 58.4, 61.2], [7.40, 59.2, 61.6],
+    ];
+    const curX = pchip(CURSOR.map((k) => k[0]), CURSOR.map((k) => k[1]));
+    const curY = pchip(CURSOR.map((k) => k[0]), CURSOR.map((k) => k[2]));
+
+    /* ================= DOM ================= */
+    const canvas = document.getElementById('stage');
+    const hl1 = document.getElementById('hl1');
+    const hl2 = document.getElementById('hl2');
+    const heroSub = document.getElementById('heroSub');
+    const heroScrim = document.getElementById('heroScrim');
+    const vault = document.getElementById('vault');
+    const depthVal = document.getElementById('depthVal');
+    const depthBtn = document.getElementById('depthBtn');
+    const iconCore = document.getElementById('iconCore');
+    const brandBtn = document.getElementById('brandBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const navOverlay = document.getElementById('navOverlay');
+    const captureCursor = document.getElementById('captureCursor');
+    if (isCapture) document.body.classList.add('is-capture');
+
+    /* ================= renderer ================= */
+    const renderer = new THREE.WebGLRenderer({
+      canvas, antialias: true, alpha: false, powerPreference: 'high-performance',
+      preserveDrawingBuffer: isCapture,
+    });
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // plates are already display-referred; shaders work in display space
+    renderer.autoClear = false;
+    const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+    const camera = new THREE.PerspectiveCamera(38, 1.6, 0.05, 600);
+    camera.rotation.order = 'YXZ';
+    const prevCam = new THREE.PerspectiveCamera(38, 1.6, 0.05, 600);
+    prevCam.rotation.order = 'YXZ';
+    const prevVP = new THREE.Matrix4();
+
+    let W = 1, H = 1, DPR = 1;
+    const resolution = new THREE.Vector2(1, 1);
+
+    /* ================= textures ================= */
+    const loader = new THREE.TextureLoader();
+    const texList = [];
+    function loadTex(url, { mirror = false, aniso = true, mips = true } = {}) {
+      const tex = loader.load(url, (t) => { t.userData.ok = true; renderer.initTexture(t); onAssetProgress(); },
+        undefined, () => { tex.userData.failed = true; onAssetProgress(); });
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.wrapS = tex.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.ClampToEdgeWrapping;
+      tex.anisotropy = aniso ? Math.min(8, MAX_ANISO) : 1;
+      tex.generateMipmaps = mips;
+      tex.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+      texList.push(tex);
+      return tex;
+    }
+    const T = {
+      highland: loadTex('assets/highland.jpg', { mirror: true }),
+      rift: loadTex('assets/highland-rift.png', { aniso: false }),
+      shaft: loadTex('assets/shaft.jpg', { mirror: true }),
+      tunnel: loadTex('assets/tunnel.jpg', { mirror: true }),
+      fern: loadTex('assets/fern.webp'),
+      vines: loadTex('assets/vines.webp'),
+      grass: loadTex('assets/grass.webp'),
+    };
+    let assetsDone = false;
+    function onAssetProgress() {
+      assetsDone = texList.every((t) => t.userData.ok || t.userData.failed);
+      if (assetsDone) requestRender();
+    }
+
+    /* soft mist texture, drawn once from seeded value noise */
+    function makeMistTexture() {
+      const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d'), img = g.createImageData(S, S);
+      const hash = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+      const vnoise = (x, y, p) => {
+        const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+        const s = (t) => t * t * (3 - 2 * t);
+        const a = hash(xi % p, yi % p), b = hash((xi + 1) % p, yi % p), c2 = hash(xi % p, (yi + 1) % p), d = hash((xi + 1) % p, (yi + 1) % p);
+        return lerp(lerp(a, b, s(xf)), lerp(c2, d, s(xf)), s(yf));
+      };
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        let f = 0, amp = 0.55, fr = 4;
+        for (let o = 0; o < 5; o++) { f += amp * vnoise(x / S * fr, y / S * fr, fr); amp *= 0.5; fr *= 2; }
+        const dx = x / S - 0.5, dy = y / S - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2;
+        const fall = Math.max(0, 1 - r); const a = Math.pow(fall, 1.6) * clamp((f - 0.28) * 1.9, 0, 1);
+        const i = (y * S + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+      }
+      g.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
+    }
+    const mistTex = makeMistTexture();
+
+    /* ================= projected plates ================= */
+    // Every plate is a grid pushed out along its own camera rays to a depth model, so the photo
+    // re-projects with real parallax when the camera moves (camera projection mapping).
+    function plateGeometry(depthFn, segX, segY, extX = 1.14, extY = 1.14) {
+      const nx = segX + 1, ny = segY + 1;
+      const pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), idx = [];
+      let k = 0, q = 0;
+      for (let j = 0; j < ny; j++) {
+        const y = -extY + (2 * extY * j) / segY;
+        for (let i = 0; i < nx; i++) {
+          const x = -extX + (2 * extX * i) / segX;
+          const d = depthFn(x, y);
+          pos[k++] = x * TAN_P * ASP_P * d; pos[k++] = y * TAN_P * d; pos[k++] = -d;
+          uv[q++] = x * 0.5 + 0.5; uv[q++] = y * 0.5 + 0.5;
+        }
+      }
+      for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        idx.push(a, b, d, a, d, c);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeBoundingSphere();
+      return g;
+    }
+
+    // smooth minimum: rounds the creases where two surfaces of a depth model meet (no folds, no z-fighting)
+    function smin(a, b, k) { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); }
+
+    // Highland: flat ground 1.7 below a camera tilted 4.16 deg down, sky far away
+    const A_H = 1.7, A_FAR = 230, A_SIN = Math.sin(-A_PITCH * DEG), A_COS = Math.cos(A_PITCH * DEG);
+    function depthA(x, y) {
+      const down = A_SIN - y * TAN_P * A_COS;           // downward component of the ray in world space
+      if (down <= A_H / A_FAR) return A_FAR;
+      return Math.min(A_FAR, A_H / down);
+    }
+    // Shaft: elliptical chasm around the vanishing point, floor at 26
+    const B_C = [0.0, -0.044], B_R = 1.6, B_KX = 1.6, B_FLOOR = 26;
+    function depthB(x, y) {
+      const X = ((x - B_C[0]) * TAN_P * ASP_P) / B_KX, Y = (y - B_C[1]) * TAN_P;
+      const d = B_R / Math.max(Math.hypot(X, Y), 1e-4);
+      return Math.max(2.1, smin(d, B_FLOOR, 4.5));
+    }
+    // Tunnel: vault cylinder plus a flat floor, end wall at 30
+    const C_C = [-0.0125, -0.044], C_R = 1.9, C_KX = 1.5, C_H = 1.35, C_END = 30;
+    function depthC(x, y) {
+      const X = ((x - C_C[0]) * TAN_P * ASP_P) / C_KX, Y = (y - C_C[1]) * TAN_P;
+      let d = Math.min(C_R / Math.max(Math.hypot(X, Y), 1e-4), 400);
+      if (y < C_C[1]) { const f = C_H / (TAN_P * (C_C[1] - y)); d = smin(d, Math.min(f, 400), 0.35 * Math.min(d, f) + 0.05); }
+      return smin(d, C_END, 4);
+    }
+
+    const COMMON_GLSL = /* glsl */`
+      uniform float uExposure;
+      uniform float uSat;
+      uniform vec3  uTint;
+      uniform vec3  uFogColor;
+      uniform float uFogDensity;
+      uniform vec3  uMistColor;
+      uniform float uMist;
+      uniform float uOpacity;
+      vec3 grade(vec3 c, float dist) {
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, uSat) * uTint * uExposure;
+        c = mix(c, uFogColor, 1.0 - exp(-uFogDensity * dist));
+        return mix(c, uMistColor, uMist);
+      }
+    `;
+
+    const plateVert = /* glsl */`
+      uniform mat4 uPrevVP;
+      uniform vec2 uRes;
+      varying vec2 vUv;
+      varying vec2 vVel;
+      varying float vDist;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec4 vp = viewMatrix * wp;
+        vec4 cp = projectionMatrix * vp;
+        vec4 pp = uPrevVP * wp;
+        vVel = (cp.w > 0.05 && pp.w > 0.05) ? (cp.xy / cp.w - pp.xy / pp.w) * 0.5 * uRes : vec2(0.0);
+        vDist = length(vp.xyz);
+        gl_Position = cp;
+      }
+    `;
+
+    const plateFrag = /* glsl */`
+      uniform sampler2D map;
+      uniform sampler2D uMask;
+      uniform float uHasMask;
+      uniform float uHole;
+      uniform float uShutter;
+      uniform float uMaxBlur;
+      uniform vec3 uEdgeColor;
+      uniform float uEdgeFade;
+      varying vec2 vUv;
+      varying vec2 vVel;
+      varying float vDist;
+      ${COMMON_GLSL}
+      void main() {
+        vec2 vel = vVel * uShutter;
+        float L = length(vel);
+        if (L > uMaxBlur) vel *= uMaxBlur / L;
+        // Derivatives are taken outside the branch and every fetch uses explicit gradients, so the mip level
+        // stays continuous where neighbouring pixels take different branches (no seam around the focus of expansion).
+        vec2 ddx = dFdx(vUv), ddy = dFdy(vUv);
+        vec4 c;
+        if (L < 0.6) {
+          c = textureGrad(map, vUv, ddx, ddy);
+        } else {
+          vec2 duv = ddx * vel.x + ddy * vel.y;
+          float dl = length(duv);                 // edge-on triangles have huge uv derivatives: keep the taps local
+          if (dl > 0.03) duv *= 0.03 / dl;
+          c = vec4(0.0);
+          for (int i = 0; i < 9; i++) {
+            float k = float(i) / 8.0 - 0.5;
+            c += textureGrad(map, vUv - duv * k, ddx, ddy);
+          }
+          c /= 9.0;
+        }
+        float a = uOpacity;
+        if (uHasMask > 0.5) {
+          vec2 m = vUv;
+          a *= 1.0 - textureGrad(uMask, m, ddx, ddy).r * uHole;
+        }
+        vec3 col = grade(c.rgb, vDist);
+        if (uEdgeFade > 0.0) {
+          vec2 o = max(-vUv, vUv - 1.0);
+          float out_ = max(o.x, o.y);
+          col = mix(col, uEdgeColor, smoothstep(-0.02, uEdgeFade, out_));
+        }
+        gl_FragColor = vec4(col, a);
+      }
+    `;
+
+    function gradeUniforms(o = {}) {
+      return {
+        uExposure: { value: o.exposure ?? 1 },
+        uSat: { value: o.sat ?? 1 },
+        uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) },
+        uFogColor: { value: new THREE.Color(...(o.fog || [0, 0, 0])) },
+        uFogDensity: { value: o.fogDensity ?? 0 },
+        uMistColor: { value: new THREE.Color(0.66, 0.75, 0.62) },
+        uMist: { value: 0 },
+        uOpacity: { value: 1 },
+      };
+    }
+
+    function makePlate(tex, depthFn, segX, segY, grade, mask, ext = [1.14, 1.14], edge = null, side = THREE.DoubleSide) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: tex },
+          uMask: { value: mask || tex },
+          uHasMask: { value: mask ? 1 : 0 },
+          uHole: { value: 0 },
+          uPrevVP: { value: prevVP },
+          uRes: { value: resolution },
+          uShutter: { value: 0.2 },
+          uMaxBlur: { value: 16 },
+          uEdgeColor: { value: new THREE.Color(...(edge ? edge.color : [0, 0, 0])) },
+          uEdgeFade: { value: edge ? edge.fade : 0 },
+          ...gradeUniforms(grade),
+        },
+        vertexShader: plateVert,
+        fragmentShader: plateFrag,
+        transparent: true,
+        depthWrite: true,
+        depthTest: true,
+        side,
+      });
+      const mesh = new THREE.Mesh(plateGeometry(depthFn, segX, segY, ext[0], ext[1]), mat);
+      mesh.frustumCulled = false;
+      return mesh;
+    }
+
+    /* ================= cards (foreground foliage with wind) ================= */
+    const cardVert = /* glsl */`
+      uniform float uTime;
+      uniform float uSway;
+      uniform float uPhase;
+      uniform float uHang;
+      varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float h = mix(uv.y, 1.0 - uv.y, uHang);
+        float w = sin(uTime * 1.15 + uPhase + p.y * 0.9) * 0.65 + sin(uTime * 2.3 + uPhase * 1.7 + p.x) * 0.35;
+        p.x += w * uSway * h * h;
+        vec4 vp = modelViewMatrix * vec4(p, 1.0);
+        vDist = length(vp.xyz);
+        gl_Position = projectionMatrix * vp;
+      }
+    `;
+    const cardFrag = /* glsl */`
+      uniform sampler2D map;
+      uniform float uBias;
+      uniform float uCut;      // soft, ragged fade over the bottom of the card (hides the root clump)
+      uniform float uTopCut;   // the same over the top (hanging vines)
+      varying vec2 vUv;
+      varying float vDist;
+      ${COMMON_GLSL}
+      void main() {
+        vec4 c = texture2D(map, vUv, uBias);
+        float rag = 0.035 * sin(vUv.x * 21.0 + 0.7) + 0.02 * sin(vUv.x * 47.0 + 2.1);
+        float k = 1.0;
+        if (uCut > 0.0) k *= smoothstep(uCut + rag - 0.02, uCut + rag + 0.11, vUv.y);
+        if (uTopCut > 0.0) k *= 1.0 - smoothstep(1.0 - uTopCut + rag - 0.08, 1.0 - uTopCut + rag + 0.04, vUv.y);
+        float a = c.a * uOpacity * k;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(grade(c.rgb, vDist), a);
+      }
+    `;
+    function makeCard(tex, w, h, { sway = 0.08, phase = 0, hang = false, bias = 0, grade = {}, flip = false, anchor = 'bottom', cut = 0, topCut = 0 } = {}) {
+      const geo = new THREE.PlaneGeometry(w, h, 6, 12);
+      geo.translate(0, anchor === 'bottom' ? h / 2 : -h / 2, 0);
+      if (flip) { const uvA = geo.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setX(i, 1 - uvA.getX(i)); }
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: tex }, uTime: { value: 0 }, uSway: { value: sway }, uPhase: { value: phase },
+          uHang: { value: hang ? 1 : 0 }, uBias: { value: bias }, uCut: { value: cut }, uTopCut: { value: topCut }, ...gradeUniforms(grade),
+        },
+        vertexShader: cardVert, fragmentShader: cardFrag,
+        transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+      });
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; return m;
+    }
+
+    /* ================= soft sprites (mist puffs, glows) ================= */
+    const spriteVert = /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `;
+    const mistFrag = /* glsl */`
+      uniform sampler2D map;
+      uniform vec3 uColor;
+      uniform float uAlpha;
+      varying vec2 vUv;
+      void main() { float a = texture2D(map, vUv).a * uAlpha; gl_FragColor = vec4(uColor, a); }
+    `;
+    function makeMist(size, color, alpha) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: mistTex }, uColor: { value: new THREE.Color(...color) }, uAlpha: { value: alpha } },
+        vertexShader: spriteVert, fragmentShader: mistFrag, transparent: true, depthWrite: false, depthTest: true,
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat); m.frustumCulled = false;
+      m.userData.baseAlpha = alpha; return m;
+    }
+    const glowFrag = /* glsl */`
+      uniform vec3 uColor;
+      uniform float uAlpha;
+      uniform float uPow;
+      varying vec2 vUv;
+      void main() {
+        float r = length(vUv - 0.5) * 2.0;
+        float a = pow(max(0.0, 1.0 - r), uPow) * uAlpha;
+        gl_FragColor = vec4(uColor * a, a);
+      }
+    `;
+    function makeGlow(size, color, alpha, pw = 2.2) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(...color) }, uAlpha: { value: alpha }, uPow: { value: pw } },
+        vertexShader: spriteVert, fragmentShader: glowFrag, transparent: true, depthWrite: false, depthTest: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor,
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat); m.frustumCulled = false; return m;
+    }
+
+    /* ================= motes (seeded, drift is a pure function of time) ================= */
+    function seeded(i) { let x = Math.imul(i ^ 0x2c1b3c6d, 0x297a2d39); x ^= x >>> 15; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; return ((x >>> 0) % 100000) / 100000; }
+    function makeMotes(count, box, color, sizePx, seed) {
+      const base = new Float32Array(count * 3), extra = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        base[i * 3] = lerp(box[0], box[1], seeded(seed + i * 11 + 1));
+        base[i * 3 + 1] = lerp(box[2], box[3], seeded(seed + i * 11 + 2));
+        base[i * 3 + 2] = lerp(box[4], box[5], seeded(seed + i * 11 + 3));
+        extra[i * 4] = seeded(seed + i * 11 + 4) * 6.283;
+        extra[i * 4 + 1] = 0.5 + seeded(seed + i * 11 + 5);
+        extra[i * 4 + 2] = 0.45 + seeded(seed + i * 11 + 6) * 0.9;
+        extra[i * 4 + 3] = 0.35 + seeded(seed + i * 11 + 7) * 0.65;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(base, 3));
+      g.setAttribute('aExtra', new THREE.BufferAttribute(extra, 4));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 }, uColor: { value: new THREE.Color(...color) }, uSize: { value: sizePx },
+          uDpr: { value: 1 }, uAlpha: { value: 1 }, uDrift: { value: new THREE.Vector3(0.05, 0.08, 0) },
+          uBoxY: { value: new THREE.Vector2(box[2], box[3]) },
+        },
+        vertexShader: /* glsl */`
+          attribute vec4 aExtra;
+          uniform float uTime; uniform float uSize; uniform float uDpr; uniform vec3 uDrift; uniform vec2 uBoxY;
+          varying float vA;
+          void main() {
+            vec3 p = position;
+            float ph = aExtra.x, fr = aExtra.y;
+            p += uDrift * uTime * aExtra.z;
+            p.y = uBoxY.x + mod(p.y - uBoxY.x, uBoxY.y - uBoxY.x);
+            p.x += sin(uTime * 0.6 * fr + ph) * 0.18;
+            p.z += cos(uTime * 0.5 * fr + ph) * 0.12;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = uSize * aExtra.z * uDpr * (6.0 / max(-mv.z, 0.5));
+            vA = aExtra.w * (0.6 + 0.4 * sin(uTime * 1.7 * fr + ph * 3.0)) * smoothstep(0.4, 2.5, -mv.z);
+          }
+        `,
+        fragmentShader: /* glsl */`
+          uniform vec3 uColor; uniform float uAlpha; varying float vA;
+          void main() {
+            float r = length(gl_PointCoord - 0.5) * 2.0;
+            float a = smoothstep(1.0, 0.0, r); a *= a * vA * uAlpha;
+            gl_FragColor = vec4(uColor * a, a);
+          }
+        `,
+        transparent: true, depthWrite: false, depthTest: true,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      });
+      const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
+    }
+
+    /* ================= emblem: frosted glass four-petal mark ================= */
+    function petalShape(rot) {
+      // almond petal, kept slim because the deep bevel puffs it out into a soft cushion
+      const s = new THREE.Shape();
+      const P = (x, y) => { const c = Math.cos(rot), sn = Math.sin(rot); return [x * c - y * sn, x * sn + y * c]; };
+      const g = 0.13;
+      s.moveTo(...P(0, g));
+      s.bezierCurveTo(...P(-0.24, 0.26), ...P(-0.36, 0.6), ...P(-0.15, 0.85));
+      s.bezierCurveTo(...P(-0.09, 0.91), ...P(-0.035, 0.92), ...P(0, 0.92));
+      s.bezierCurveTo(...P(0.035, 0.92), ...P(0.09, 0.91), ...P(0.15, 0.85));
+      s.bezierCurveTo(...P(0.36, 0.6), ...P(0.24, 0.26), ...P(0, g));
+      return s;
+    }
+    let emblemGeo = new THREE.ExtrudeGeometry(
+      [0, 1, 2, 3].map((i) => petalShape((i * Math.PI) / 2)),
+      { depth: 0.02, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.11, bevelSegments: 16, curveSegments: 64 },
+    );
+    emblemGeo.translate(0, 0, -0.01);
+    // weld the extrusion so the cushion shades smoothly (no bevel facets)
+    emblemGeo.deleteAttribute('normal'); emblemGeo.deleteAttribute('uv');
+    emblemGeo = mergeVertices(emblemGeo, 1e-4);
+    emblemGeo.computeVertexNormals();
+    const emblemMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uBg: { value: T.highland },
+        uAInv: { value: new THREE.Matrix4() },
+        uSunDir: { value: new THREE.Vector3(0, 0.1, -1).normalize() },
+        uAlpha: { value: 1 },
+        uPass: { value: 1 },
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vN; varying vec3 vWP; varying vec3 vObj;
+        void main() {
+          vObj = position;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWP = wp.xyz;
+          vN = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform sampler2D uBg; uniform mat4 uAInv; uniform vec3 uSunDir; uniform float uAlpha; uniform float uPass;
+        varying vec3 vN; varying vec3 vWP; varying vec3 vObj;
+        vec2 plateUv(vec3 wpos) {
+          vec3 p = (uAInv * vec4(wpos, 1.0)).xyz;
+          float z = max(-p.z, 0.01);
+          return vec2(p.x / z / (${TAN_P.toFixed(4)} * ${ASP_P.toFixed(5)}), p.y / z / ${TAN_P.toFixed(4)}) * 0.5 + 0.5;
+        }
+        void main() {
+          vec3 N = normalize(vN);
+          vec3 V = normalize(cameraPosition - vWP);
+          if (!gl_FrontFacing) N = -N;
+          float ndv = clamp(dot(N, V), 0.0, 1.0);
+          float fres = pow(1.0 - ndv, 2.4);
+          vec3 I = -V;
+          vec3 rr = refract(I, N, 1.0 / 1.42), rg = refract(I, N, 1.0 / 1.45), rb = refract(I, N, 1.0 / 1.48);
+          float far = 160.0;
+          vec3 bg;
+          bg.r = texture2D(uBg, plateUv(vWP + rr * far), 1.0).r;
+          bg.g = texture2D(uBg, plateUv(vWP + rg * far), 1.0).g;
+          bg.b = texture2D(uBg, plateUv(vWP + rb * far), 1.0).b;
+          // frosted, milky glass: the sky bends and softens through the cushion
+          vec3 frost;
+          frost.r = texture2D(uBg, plateUv(vWP + rr * far), 4.2).r;
+          frost.g = texture2D(uBg, plateUv(vWP + rg * far), 4.2).g;
+          frost.b = texture2D(uBg, plateUv(vWP + rb * far), 4.2).b;
+          vec3 col = mix(mix(bg, frost, 0.68) * 1.08, vec3(1.0, 0.985, 0.95), 0.11);
+          col = mix(col, vec3(1.0, 0.99, 0.96), 0.06 * ndv);
+          float back = pow(clamp(dot(I, uSunDir), 0.0, 1.0), 20.0);
+          col += vec3(1.0, 0.95, 0.82) * back * 0.16;
+          col += vec3(1.0, 0.99, 0.95) * fres * 0.42;
+          vec3 H = normalize(V + normalize(vec3(-0.45, 0.85, 0.4)));
+          col += vec3(1.0) * pow(clamp(dot(N, H), 0.0, 1.0), 80.0) * 0.4;
+          col = min(col, vec3(0.99));
+          float a = (0.6 + fres * 0.36) * uAlpha * uPass;
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+      transparent: true, depthWrite: false, depthTest: true, side: THREE.FrontSide,
+    });
+    // back faces first (faint, gives the glass its thickness), then the front faces
+    const emblemBackMat = emblemMat.clone();
+    emblemBackMat.side = THREE.BackSide;
+    emblemBackMat.uniforms.uPass.value = 0.4;
+    emblemBackMat.uniforms.uBg.value = T.highland;        // share the texture object, not a clone
+    emblemBackMat.uniforms.uSunDir = emblemMat.uniforms.uSunDir;
+
+    /* ================= scenes ================= */
+    const sceneA = new THREE.Scene();
+    const sceneB = new THREE.Scene();
+    const sceneC = new THREE.Scene();
+    const rigA = new THREE.Group(); rigA.rotation.x = A_PITCH * DEG; sceneA.add(rigA);
+    const rigB = new THREE.Group(); rigB.position.set(...E); rigB.rotation.x = B_PITCH * DEG; sceneB.add(rigB);
+    const rigC = new THREE.Group(); rigC.position.set(...OC); rigC.rotation.x = B_PITCH * DEG; sceneC.add(rigC);
+
+    // Stage A: sunlit highland
+    const plateA = makePlate(T.highland, depthA, 240, 135, { exposure: 1.0, sat: 1.0 }, T.rift, [1.14, 1.14], null, THREE.FrontSide);
+    plateA.renderOrder = 0; rigA.add(plateA);
+
+    const sunGlow = makeGlow(150, [1.0, 0.93, 0.72], 0.26, 2.6);
+    sunGlow.position.set(-0.0125 * TAN_P * ASP_P * 200, 0.289 * TAN_P * 200, -200); sunGlow.renderOrder = 1; rigA.add(sunGlow);
+
+    const emblemPivot = new THREE.Group();
+    const EMB_D = 42;
+    emblemPivot.position.set(0, 0.405 * TAN_P * EMB_D, -EMB_D);
+    rigA.add(emblemPivot);
+    const emblemHalo = makeGlow(17, [1.0, 0.96, 0.84], 0.16, 2.4); emblemHalo.renderOrder = 2; emblemPivot.add(emblemHalo);
+    const emblem = new THREE.Group();
+    const emblemBack = new THREE.Mesh(emblemGeo, emblemBackMat); emblemBack.renderOrder = 3; emblemBack.frustumCulled = false;
+    const emblemFront = new THREE.Mesh(emblemGeo, emblemMat); emblemFront.renderOrder = 4; emblemFront.frustumCulled = false;
+    emblem.add(emblemBack, emblemFront);
+    emblem.scale.setScalar(3.9); emblemPivot.add(emblem);
+
+    const riftMist = [];
+    for (let i = 0; i < 5; i++) {
+      const m = makeMist(5.5 + seeded(400 + i) * 3, [0.98, 0.95, 0.84], 0.2);
+      m.userData.seed = i; m.renderOrder = 4; m.material.depthTest = false; sceneA.add(m); riftMist.push(m);
+    }
+
+    const grassL = makeCard(T.grass, 2.5, 1.25, { sway: 0.05, phase: 0.4, bias: 0.6, grade: { exposure: 0.92 } });
+    grassL.position.set(-2.05, -1.32, -3.3); grassL.renderOrder = 6; rigA.add(grassL);
+    const grassR = makeCard(T.grass, 2.4, 1.2, { sway: 0.05, phase: 2.1, bias: 0.6, flip: true, grade: { exposure: 0.92 } });
+    grassR.position.set(2.15, -1.34, -3.6); grassR.renderOrder = 6; rigA.add(grassR);
+
+    const pollen = makeMotes(70, [-7, 7, -2.2, 3.5, -3, -26], [1.0, 0.95, 0.76], 3.0, 900);
+    pollen.renderOrder = 7; sceneA.add(pollen);
+
+    // Stage B: the shaft
+    const plateB = makePlate(T.shaft, depthB, 240, 200, { exposure: 0.98, sat: 0.98, tint: [0.97, 1.0, 0.95], fog: [0.6, 0.69, 0.57], fogDensity: 0.004 },
+      null, [3.2, 4.2], { color: [0.5, 0.6, 0.47], fade: 0.9 });
+    plateB.renderOrder = 0; rigB.add(plateB);
+    const shaftMist = [];
+    [5.0, 9.5, 14.0, 19.0, 23.5].forEach((d, i) => {
+      const m = makeMist(5.4 + i * 1.1, [0.72, 0.8, 0.68], 0.075);
+      m.position.set((seeded(500 + i) - 0.5) * 1.4, (seeded(520 + i) - 0.5) * 1.0, -d);
+      m.rotation.z = seeded(540 + i) * 6.28; m.userData.d = d; m.renderOrder = 2; m.material.depthTest = false;
+      rigB.add(m); shaftMist.push(m);
+    });
+    // foliage on the shaft walls: crisp near detail that rushes past during the dive
+    const bGrade = { exposure: 0.66, sat: 0.85, tint: [0.88, 1.0, 0.86], fog: [0.6, 0.69, 0.57], fogDensity: 0.035 };
+    const shaftLeaves = [
+      { tex: 'vines', x: -0.95, y: 1.62, z: -6.2, w: 0.95, flip: false, ph: 0.4, rot: 0.05, hang: true },
+      { tex: 'fern', x: 2.4, y: -0.95, z: -7.2, w: 1.35, flip: true, ph: 1.3, rot: 1.12, hang: false },
+      { tex: 'fern', x: -2.35, y: -0.6, z: -9.4, w: 1.3, flip: false, ph: 2.2, rot: -1.2, hang: false },
+      { tex: 'vines', x: 1.25, y: 1.55, z: -11.8, w: 0.9, flip: true, ph: 3.0, rot: -0.04, hang: true },
+      { tex: 'vines', x: -1.1, y: 1.5, z: -15.5, w: 0.85, flip: false, ph: 4.1, rot: 0.03, hang: true },
+    ].map((f, i) => {
+      const m = f.hang
+        ? makeCard(T.vines, f.w, f.w * 1.5, { sway: 0.03, phase: f.ph, hang: true, anchor: 'top', bias: 0.2, flip: f.flip, grade: bGrade, topCut: 0.14 })
+        : makeCard(T.fern, f.w, f.w, { sway: 0.04, phase: f.ph, bias: 0.2, flip: f.flip, grade: bGrade, cut: 0.25 });
+      m.position.set(f.x, f.y, f.z); m.rotation.z = f.rot; m.renderOrder = 3 + i; rigB.add(m); return m;
+    });
+
+    // Stage C: the tunnel vault
+    const plateC = makePlate(T.tunnel, depthC, 240, 170, { exposure: 0.95, sat: 0.6, tint: [0.8, 0.95, 0.88], fog: [0.02, 0.07, 0.045], fogDensity: 0.02 },
+      null, [1.7, 2.7], { color: [0.03, 0.09, 0.06], fade: 0.6 });
+    plateC.renderOrder = 0; rigC.add(plateC);
+    const cGrade = { exposure: 0.62, sat: 0.8, tint: [0.78, 1.0, 0.86], fog: [0.02, 0.07, 0.045], fogDensity: 0.05 };
+    const ferns = [
+      { x: -1.9, y: -1.42, z: -2.4, w: 1.75, flip: false, ph: 0.3, bias: 1.7, rot: 0.1 },
+      { x: 1.75, y: -1.36, z: -4.6, w: 1.25, flip: true, ph: 1.9, bias: 1.0, rot: -0.06 },
+      { x: -1.5, y: -1.6, z: -9.0, w: 1.3, flip: true, ph: 3.1, bias: 0.4, rot: -0.04 },
+      { x: 1.78, y: -1.66, z: -8.6, w: 1.6, flip: false, ph: 4.2, bias: 0.5, rot: 0.08 },
+    ].map((f, i) => {
+      const m = makeCard(T.fern, f.w, f.w, { sway: 0.035, phase: f.ph, bias: f.bias, flip: f.flip, grade: cGrade, cut: 0.22 });
+      m.position.set(f.x, f.y, f.z); m.rotation.z = f.rot; m.renderOrder = 5 + i; rigC.add(m); return m;
+    });
+    const vines = [
+      { x: -1.25, y: 1.85, z: -9.2, w: 0.95, flip: false, ph: 0.8 },
+      { x: 1.4, y: 1.95, z: -10.2, w: 0.9, flip: true, ph: 2.6 },
+    ].map((v, i) => {
+      const m = makeCard(T.vines, v.w, v.w * 1.5, { sway: 0.025, phase: v.ph, hang: true, anchor: 'top', bias: 0.3, flip: v.flip, grade: cGrade, topCut: 0.14 });
+      m.position.set(v.x, v.y, v.z); m.renderOrder = 4 + i; rigC.add(m); return m;
+    });
+    const tunnelMist = [];
+    [[-0.6, -1.1, -12, 6], [0.9, -1.15, -16, 7]].forEach(([x, y, z, s], i) => {
+      const m = makeMist(s, [0.35, 0.62, 0.46], 0.12); m.position.set(x, y, z); m.renderOrder = 3; m.material.depthTest = false; rigC.add(m); tunnelMist.push(m);
+    });
+    const spores = makeMotes(110, [-2.4, 2.4, -1.3, 1.6, -1, -18], [0.78, 0.96, 0.84], 2.2, 1300);
+    spores.renderOrder = 9; rigC.add(spores);
+
+    // Post: mist veil, vignette and fine grain in one quad (premultiplied output)
+    const postScene = new THREE.Scene();
+    const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const postMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMist: { value: 0 }, uMistColor: { value: new THREE.Color(0.66, 0.75, 0.62) },
+        uVig: { value: 0.3 }, uRes: { value: resolution }, uSeed: { value: 0 }, uGrain: { value: 0.045 },
+      },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: /* glsl */`
+        uniform float uMist; uniform vec3 uMistColor; uniform float uVig; uniform vec2 uRes; uniform float uSeed; uniform float uGrain;
+        varying vec2 vUv;
+        float hash(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+        void main() {
+          vec2 p = vUv - 0.5; p.x *= uRes.x / uRes.y;
+          float v = smoothstep(0.42, 1.15, length(p)) * uVig;
+          float m = uMist;
+          float A = 1.0 - (1.0 - m) * (1.0 - v);
+          vec3 Cp = uMistColor * m * (1.0 - v);
+          float n = hash(gl_FragCoord.xy + uSeed);
+          A = clamp(A + uGrain * n, 0.0, 1.0);
+          gl_FragColor = vec4(Cp, A);
+        }
+      `,
+      transparent: true, depthTest: false, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat); postQuad.frustumCulled = false; postScene.add(postQuad);
+
+    /* ================= camera state ================= */
+    const tmpV = new THREE.Vector3();
+    function viewTan() {
+      const aspect = W / H;
+      return Math.min(TAN_P / 1.07, (TAN_P * ASP_P) / (1.07 * aspect));
+    }
+    // breathing drift so the held frames are never frozen
+    function applyCamera(cam, u, px, py, time) {
+      const breathe = 1 - sstep(0.02, 0.12, u) * (1 - sstep(0.75, 0.98, u));
+      const bx = Math.sin(time * 0.53) * 0.035 * breathe, by = Math.sin(time * 0.41 + 1.3) * 0.022 * breathe;
+      cam.position.set(trackX(u) + bx, trackY(u) + by, trackZ(u));
+      const roll = 3.0 * Math.sin(Math.PI * sstep(0.17, 0.56, u));
+      const yaw = -px * 2.1 + Math.sin(time * 0.31) * 0.12 * breathe;
+      const pitch = trackP(u) - py * 1.25 + Math.sin(time * 0.37 + 0.6) * 0.1 * breathe;
+      cam.rotation.set(pitch * DEG, yaw * DEG, roll * DEG);
+      const kick = 1 + 0.06 * bump(0.27, 0.38, 0.5, u);
+      cam.fov = (2 * Math.atan(viewTan() * kick)) / DEG;
+      cam.aspect = W / H;
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+    }
+
+    /* ================= per-frame look (all functions of u and time) ================= */
+    function setGradeA(u) {
+      const k = sstep(0.1, 0.27, u);
+      const U = plateA.material.uniforms;
+      U.uExposure.value = lerp(1.0, 0.78, k);
+      U.uTint.value.setRGB(lerp(1, 0.9, k), 1, lerp(1, 0.9, k));
+      U.uHole.value = sstep(0.13, 0.225, u);
+      U.uOpacity.value = 1 - sstep(0.245, 0.285, u);
+    }
+
+    function updateScene(u, time, px, py) {
+      // stage A
+      setGradeA(u);
+      const sunPulse = 1 + Math.sin(time * 0.8) * 0.06;
+      sunGlow.material.uniforms.uAlpha.value = 0.26 * sunPulse * (1 - sstep(0.05, 0.2, u));
+      sunGlow.quaternion.copy(camera.quaternion);
+      // emblem floats, turns and tilts toward the pointer
+      const ea = 1 - sstep(0.03, 0.11, u);
+      emblemMat.uniforms.uAlpha.value = ea; emblemBackMat.uniforms.uAlpha.value = ea;
+      emblemHalo.material.uniforms.uAlpha.value = 0.16 * ea * (0.92 + 0.08 * Math.sin(time * 1.1));
+      emblemPivot.position.y = 0.405 * TAN_P * EMB_D + Math.sin(time * 0.9) * 0.28 + u * 22;
+      emblem.rotation.set(
+        0.1 * Math.sin(time * 0.47 + 0.7) - py * 0.12,
+        0.42 * Math.sin(time * 0.55) + px * 0.3,
+        0.04 * Math.sin(time * 0.33),
+      );
+      emblem.visible = emblemHalo.visible = ea > 0.002;
+      rigA.updateMatrixWorld(true);
+      emblemMat.uniforms.uAInv.value.copy(rigA.matrixWorld).invert();
+      emblemBackMat.uniforms.uAInv.value.copy(emblemMat.uniforms.uAInv.value);
+      // mist breathing out of the rift
+      const riftK = 1 - sstep(0.25, 0.29, u);
+      riftMist.forEach((m) => {
+        const s = m.userData.seed;
+        const ph = (time * 0.07 + seeded(410 + s)) % 1;
+        m.position.set(-0.6 + (seeded(420 + s) - 0.5) * 2.2, -2.6 + ph * 3.2, -12.5 - seeded(430 + s) * 9);
+        m.quaternion.copy(camera.quaternion);
+        m.material.uniforms.uAlpha.value = m.userData.baseAlpha * Math.sin(Math.PI * ph) * riftK * (0.75 + 0.6 * sstep(0.1, 0.24, u));
+      });
+      const gk = 1 - sstep(0.1, 0.2, u);
+      [grassL, grassR].forEach((g) => {
+        g.material.uniforms.uTime.value = time;
+        g.material.uniforms.uOpacity.value = gk;
+        g.material.uniforms.uExposure.value = 0.92 * lerp(1, 0.8, sstep(0.06, 0.2, u));
+      });
+      pollen.material.uniforms.uTime.value = time;
+      pollen.material.uniforms.uDpr.value = DPR;
+      pollen.material.uniforms.uAlpha.value = 0.85 * (1 - sstep(0.08, 0.22, u));
+      pollen.material.uniforms.uDrift.value.set(0.06, 0.05, 0);
+
+      // stage B
+      const UB = plateB.material.uniforms;
+      const deep = sstep(0.27, 0.5, u);
+      UB.uExposure.value = lerp(1.0, 0.9, deep);
+      UB.uMist.value = 0.5 * sstep(0.485, 0.54, u);
+      UB.uOpacity.value = 1 - sstep(0.505, 0.55, u);
+      const mistCol = new THREE.Color().setRGB(lerp(0.74, 0.56, sstep(0.5, 0.6, u)), lerp(0.82, 0.7, sstep(0.5, 0.6, u)), lerp(0.7, 0.6, sstep(0.5, 0.6, u)));
+      UB.uMistColor.value.copy(mistCol);
+      const camLocalB = rigB.worldToLocal(tmpV.copy(camera.position));
+      shaftLeaves.forEach((f) => {
+        f.material.uniforms.uTime.value = time;
+        f.material.uniforms.uMist.value = UB.uMist.value;
+        f.material.uniforms.uMistColor.value.copy(mistCol);
+        f.material.uniforms.uOpacity.value = UB.uOpacity.value * sstep(0.12, 0.2, u);
+      });
+      shaftMist.forEach((m, i) => {
+        const dz = -m.position.z - (-camLocalB.z);
+        m.rotation.z = seeded(540 + i) * 6.28 + time * 0.05 * (i % 2 ? 1 : -1);
+        m.material.uniforms.uAlpha.value = m.userData.baseAlpha * sstep(0.3, 2.2, dz) * (1 - UB.uMist.value * 0.5) * (1 - sstep(0.505, 0.55, u));
+      });
+
+      // stage C
+      const UC = plateC.material.uniforms;
+      const inC = sstep(0.515, 0.6, u);
+      UC.uMist.value = 0.62 * (1 - inC);
+      UC.uMistColor.value.copy(mistCol);
+      UC.uExposure.value = lerp(0.85, 1.0, sstep(0.6, 0.85, u));
+      ferns.concat(vines).forEach((f) => {
+        f.material.uniforms.uTime.value = time;
+        f.material.uniforms.uMist.value = 0.62 * (1 - inC);
+        f.material.uniforms.uMistColor.value.copy(mistCol);
+      });
+      tunnelMist.forEach((m, i) => { m.position.x += 0; m.material.uniforms.uAlpha.value = 0.12 * inC; m.rotation.z = time * 0.03 * (i ? 1 : -1); });
+      spores.material.uniforms.uTime.value = time;
+      spores.material.uniforms.uDpr.value = DPR;
+      spores.material.uniforms.uAlpha.value = sstep(0.62, 0.8, u) * 0.9;
+      spores.material.uniforms.uDrift.value.set(0.03, 0.06, 0.02);
+
+      // post
+      postMat.uniforms.uMist.value = 0.2 * bump(0.5, 0.535, 0.575, u);
+      postMat.uniforms.uMistColor.value.copy(mistCol);
+      postMat.uniforms.uVig.value = lerp(0.28, 0.62, sstep(0.25, 0.8, u));
+      postMat.uniforms.uSeed.value = (Math.floor(time * 60) % 97) * 7.31;
+
+      // clear colour follows the light
+      const sky = new THREE.Color(0.17, 0.3, 0.19), mist = mistCol, deepC = new THREE.Color(0.012, 0.04, 0.026);
+      const clear = sky.clone().lerp(mist, sstep(0.22, 0.5, u)).lerp(deepC, sstep(0.58, 0.72, u));
+      renderer.setClearColor(clear, 1);
+
+      return { showA: u < 0.286, showB: u > 0.12 && u < 0.552, showC: u > 0.49 };
+    }
+
+    /* ================= DOM overlay ================= */
+    function updateDom(u, px, py, cardProg, time) {
+      const p1 = sstep(0.012, 0.085, u), p2 = sstep(0.022, 0.1, u), p3 = sstep(0.0, 0.07, u);
+      const hx = px * 7, hy = py * 4;
+      hl1.style.opacity = (1 - p1).toFixed(4);
+      hl1.style.transform = `translate3d(${hx.toFixed(2)}px, ${(hy - p1 * 70).toFixed(2)}px, 0)`;
+      hl1.style.filter = p1 > 0.002 ? `blur(${(p1 * 8).toFixed(2)}px)` : 'none';
+      hl2.style.opacity = (1 - p2).toFixed(4);
+      hl2.style.transform = `translate3d(${hx.toFixed(2)}px, ${(hy - p2 * 56).toFixed(2)}px, 0)`;
+      hl2.style.filter = p2 > 0.002 ? `blur(${(p2 * 8).toFixed(2)}px)` : 'none';
+      heroSub.style.opacity = (1 - p3).toFixed(4);
+      heroSub.style.transform = `translate3d(${(hx * 0.6).toFixed(2)}px, ${(hy * 0.6 - p3 * 30).toFixed(2)}px, 0)`;
+      heroScrim.style.opacity = (1 - sstep(0.0, 0.1, u)).toFixed(4);
+
+      const s = lerp(0.965, 1, cardProg), ty = lerp(14, 0, cardProg);
+      vault.style.opacity = cardProg.toFixed(4);
+      vault.style.pointerEvents = cardProg > 0.6 ? 'auto' : 'none';
+      vault.style.transform = `translate3d(calc(-50% + ${(px * 5).toFixed(2)}px), calc(-50% + ${(ty + py * 3).toFixed(2)}px), 0) scale(${s.toFixed(4)})`;
+      const m = Math.round(u * MAX_DEPTH_M);
+      depthVal.textContent = m === 0 ? '0 m' : `−${m} m`;
+      iconCore.setAttribute('r', (1.9 + 0.35 * Math.sin(time * 2.2)).toFixed(3));
+    }
+
+    /* ================= render ================= */
+    function renderFrame(u, time, px, py, prevState) {
+      applyCamera(camera, u, px, py, time);
+      if (prevState) {
+        applyCamera(prevCam, prevState.u, prevState.px, prevState.py, prevState.time);
+        prevVP.multiplyMatrices(prevCam.projectionMatrix, prevCam.matrixWorldInverse);
+      } else {
+        prevVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      }
+      const vis = updateScene(u, time, px, py);
+      renderer.clear(true, true, true);
+      if (vis.showC) { renderer.render(sceneC, camera); renderer.clearDepth(); }
+      if (vis.showB) { renderer.render(sceneB, camera); renderer.clearDepth(); }
+      if (vis.showA) { renderer.render(sceneA, camera); renderer.clearDepth(); }
+      renderer.render(postScene, postCam);
+    }
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(DPR);
+      renderer.setSize(W, H, false);
+      resolution.set(W * DPR, H * DPR);
+      for (const p of [plateA, plateB, plateC]) p.material.uniforms.uMaxBlur.value = 16 * DPR;
+      requestRender();
+    }
+
+    /* ================= live state ================= */
+    const live = { u: 0, target: 0, px: 0, py: 0, tpx: 0, tpy: 0, time: 0, cardProg: 0, cardShown: false };
+    let manualSeek = false, lastSeekT = 0, lastTs = 0, menuOpen = false, dragging = false, dragY = 0, firstFrame = false;
+    let lastLive = null;
+    let needsRender = true;
+    function requestRender() { needsRender = true; if (manualSeek) seekTo(lastSeekT); }
+
+    function setMenu(open) {
+      menuOpen = open;
+      navOverlay.classList.toggle('is-open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    menuBtn.addEventListener('click', () => { if (!manualSeek) setMenu(!menuOpen); });
+    brandBtn.addEventListener('click', () => { if (manualSeek) return; setMenu(false); live.target = 0; });
+    depthBtn.addEventListener('click', () => { if (!manualSeek) live.target = live.u > 0.5 ? 0 : 1; });
+    navOverlay.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => {
+      live.target = clamp(parseFloat(b.dataset.u || '0'), 0, 1); setMenu(false);
+    }));
+    navOverlay.addEventListener('click', (e) => { if (e.target === navOverlay) setMenu(false); });
+
+    window.addEventListener('wheel', (e) => {
+      if (manualSeek || menuOpen) return;
+      e.preventDefault();
+      const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1;
+      live.target = clamp(live.target + (e.deltaY * scale) / 2600, 0, 1);
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (manualSeek) return;
+      live.tpx = clamp((e.clientX / W) * 2 - 1, -1, 1);
+      live.tpy = clamp((e.clientY / H) * 2 - 1, -1, 1);
+      if (dragging && !menuOpen) {
+        live.target = clamp(live.target - (e.clientY - dragY) / (H * 0.9), 0, 1);
+        dragY = e.clientY;
+      }
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (manualSeek || menuOpen) return;
+      dragging = true; dragY = e.clientY; canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+    window.addEventListener('keydown', (e) => {
+      if (manualSeek) return;
+      if (e.key === 'Escape' && menuOpen) { setMenu(false); return; }
+      if (menuOpen) return;
+      const step = { ArrowDown: 0.1, PageDown: 0.2, ' ': 0.2, ArrowUp: -0.1, PageUp: -0.2 }[e.key];
+      if (step) { e.preventDefault(); live.target = clamp(live.target + step, 0, 1); }
+      else if (e.key === 'Home') { e.preventDefault(); live.target = 0; }
+      else if (e.key === 'End') { e.preventDefault(); live.target = 1; }
+    });
+
+    function tick(ts) {
+      requestAnimationFrame(tick);
+      if (manualSeek || !assetsDone) return;
+      const dt = clamp(lastTs ? (ts - lastTs) / 1000 : 1 / 60, 0.001, 0.05);
+      lastTs = ts;
+      live.time += dt;
+      // damped scroll (Lenis-style exponential follow)
+      live.u += (live.target - live.u) * (1 - Math.exp(-4.4 * dt));
+      if (Math.abs(live.target - live.u) < 1e-5) live.u = live.target;
+      const pk = 1 - Math.exp(-5 * dt);
+      live.px += (live.tpx - live.px) * pk;
+      live.py += (live.tpy - live.py) * pk;
+      // card reveal is time-based once the vault is reached
+      const want = live.u > 0.93;
+      live.cardProg = clamp(live.cardProg + (want ? dt / 0.75 : -dt / 0.35), 0, 1);
+      const shutterScale = (1 / 60) / dt;
+      for (const p of [plateA, plateB, plateC]) p.material.uniforms.uShutter.value = 0.2 * Math.min(shutterScale, 2);
+      renderFrame(live.u, live.time, live.px, live.py, lastLive);
+      lastLive = { u: live.u, px: live.px, py: live.py, time: live.time };
+      updateDom(live.u, live.px, live.py, easeOut(live.cardProg), live.time);
+      firstFrame = true;
+    }
+
+    /* ================= deterministic capture ================= */
+    function stateAt(t) {
+      const tc = clamp(t, 0, CAPTURE_DUR);
+      const cx = curX(tc), cy = curY(tc);
+      return { u: timeToU(tc), px: clamp((cx / 100) * 2 - 1, -1, 1), py: clamp((cy / 100) * 2 - 1, -1, 1), time: tc, cx, cy };
+    }
+    function seekTo(t) {
+      const tc = clamp(Number(t) || 0, 0, CAPTURE_DUR);
+      lastSeekT = tc;
+      if (!assetsDone) return;
+      const s = stateAt(tc);
+      const prev = stateAt(tc - 1 / 60);
+      // parallax follows the cursor through a soft lag, like the live spring
+      const lag = stateAt(tc - 0.18);
+      const px = lerp(lag.px, s.px, 0.45), py = lerp(lag.py, s.py, 0.45);
+      const plag = stateAt(tc - 1 / 60 - 0.18);
+      const ppx = lerp(plag.px, prev.px, 0.45), ppy = lerp(plag.py, prev.py, 0.45);
+      for (const p of [plateA, plateB, plateC]) p.material.uniforms.uShutter.value = 0.2;
+      setMenu(false);
+      renderFrame(s.u, tc, px, py, tc > 0 ? { u: prev.u, px: ppx, py: ppy, time: tc - 1 / 60 } : null);
+      const cardProg = easeOut((tc - 5.45) / 0.75);
+      updateDom(s.u, px, py, cardProg, tc);
+      const X = (s.cx / 100) * W, Y = (s.cy / 100) * H;
+      captureCursor.style.transform = `translate3d(${X.toFixed(2)}px, ${Y.toFixed(2)}px, 0)`;
+      const r = depthBtn.getBoundingClientRect();
+      depthBtn.classList.toggle('is-hover', cardProg > 0.6 && X >= r.left - 6 && X <= r.right + 6 && Y >= r.top - 6 && Y <= r.bottom + 6);
+      firstFrame = true;
+    }
+
+    let fontsReady = false;
+    Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 5000))])
+      .then(() => { fontsReady = true; });
+
+    window.__ready = () => Boolean(fontsReady && assetsDone && firstFrame);
+    window.__seek = (t) => { manualSeek = true; seekTo(t); };
+
+    window.addEventListener('resize', resize);
+    resize();
+    const bootTimer = setInterval(() => {
+      if (!assetsDone) return;
+      clearInterval(bootTimer);
+      if (isCapture) seekTo(0);
+    }, 30);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ochre Atelier — Build your studio box</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B5C60'/%3E%3Ccircle cx='12' cy='12' r='5.5' fill='%23EE7A64'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    @property --h { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+    :root {
+      --teal: #0B5C60;
+      --teal-ink: #0C4245;
+      --coral: #EE7A64;
+      --coral-cta: #E35F49;
+      --ink: #14181B;
+      --muted: #4D565D;
+      --paper: #FBFAF6;
+      --s: 1;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #A3AAB1;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    body.is-capture *, body.is-capture *::before, body.is-capture *::after { transition: none !important; }
+
+    /* Brushed stainless counter: drawn once into a canvas at device resolution */
+    #steel { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+
+    /* Full-bleed coral bar (the nav content lives in the scaled stage) */
+    .bar-bleed {
+      position: fixed; left: 0; right: 0; top: 0; z-index: 1;
+      height: calc(44px * var(--s));
+      background: linear-gradient(180deg, #F08672 0%, #EC7560 100%);
+      box-shadow: 0 1px 0 rgba(120, 40, 26, 0.16), 0 8px 22px rgba(18, 24, 30, 0.14);
+    }
+
+    #stage {
+      position: absolute; left: 0; top: 0; z-index: 2;
+      width: 1440px; height: 900px;
+      transform-origin: 0 0;
+    }
+    .abs { position: absolute; left: 0; top: 0; }
+
+    /* ---------- Top bar ---------- */
+    .nav {
+      position: absolute; left: 0; top: 0; width: 1440px; height: 44px; z-index: 70;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 30px;
+      color: #fff;
+    }
+    .nav-links { display: flex; align-items: center; gap: 2px; }
+    .nav-item {
+      font-size: 13px; font-weight: 600; letter-spacing: -0.005em;
+      padding: 6px 12px; color: rgba(255, 255, 255, 0.86);
+      text-shadow: 0 1px 1px rgba(110, 34, 20, 0.18);
+      transition: color 160ms ease;
+    }
+    .nav-item:hover, .nav-item.active { color: #fff; }
+    .nav-item.active { position: relative; }
+    .nav-item.active::after {
+      content: ''; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 1.5px;
+      background: rgba(255, 255, 255, 0.9); border-radius: 2px;
+    }
+    .how { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: #fff; }
+    .how i {
+      font-style: normal; width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.92); display: grid; place-items: center;
+      font-size: 11.5px; font-weight: 700;
+    }
+    .how-card {
+      position: absolute; right: 28px; top: 54px; width: 300px; z-index: 72;
+      background: rgba(252, 252, 250, 0.97); border-radius: 14px; padding: 16px 18px 15px;
+      box-shadow: 0 14px 40px rgba(12, 18, 24, 0.22), 0 2px 6px rgba(12, 18, 24, 0.1);
+      font-size: 13px; line-height: 1.55; color: var(--muted);
+      opacity: 0; transform: translateY(-6px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .how-card.open { opacity: 1; transform: none; pointer-events: auto; }
+    .how-card b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
+
+    /* ---------- Brand + hero copy ---------- */
+    .brand {
+      position: absolute; left: 40px; top: 64px; z-index: 20;
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+      font-size: 31px; line-height: 0.9; letter-spacing: -0.025em; color: var(--teal);
+      font-variation-settings: 'opsz' 96;
+    }
+    .hero-copy { position: absolute; left: 40px; top: 196px; width: 330px; z-index: 20; }
+    .hero-copy h1 {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700;
+      font-size: 54px; line-height: 0.98; letter-spacing: -0.035em; color: var(--teal-ink);
+      font-variation-settings: 'opsz' 96;
+    }
+    .hero-copy p { margin-top: 22px; width: 280px; font-size: 15px; line-height: 1.55; color: #2E373D; }
+
+    .cta-open {
+      position: absolute; left: 736px; top: 802px; z-index: 50;
+      height: 50px; padding: 0 28px; border-radius: 25px; white-space: nowrap;
+      background: var(--teal); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -0.005em;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 10px 24px rgba(6, 40, 42, 0.30), 0 2px 5px rgba(6, 40, 42, 0.25);
+      transform: translate(-50%, -50%);
+      filter: brightness(calc(1 + var(--h) * 0.12));
+      transition: --h 160ms ease;
+    }
+    .cta-open:hover { --h: 1; }
+
+    /* ---------- Box ---------- */
+    .box-wrap { position: absolute; left: 396px; top: 340px; width: 680px; height: 416px; z-index: 10; transform-origin: 50% 60%; }
+    .box-shadow {
+      position: absolute; left: 15px; top: 36px; width: 661px; height: 385px; border-radius: 10px;
+      background: rgba(10, 16, 20, 0.40); filter: blur(22px); transform: translate(10px, 16px);
+    }
+    .box-contact {
+      position: absolute; left: 6px; top: 319px; width: 667px; height: 96px; border-radius: 6px;
+      background: rgba(6, 10, 12, 0.55); filter: blur(5px); transform: translate(2px, 4px);
+    }
+    .box-base { position: absolute; left: 0; top: 0; width: 680px; height: 416px; display: block; }
+    .box-lid { position: absolute; left: 396px; top: 340px; width: 680px; height: 416px; display: block; z-index: 80; will-change: transform; transform-origin: 50% 60%; }
+    .lid-shade {
+      position: absolute; left: 22px; top: 14px; width: 636px; height: 322px; z-index: 15; opacity: 0; border-radius: 4px;
+      background: linear-gradient(180deg, rgba(3, 12, 14, 0.62), rgba(3, 12, 14, 0.42));
+      filter: blur(7px); pointer-events: none;
+    }
+
+    .pool { position: absolute; z-index: 11; mix-blend-mode: multiply; opacity: 0; will-change: transform; transform-origin: 50% 50%; }
+
+    /* ---------- Daubs (colourised photo daubs on canvas) ---------- */
+    .daub { position: absolute; left: 0; top: 0; z-index: 15; opacity: 0; will-change: transform; transform-origin: 50% 64%;
+      filter: drop-shadow(0 0.8px 0.6px rgba(20, 16, 12, 0.35)); }
+    .daub-shadow {
+      position: absolute; left: 0; top: 0; z-index: 14; opacity: 0; width: 64px; height: 40px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(10, 12, 14, 0.62), rgba(10, 12, 14, 0.22) 55%, rgba(10, 12, 14, 0) 100%);
+      will-change: transform;
+    }
+
+    /* ---------- Pans ---------- */
+    .pan { position: absolute; width: 140px; height: 132px; z-index: 8; }
+    .pan .lift { position: absolute; left: 0; top: 0; width: 140px; height: 102px; transform: translateY(calc(var(--h) * -3px)); transition: --h 180ms ease; }
+    .pan:hover { --h: 1; }
+    .pan img {
+      width: 140px; height: 102px; display: block;
+      filter: drop-shadow(0 1px 0.8px rgba(10, 12, 14, 0.40)) drop-shadow(4px 8px 7px rgba(10, 14, 18, 0.26));
+    }
+    .label {
+      position: absolute; left: -14px; right: -14px; display: flex; justify-content: center; align-items: center; gap: 6px;
+      font-size: 12px; line-height: 16px; font-weight: 600; color: #121518; white-space: nowrap; letter-spacing: -0.005em;
+    }
+    .label em { font-style: normal; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .label .dot {
+      width: 7px; height: 7px; border-radius: 50%; flex: none;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 0, 0, 0.3);
+      transform: scale(0); margin-right: -13px; transition: transform 200ms ease, margin 200ms ease;
+    }
+    .label.on .dot { transform: scale(1); margin-right: 0; }
+    .pan .label { top: 110px; }
+
+    /* ---------- Bottles ---------- */
+    .bottle { position: absolute; top: 66px; width: 90px; height: 232px; z-index: 30; }
+    .bottle .lift { position: absolute; inset: 0; transform: translateY(calc(var(--h) * -3px)); transition: --h 180ms ease; }
+    .bottle:hover { --h: 1; }
+    .bottle .mover { position: absolute; left: 45px; top: 0; height: 196px; will-change: transform; transform-origin: 50% 50%; }
+    .bottle img { height: 196px; display: block; filter: drop-shadow(0 1px 1px rgba(10, 12, 14, 0.35)) drop-shadow(5px 8px 7px rgba(8, 12, 16, 0.26)); }
+    .b-contact {
+      position: absolute; left: 45px; top: 187px; width: 86px; height: 17px; margin-left: -43px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(6, 8, 10, 0.78), rgba(6, 8, 10, 0.3) 55%, rgba(6, 8, 10, 0) 100%);
+    }
+    .b-cast {
+      position: absolute; left: 45px; top: 166px; width: 76px; height: 50px; margin-left: -12px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(8, 12, 16, 0.34), rgba(8, 12, 16, 0) 100%);
+      transform-origin: 30% 50%;
+    }
+    .bottle .label { top: 211px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.13em; }
+
+    /* ---------- Tools ---------- */
+    .tool { position: absolute; z-index: 8; }
+    .tool .lift { position: absolute; inset: 0; transform: translateY(calc(var(--h) * -3px)); transition: --h 180ms ease; }
+    .tool:hover { --h: 1; }
+    .tool img.src {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block;
+      filter: drop-shadow(0 1px 0.8px rgba(10, 12, 14, 0.42)) drop-shadow(5px 9px 7px rgba(10, 14, 18, 0.26));
+    }
+    .t-contact {
+      position: absolute; left: 50%; width: 112%; height: 22px; margin-left: -56%; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(6, 8, 10, 0.62), rgba(6, 8, 10, 0.22) 60%, rgba(6, 8, 10, 0) 100%);
+      transform: translate(6px, 2px);
+    }
+    .puff { position: absolute; left: 0; top: 0; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 45%; z-index: 9; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+    .puff-cloud { position: absolute; left: 0; top: 0; width: 120px; height: 84px; margin: -42px 0 0 -60px; border-radius: 50%; z-index: 8; opacity: 0; pointer-events: none; filter: blur(6px); will-change: transform, opacity; }
+    .packed { position: absolute; left: 0; top: 0; z-index: 12; opacity: 0; will-change: transform, filter; transform-origin: 50% 50%; }
+
+    /* ---------- Pour stream ---------- */
+    #pour { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; z-index: 31; pointer-events: none; overflow: visible; }
+
+    /* ---------- Dock ---------- */
+    .dock {
+      position: absolute; left: 456px; top: 818px; width: 560px; height: 54px; z-index: 50;
+      display: flex; align-items: center; gap: 0; padding: 0 8px 0 22px; border-radius: 27px;
+      background: rgba(251, 251, 249, 0.93);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55) inset, 0 12px 32px rgba(12, 18, 24, 0.20), 0 2px 6px rgba(12, 18, 24, 0.12);
+    }
+    .status { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .status .sdot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset; }
+    .status span { white-space: nowrap; display: inline-block; }
+    .total { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0 16px 0 14px; }
+    .dock-cta {
+      height: 38px; padding: 0 18px; border-radius: 19px; background: var(--coral-cta); color: #fff;
+      font-size: 14px; font-weight: 600; white-space: nowrap;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 4px 10px rgba(160, 50, 30, 0.26);
+      filter: brightness(calc(1 + var(--h) * 0.08)); transition: --h 160ms ease;
+    }
+    .dock-cta:hover { --h: 1; }
+    .undo {
+      width: 38px; height: 38px; margin-left: 6px; border-radius: 50%; display: grid; place-items: center; color: var(--muted);
+      transition: background 160ms ease;
+    }
+    .undo:hover { background: rgba(0, 0, 0, 0.05); }
+
+    /* ---------- Receipt ---------- */
+    .receipt-clip { position: absolute; left: 18px; top: 44px; width: 340px; height: 560px; overflow: hidden; z-index: 60; pointer-events: none; }
+    .paper {
+      position: absolute; left: 12px; top: 0; width: 316px; will-change: transform;
+      filter: drop-shadow(0 10px 14px rgba(10, 14, 18, 0.24)) drop-shadow(0 2px 3px rgba(10, 14, 18, 0.16));
+    }
+    .paper.live { pointer-events: auto; }
+    .paper-body {
+      position: relative; background: var(--paper); padding: 24px 22px 18px; min-height: 414px;
+      background-image:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.035), rgba(0, 0, 0, 0) 40px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .38 0 0 0 0 .33 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+      font-family: 'JetBrains Mono', monospace; color: #1C1F21;
+    }
+    .paper-edge {
+      height: 9px;
+      background:
+        linear-gradient(135deg, var(--paper) 4.5px, transparent 0) 0 0 / 9px 9px repeat-x,
+        linear-gradient(-135deg, var(--paper) 4.5px, transparent 0) 0 0 / 9px 9px repeat-x;
+    }
+    .r-title { text-align: center; font-weight: 700; font-size: 15px; letter-spacing: 0.18em; }
+    .r-sub { text-align: center; font-size: 9.5px; letter-spacing: 0.12em; color: #5A6066; margin-top: 5px; }
+    .r-rule { border: 0; border-top: 1.5px dashed rgba(28, 31, 33, 0.35); margin: 14px 0 10px; }
+    .r-rows { list-style: none; font-size: 11.5px; font-weight: 500; }
+    .r-rows li { display: flex; justify-content: space-between; padding: 4.5px 0; }
+    .r-rows li.muted { color: #6A7076; }
+    .r-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; }
+    .r-checkout {
+      display: block; width: 100%; height: 40px; margin-top: 16px; border-radius: 20px; background: var(--teal); color: #fff;
+      font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+      box-shadow: 0 4px 10px rgba(6, 40, 42, 0.25);
+      filter: brightness(calc(1 + var(--h) * 0.14)); transition: --h 160ms ease;
+    }
+    .r-checkout:hover { --h: 1; }
+    .r-checkout.done { background: #2F7A4E; }
+    .r-edit { display: block; margin: 10px auto 0; font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 500; color: #5A6066; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ---------- Capture cursor ---------- */
+    #cursor { position: absolute; left: 0; top: 0; z-index: 95; display: none; pointer-events: none; will-change: transform; }
+    body.is-capture #cursor { display: block; }
+    #ripple {
+      position: absolute; left: 0; top: 0; z-index: 94; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.18);
+      opacity: 0; pointer-events: none; display: none;
+    }
+    body.is-capture #ripple { display: block; }
+
+    .wb { opacity: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="steel" aria-hidden="true"></canvas>
+  <div class="bar-bleed" aria-hidden="true"></div>
+
+  <div id="stage">
+    <header class="nav">
+      <nav class="nav-links" aria-label="Primary">
+        <button type="button" class="nav-item" id="nav-home">Home</button>
+        <button type="button" class="nav-item active" id="nav-build">Build Your Box</button>
+        <button type="button" class="nav-item">Pigments</button>
+        <button type="button" class="nav-item">Oils</button>
+        <button type="button" class="nav-item">Brushes</button>
+        <button type="button" class="nav-item" id="nav-guide">Guide</button>
+      </nav>
+      <button type="button" class="how" id="how-btn" aria-expanded="false">How it works <i>?</i></button>
+    </header>
+    <aside class="how-card" id="how-card">
+      <b>Build your studio box</b>
+      Pick pigments from the pans, pour an oil over the palette, pack one tool, then finish the box for your slip.
+    </aside>
+
+    <div class="brand" aria-label="Ochre Atelier">OCHRE<br />ATELIER</div>
+
+    <section class="hero-copy" id="hero-copy">
+      <h1>Good color<br />starts in a box.</h1>
+      <p>Hand-mulled mineral pigments, cold-pressed oils and studio tools, packed to order.</p>
+    </section>
+
+    <!-- Pigment pans (built in JS) -->
+    <div id="pans"></div>
+
+    <!-- Oil bottles -->
+    <div id="bottles"></div>
+
+    <!-- The box: base photo, oil pool, packed tools, lid -->
+    <div class="box-wrap" id="box-wrap">
+      <div class="box-shadow"></div>
+      <div class="box-contact"></div>
+      <img class="box-base" src="assets/box_open.webp" alt="Open Ochre Atelier studio box with a porcelain palette" />
+      <div class="lid-shade" id="lid-shade"></div>
+    </div>
+    <img class="box-lid" id="box-lid" src="assets/box_lid.webp" alt="" />
+    <img class="pool abs" id="pool" src="assets/oil_pool.jpg" alt="" />
+    <div id="daubs"></div>
+    <div id="packed"></div>
+
+    <!-- Tools -->
+    <div id="tools"></div>
+
+    <svg id="pour" viewBox="0 0 1440 900" aria-hidden="true">
+      <defs>
+        <linearGradient id="oilG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#9A5A08" stop-opacity="0.9" />
+          <stop offset="0.45" stop-color="#E7A93A" stop-opacity="0.92" />
+          <stop offset="1" stop-color="#A86410" stop-opacity="0.9" />
+        </linearGradient>
+      </defs>
+      <path id="stream-edge" fill="none" stroke="rgba(110,62,6,0.55)" stroke-linecap="round" stroke-width="5" opacity="0" />
+      <path id="stream" fill="none" stroke="#C98A22" stroke-linecap="round" stroke-width="3.6" opacity="0" />
+      <path id="stream-hi" fill="none" stroke="rgba(255,240,196,0.9)" stroke-linecap="round" stroke-width="1.1" opacity="0" />
+      <g id="drops"></g>
+    </svg>
+
+    <button type="button" class="cta-open" id="cta-open">Open your studio box</button>
+
+    <div class="dock wb" id="dock" role="region" aria-label="Your box">
+      <div class="status" id="status"><i class="sdot" id="sdot"></i><span id="stext"></span></div>
+      <div class="total" id="total">€18.00</div>
+      <button type="button" class="dock-cta" id="dock-cta">Add pigments →</button>
+      <button type="button" class="undo" id="undo" aria-label="Undo">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.2 3.6L2.4 6.4l2.8 2.8M2.8 6.4h6.6c2 0 3.6 1.5 3.6 3.4s-1.6 3.3-3.6 3.3H7.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="receipt-clip">
+      <div class="paper" id="paper">
+        <div class="paper-body">
+          <div class="r-title">OCHRE ATELIER</div>
+          <div class="r-sub">COMMISSION SLIP · Nº OA-0418</div>
+          <hr class="r-rule" />
+          <ul class="r-rows" id="r-rows"></ul>
+          <hr class="r-rule" />
+          <div class="r-total"><span>TOTAL</span><span id="r-total">€0.00</span></div>
+          <button type="button" class="r-checkout" id="r-checkout">Checkout</button>
+          <button type="button" class="r-edit" id="r-edit">Modify palette</button>
+        </div>
+        <div class="paper-edge"></div>
+      </div>
+    </div>
+
+    <div id="ripple"></div>
+    <div id="cursor" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none"><path d="M7 4.5L7 32.2L14.2 25.3L19.4 35.6L24.1 33.2L18.9 23L28.8 22.8L7 4.5Z" fill="#0A0A0A" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+    if (CAPTURE) document.body.classList.add('is-capture');
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+
+    /* ------------------------------------------------------------------
+       Math
+    ------------------------------------------------------------------ */
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const sat = (v) => clamp(v, 0, 1);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - sat(t), 3);
+    const easeInCubic = (t) => Math.pow(sat(t), 3);
+    const easeInQuad = (t) => sat(t) * sat(t);
+    const easeInOutCubic = (t) => { t = sat(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    const smooth = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    // Damped spring step response (0 -> 1), analytic so it is a pure function of time.
+    function spring(t, w, z) {
+      if (t <= 0) return 0;
+      const wd = w * Math.sqrt(1 - z * z);
+      return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+    }
+    const qbez = (a, c, b, u) => {
+      const v = 1 - u;
+      return { x: v * v * a.x + 2 * v * u * c.x + u * u * b.x, y: v * v * a.y + 2 * v * u * c.y + u * u * b.y };
+    };
+    const euro = (v) => '€' + v.toFixed(2);
+
+    /* ------------------------------------------------------------------
+       Catalogue
+    ------------------------------------------------------------------ */
+    const BOX_PRICE = 14;
+    //            id          name              price  [deep, base, light, specular]
+    const PIGS = [
+      { id: 'titanium',  name: 'Titanium White', price: 4.0, c: ['#A39E90', '#E8E5DC', '#F7F5EF', '#FFFFFF'] },
+      { id: 'ochre',     name: 'Yellow Ochre',   price: 4.5, c: ['#7A4E10', '#C48A26', '#E3B45A', '#FFF3D6'] },
+      { id: 'vermilion', name: 'Vermilion',      price: 6.5, c: ['#861808', '#D5361B', '#F06C46', '#FFE2D6'] },
+      { id: 'cobalt',    name: 'Cobalt Blue',    price: 7.0, c: ['#0A2262', '#1D4CB4', '#5185E6', '#E4EEFF'] },
+      { id: 'viridian',  name: 'Viridian',       price: 5.5, c: ['#053D2D', '#11785C', '#3FAD8B', '#DDF6EC'] },
+      { id: 'umber',     name: 'Raw Umber',      price: 4.0, c: ['#2A1C12', '#5C442E', '#8C7052', '#F0E4D6'] },
+      { id: 'madder',    name: 'Rose Madder',    price: 6.0, c: ['#5A0C2A', '#B02957', '#DA5C86', '#FFE0EA'] },
+      { id: 'black',     name: 'Lamp Black',     price: 3.5, c: ['#08090A', '#1C1E21', '#474C52', '#C4CAD0'] }
+    ];
+    const PIG = Object.fromEntries(PIGS.map((p) => [p.id, p]));
+    const OILS = {
+      linseed: { name: 'Linseed Oil',    label: 'LINSEED',    msg: 'Linseed oil on top.',    dot: '#D8A445', filter: 'saturate(0.8) brightness(1.06)', src: 'assets/bottle_linseed.webp', w: 65.8 },
+      walnut:  { name: 'Walnut Oil',     label: 'WALNUT OIL', msg: 'Walnut oil on top.',     dot: '#C98A22', filter: 'none',                           src: 'assets/bottle_walnut.webp',  w: 71.0 },
+      dammar:  { name: 'Dammar Varnish', label: 'DAMMAR',     msg: 'Dammar varnish on top.', dot: '#1F3F8F', filter: 'saturate(0.3) brightness(1.12)', src: 'assets/bottle_dammar.webp',  w: 79.4 }
+    };
+    const OIL_IDS = ['linseed', 'walnut', 'dammar'];
+    const TOOLS = {
+      brush:  { name: 'Kolinsky Brushes', price: 12, src: 'assets/tool_brushes.webp', w: 290, h: 34.2, cy: 196, landRot: -58, landS: 0.8 },
+      knife:  { name: 'Palette Knife',  price: 9,  src: 'assets/tool_knife.webp',  w: 262, h: 37.1, cy: 376, landRot: -62, landS: 0.88 },
+      muller: { name: 'Glass Muller',   price: 16, src: 'assets/tool_muller.webp', w: 103.3, h: 150, cy: 566, landRot: 0,  landS: 0.88, stand: true }
+    };
+    const TOOL_IDS = ['brush', 'knife', 'muller'];
+
+    /* ------------------------------------------------------------------
+       Layout (design px on the 1440 x 900 stage)
+    ------------------------------------------------------------------ */
+    const PAL = { x: 613.4, y: 518.3 };               // porcelain palette centre in the box photo
+    const INSERT = { x: 927.8, y: 527 };               // cream card in the right compartment
+    const SLOTS = [215, 325, 35, 145, 270, 90, 180, 0].map((a) => ({
+      x: PAL.x + Math.cos(a * Math.PI / 180) * 104,
+      y: PAL.y + Math.sin(a * Math.PI / 180) * 84
+    }));
+    const PAN_W = 140, PAN_H = 102;
+    const PAN_POS = PIGS.map((p, i) => ({ x: [40, 194][i % 2], y: 150 + Math.floor(i / 2) * 168 }));
+    const PAN_CENTER = PAN_POS.map((q) => ({ x: q.x + 70, y: q.y + 46 }));
+    const BOTTLE_X = { linseed: 616, walnut: 736, dammar: 856 };
+    const BH = 196;                                    // bottle height
+    const BOTTLE_REST_Y = 66 + BH / 2;
+    const TOOL_X = 1262;
+    const DAUB_W = 68, DAUB_H = 59;
+    const POUR_ROT = -112, POUR_S = 1.08;
+
+    /* ------------------------------------------------------------------
+       Build DOM
+    ------------------------------------------------------------------ */
+    const panEls = {}, panLift = {}, panLabel = {};
+    const pansHost = $('pans');
+    PIGS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pan wb'; b.setAttribute('aria-label', p.name);
+      b.style.left = PAN_POS[i].x + 'px'; b.style.top = PAN_POS[i].y + 'px';
+      b.innerHTML = `<div class="lift"><img src="assets/pan_${p.id}.webp" alt="" /></div>
+        <span class="label"><i class="dot" style="background:${p.c[1]}"></i>${p.name} <em>${euro(p.price)}</em></span>`;
+      pansHost.appendChild(b);
+      panEls[p.id] = b; panLift[p.id] = b.querySelector('.lift'); panLabel[p.id] = b.querySelector('.label');
+    });
+
+    // Pigment dust when a pan is scooped: one soft cloud plus 18 fine seeded specks per pan.
+    const puffEls = {}, puffCloud = {};
+    PIGS.forEach((p, i) => {
+      let seed = 97 + i * 131;
+      const r = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+      const cl = document.createElement('span');
+      cl.className = 'puff-cloud';
+      cl.style.background = `radial-gradient(closest-side, ${p.c[1]}66, ${p.c[1]}22 60%, ${p.c[1]}00)`;
+      pansHost.appendChild(cl);
+      puffCloud[p.id] = cl;
+      puffEls[p.id] = Array.from({ length: 18 }, () => {
+        const el = document.createElement('span');
+        el.className = 'puff';
+        el.style.background = r() < 0.5 ? p.c[1] : p.c[0];
+        return { el, ang: -Math.PI / 2 + (r() - 0.5) * 2.2, dist: 22 + r() * 60, size: 0.5 + r() * 0.7, delay: r() * 0.06, fall: 6 + r() * 14 };
+      });
+      puffEls[p.id].forEach((g) => pansHost.appendChild(g.el));
+    });
+
+    const bottleEls = {}, bottleMover = {}, bottleContact = {}, bottleCast = {}, bottleLabel = {};
+    const bottlesHost = $('bottles');
+    OIL_IDS.forEach((id) => {
+      const o = OILS[id];
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bottle wb'; b.setAttribute('aria-label', o.name);
+      b.style.left = (BOTTLE_X[id] - 45) + 'px';
+      b.innerHTML = `<div class="lift"><span class="b-cast"></span><span class="b-contact"></span>
+          <div class="mover" style="margin-left:${(-o.w / 2).toFixed(1)}px;width:${o.w}px"><img src="${o.src}" alt="" /></div></div>
+        <span class="label"><i class="dot" style="background:${o.dot}"></i>${o.label}</span>`;
+      bottlesHost.appendChild(b);
+      bottleEls[id] = b; bottleMover[id] = b.querySelector('.mover');
+      bottleContact[id] = b.querySelector('.b-contact'); bottleCast[id] = b.querySelector('.b-cast');
+      bottleLabel[id] = b.querySelector('.label');
+    });
+
+    const toolEls = {}, toolSrcImg = {}, toolLabel = {}, packedEls = {};
+    const toolsHost = $('tools'), packedHost = $('packed');
+    TOOL_IDS.forEach((id) => {
+      const o = TOOLS[id];
+      const slotH = Math.max(o.h, 40);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tool wb'; b.setAttribute('aria-label', o.name);
+      b.style.left = (TOOL_X - o.w / 2) + 'px'; b.style.top = (o.cy - slotH / 2) + 'px';
+      b.style.width = o.w + 'px'; b.style.height = slotH + 'px';
+      b.innerHTML = `<div class="lift">${o.stand ? `<span class="t-contact" style="top:${slotH - 12}px"></span>` : ''}<img class="src" src="${o.src}" alt="" style="width:${o.w}px;height:${o.h}px" /></div>
+        <span class="label" style="top:${slotH + 12}px"><i class="dot" style="background:var(--teal)"></i>${o.name} <em>${euro(o.price)}</em></span>`;
+      toolsHost.appendChild(b);
+      toolEls[id] = b; toolSrcImg[id] = b.querySelector('img'); toolLabel[id] = b.querySelector('.label');
+      const pk = document.createElement('img');
+      pk.className = 'packed'; pk.src = o.src; pk.alt = '';
+      pk.style.width = o.w + 'px'; pk.style.height = o.h + 'px';
+      packedHost.appendChild(pk);
+      packedEls[id] = pk;
+    });
+
+    const daubEls = {}, daubShadowEls = {};
+    const daubsHost = $('daubs');
+    PIGS.forEach((p) => {
+      const sh = document.createElement('div'); sh.className = 'daub-shadow';
+      const cv = document.createElement('canvas'); cv.className = 'daub';
+      cv.style.width = DAUB_W + 'px'; cv.style.height = DAUB_H + 'px';
+      daubsHost.appendChild(sh); daubsHost.appendChild(cv);
+      daubEls[p.id] = cv; daubShadowEls[p.id] = sh;
+    });
+
+    const pool = $('pool');
+    const POOL_W = 104, POOL_H = 89;
+    pool.style.width = POOL_W + 'px'; pool.style.height = POOL_H + 'px';
+    const boxWrap = $('box-wrap'), boxLid = $('box-lid'), lidShade = $('lid-shade');
+    const heroCopy = $('hero-copy'), ctaOpen = $('cta-open');
+    const dock = $('dock'), sdot = $('sdot'), stext = $('stext'), totalEl = $('total'), dockCta = $('dock-cta'), undoBtn = $('undo');
+    const paper = $('paper'), rRows = $('r-rows'), rTotal = $('r-total'), rCheckout = $('r-checkout'), rEdit = $('r-edit');
+    const stream = $('stream'), streamHi = $('stream-hi'), streamEdge = $('stream-edge'), dropsG = $('drops');
+    const cursorEl = $('cursor'), rippleEl = $('ripple');
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const drops = [0, 1, 2, 3].map(() => {
+      const e = document.createElementNS(SVGNS, 'ellipse');
+      e.setAttribute('fill', '#D59A2E'); e.setAttribute('opacity', '0');
+      dropsG.appendChild(e); return e;
+    });
+
+    // Write a style only when it changes (keeps the live loop cheap).
+    const cache = new WeakMap();
+    function css(el, prop, val) {
+      let m = cache.get(el); if (!m) { m = {}; cache.set(el, m); }
+      if (m[prop] !== val) { m[prop] = val; el.style.setProperty(prop, val); }
+    }
+    function attr(el, name, val) {
+      let m = cache.get(el); if (!m) { m = {}; cache.set(el, m); }
+      const k = '@' + name;
+      if (m[k] !== val) { m[k] = val; el.setAttribute(name, val); }
+    }
+    function text(el, val) {
+      let m = cache.get(el); if (!m) { m = {}; cache.set(el, m); }
+      if (m.$t !== val) { m.$t = val; el.textContent = val; }
+    }
+
+    /* ------------------------------------------------------------------
+       Stage scale + brushed steel counter
+    ------------------------------------------------------------------ */
+    let stageScale = 1, stageLeft = 0;
+    function fitStage() {
+      stageScale = Math.min(innerWidth / 1440, innerHeight / 900);
+      stageLeft = (innerWidth - 1440 * stageScale) / 2;
+      stage.style.transform = `translate(${stageLeft.toFixed(2)}px, 0) scale(${stageScale.toFixed(5)})`;
+      document.documentElement.style.setProperty('--s', stageScale.toFixed(5));
+    }
+
+    function drawSteel() {
+      const cv = $('steel');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(2, Math.round(innerWidth * dpr)), H = Math.max(2, Math.round(innerHeight * dpr));
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      // 1. Light: a broad diagonal sheen band from the overhead softbox plus a softer second band.
+      const g = ctx.createLinearGradient(0, 0, W, H * 0.55);
+      g.addColorStop(0.00, '#737A81');
+      g.addColorStop(0.12, '#9AA1A7');
+      g.addColorStop(0.26, '#D6DADE');
+      g.addColorStop(0.33, '#CBD0D4');
+      g.addColorStop(0.47, '#8D949B');
+      g.addColorStop(0.62, '#A8AEB4');
+      g.addColorStop(0.76, '#C8CDD2');
+      g.addColorStop(0.89, '#8E959C');
+      g.addColorStop(1.00, '#6F767D');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const r1 = ctx.createRadialGradient(W * 0.30, H * 0.30, 0, W * 0.30, H * 0.30, W * 0.42);
+      r1.addColorStop(0, 'rgba(255,255,255,0.20)'); r1.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = r1; ctx.fillRect(0, 0, W, H);
+      const r2 = ctx.createRadialGradient(W * 0.5, H * 0.55, W * 0.25, W * 0.5, H * 0.55, W * 0.75);
+      r2.addColorStop(0, 'rgba(20,26,32,0)'); r2.addColorStop(1, 'rgba(20,26,32,0.30)');
+      ctx.fillStyle = r2; ctx.fillRect(0, 0, W, H);
+
+      // 2. Grain: horizontal brushing = per-row tone + long box-blurred streaks + fine noise (seeded).
+      const img = ctx.getImageData(0, 0, W, H);
+      const d = img.data;
+      let seed = 20261206;
+      const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const noise = new Float32Array(W);
+      const pre = new Float32Array(W + 1);
+      let rowWalk = 0;
+      for (let y = 0; y < H; y++) {
+        rowWalk = rowWalk * 0.86 + (rnd() - 0.5) * 0.8;
+        const rowTone = (rnd() - 0.5) * 4 + rowWalk * 2.6;
+        for (let x = 0; x < W; x++) noise[x] = rnd() - 0.5;
+        pre[0] = 0;
+        for (let x = 0; x < W; x++) pre[x + 1] = pre[x] + noise[x];
+        const rad = Math.round((40 + rnd() * 220) * dpr);
+        const amp = 15 + rnd() * 14;
+        let i = y * W * 4;
+        for (let x = 0; x < W; x++, i += 4) {
+          const a = x - rad < 0 ? 0 : x - rad;
+          const b = x + rad + 1 > W ? W : x + rad + 1;
+          const streak = (pre[b] - pre[a]) / Math.sqrt(b - a);
+          const v = rowTone + streak * amp + noise[x] * 2.6;
+          d[i] = d[i] + v * 0.97;
+          d[i + 1] = d[i + 1] + v * 0.99;
+          d[i + 2] = d[i + 2] + v * 1.02;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    /* ------------------------------------------------------------------
+       Colourise the grey photo daubs per pigment (gradient map)
+    ------------------------------------------------------------------ */
+    function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    function buildLUT(c) {
+      const deep = hex(c[0]), base = hex(c[1]), light = hex(c[2]), spec = hex(c[3]);
+      const shade = deep.map((v) => v * 0.55);
+      const stops = [[0, shade], [0.16, deep], [0.38, base], [0.6, light], [0.82, spec], [1, [255, 255, 255]]];
+      const lut = new Uint8ClampedArray(256 * 3);
+      for (let i = 0; i < 256; i++) {
+        const x = i / 255;
+        let k = 0; while (k < stops.length - 2 && x > stops[k + 1][0]) k++;
+        const [x0, c0] = stops[k], [x1, c1] = stops[k + 1];
+        const u = sat((x - x0) / (x1 - x0));
+        for (let j = 0; j < 3; j++) lut[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * u;
+      }
+      return lut;
+    }
+    function colouriseDaubs(variants) {
+      PIGS.forEach((p, i) => {
+        const src = variants[i % 3];
+        const cv = daubEls[p.id];
+        cv.width = src.naturalWidth; cv.height = src.naturalHeight;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(src, 0, 0);
+        const im = ctx.getImageData(0, 0, cv.width, cv.height);
+        const d = im.data, lut = buildLUT(p.c);
+        for (let k = 0; k < d.length; k += 4) {
+          const L = d[k];
+          const x = clamp(Math.round(((L - 62) / 178) * 255), 0, 255);
+          d[k] = lut[x * 3]; d[k + 1] = lut[x * 3 + 1]; d[k + 2] = lut[x * 3 + 2];
+        }
+        ctx.putImageData(im, 0, 0);
+      });
+    }
+
+    /* ------------------------------------------------------------------
+       State: one model drives the live page and the scripted capture
+    ------------------------------------------------------------------ */
+    const FLY = 0.48, DROP = 0.26, POUR_T = 1.52, TOOL_FLY = 0.6, OUT = 0.26;
+    const landTime = (e) => e.at + (e.auto ? DROP : FLY);
+
+    const SCRIPT = {
+      openAt: 0.42,
+      pigs: [
+        { id: 'titanium',  at: 1.00, slot: 0, auto: true },
+        { id: 'vermilion', at: 1.56, slot: 1 },
+        { id: 'cobalt',    at: 2.12, slot: 2 },
+        { id: 'ochre',     at: 2.66, slot: 3 }
+      ],
+      oils: [{ id: 'walnut', at: 3.22 }],
+      tools: [{ id: 'knife', at: 4.62 }],
+      receiptAt: 5.62, receiptCloseAt: null, checkedAt: null
+    };
+    function freshState() {
+      return { openAt: null, pigs: [], oils: [], tools: [], receiptAt: null, receiptCloseAt: null, checkedAt: null, history: [] };
+    }
+    let live = freshState();
+    let t0 = performance.now();
+    let seeking = false;
+    const now = () => (performance.now() - t0) / 1000;
+
+    const alive = (e, t) => t >= e.at && !(e.removedAt != null && t >= e.removedAt + OUT);
+    const present = (e, t) => t >= e.at && !(e.removedAt != null && t >= e.removedAt);
+
+    function itemsAt(S, t) {
+      const pigs = S.pigs.filter((e) => present(e, t) && t >= landTime(e));
+      const oil = S.oils.filter((e) => present(e, t) && t >= e.at + 0.6).pop() || null;
+      const tool = S.tools.filter((e) => present(e, t) && t >= e.at + TOOL_FLY).pop() || null;
+      return { pigs, oil, tool };
+    }
+
+    function totalAt(S, t) {
+      if (S.openAt == null || t < S.openAt) return BOX_PRICE + 4;
+      let v = BOX_PRICE;
+      const ramp = (a) => easeOutCubic((t - a) / 0.35);
+      S.pigs.forEach((e) => {
+        const lt = landTime(e);
+        if (t < lt && !e.auto) return;
+        let k = e.auto ? 1 : ramp(lt);
+        if (e.removedAt != null && t >= e.removedAt) k *= 1 - ramp(e.removedAt);
+        v += PIG[e.id].price * k;
+      });
+      S.tools.forEach((e) => {
+        const lt = e.at + TOOL_FLY;
+        if (t < lt) return;
+        let k = ramp(lt);
+        if (e.removedAt != null && t >= e.removedAt) k *= 1 - ramp(e.removedAt);
+        v += TOOLS[e.id].price * k;
+      });
+      return v;
+    }
+
+    function slipOpenAt(S, t) {
+      return S.receiptAt != null && t >= S.receiptAt && !(S.receiptCloseAt != null && t >= S.receiptCloseAt);
+    }
+    function statusAt(S, t) {
+      let best = { t: -1, msg: 'Titanium White base.', col: PIG.titanium.c[1] };
+      const push = (et, msg, col) => { if (et <= t && et >= best.t) best = { t: et, msg, col }; };
+      S.pigs.forEach((e) => {
+        const p = PIG[e.id];
+        push(landTime(e) - 0.02, e.auto ? `${p.name} base.` : `${p.name} added.`, p.c[1]);
+        if (e.removedAt != null) push(e.removedAt, `${p.name} removed.`, p.c[1]);
+      });
+      S.oils.forEach((e) => { push(e.at + 0.6, OILS[e.id].msg, OILS[e.id].dot); if (e.removedAt != null) push(e.removedAt, 'Oil wiped off.', OILS[e.id].dot); });
+      S.tools.forEach((e) => { push(e.at + TOOL_FLY, `${TOOLS[e.id].name} packed.`, '#0B5C60'); if (e.removedAt != null) push(e.removedAt, `${TOOLS[e.id].name} unpacked.`, '#0B5C60'); });
+      if (S.receiptAt != null) push(S.receiptAt, 'One very rich palette.', '#0B5C60');
+      if (S.checkedAt != null) push(S.checkedAt, 'Commission confirmed.', '#2F7A4E');
+      return best;
+    }
+
+    /* ------------------------------------------------------------------
+       Render(t): everything on screen is a pure function of (state, t)
+    ------------------------------------------------------------------ */
+    let lastReceiptKey = '';
+    let hoverMap = null; // capture: { key: 0..1 }
+
+    function render(S, t) {
+      const open = S.openAt != null && t >= S.openAt;
+      const dto = open ? t - S.openAt : -1;
+
+      /* Hero -> workbench */
+      const heroOut = open ? easeOutCubic(dto / 0.34) : 0;
+      css(heroCopy, 'opacity', (1 - heroOut).toFixed(3));
+      css(heroCopy, 'transform', `translate3d(${(-26 * heroOut).toFixed(2)}px,0,0)`);
+      css(heroCopy, 'visibility', heroOut >= 1 ? 'hidden' : 'visible');
+      const ctaOut = open ? easeOutCubic(dto / 0.22) : 0;
+      css(ctaOpen, 'opacity', (1 - ctaOut).toFixed(3));
+      css(ctaOpen, 'transform', `translate(-50%,-50%) translate3d(0,${(14 * ctaOut).toFixed(2)}px,0) scale(${(1 - 0.04 * ctaOut).toFixed(4)})`);
+      css(ctaOpen, 'visibility', ctaOut >= 1 ? 'hidden' : 'visible');
+
+      // Box settles from its hero pose (slightly larger, higher) into the workbench.
+      const breath = open ? 0 : Math.sin(t * 2.1) * 1.6;
+      const pose = open ? spring(dto - 0.1, 10, 0.82) : 0;
+      const poseT = `translate3d(0,${(lerp(-30, 0, pose) + breath).toFixed(2)}px,0) scale(${lerp(1.06, 1, pose).toFixed(4)})`;
+      css(boxWrap, 'transform', poseT);
+
+      // Lid: lifts toward the camera, then sweeps up and off the counter.
+      const lift = open ? easeOutCubic(dto / 0.26) : 0;
+      const exit = open ? easeInCubic((dto - 0.16) / 0.4) : 0;
+      css(boxLid, 'transform', `${poseT} translate3d(${(30 * exit).toFixed(2)}px,${(-54 * lift - 980 * exit).toFixed(2)}px,0) rotate(${(2.5 * exit).toFixed(2)}deg) scale(${(1 + 0.05 * lift + 0.22 * exit).toFixed(4)})`);
+      css(boxLid, 'visibility', dto > 0.57 ? 'hidden' : 'visible');
+      // The interior is in the lid's shade for the first instant of the lift.
+      css(lidShade, 'opacity', (open ? 1 - smooth(0.02, 0.34, dto) : 0).toFixed(3));
+
+      /* Workbench pop-ins (springs, staggered) */
+      PIGS.forEach((p, i) => {
+        const el = panEls[p.id];
+        const k = open ? spring(dto - 0.3 - i * 0.035, 15, 0.66) : 0;
+        const a = open ? sat((dto - 0.3 - i * 0.035) / 0.16) : 0;
+        // Press when picked.
+        let press = 0;
+        S.pigs.forEach((e) => { if (e.id === p.id && !e.auto) { const d = t - e.at; if (d >= 0 && d < 0.32) press = Math.max(press, Math.sin(Math.PI * d / 0.32) * Math.exp(-d * 3)); } });
+        css(el, 'opacity', a.toFixed(3));
+        css(el, 'transform', `translate3d(${((1 - k) * -20).toFixed(2)}px,${((1 - k) * 10).toFixed(2)}px,0) scale(${(lerp(0.92, 1, k) * (1 - 0.05 * press)).toFixed(4)})`);
+        css(el, 'pointer-events', a > 0.5 ? 'auto' : 'none');
+        const on = S.pigs.some((e) => e.id === p.id && present(e, t) && t >= e.at);
+        panLabel[p.id].classList.toggle('on', on);
+        // Dust puff from the scoop.
+        const pick = S.pigs.filter((e) => e.id === p.id && !e.auto && t >= e.at && t < e.at + 0.7).pop();
+        const pc = PAN_CENTER[i];
+        if (pick) {
+          const d = t - pick.at, u = easeOutCubic(sat(d / 0.6));
+          css(puffCloud[p.id], 'opacity', (0.55 * sat(d / 0.06) * (1 - smooth(0.12, 0.62, d))).toFixed(3));
+          css(puffCloud[p.id], 'transform', `translate3d(${pc.x.toFixed(2)}px,${(pc.y - 18 * u).toFixed(2)}px,0) scale(${lerp(0.35, 1.25, u).toFixed(3)})`);
+        } else css(puffCloud[p.id], 'opacity', '0');
+        puffEls[p.id].forEach((g) => {
+          if (!pick) { css(g.el, 'opacity', '0'); return; }
+          const d = t - pick.at - g.delay;
+          if (d < 0) { css(g.el, 'opacity', '0'); return; }
+          const u = easeOutCubic(sat(d / 0.6));
+          // specks burst up and out, then settle back under gravity
+          const x = pc.x + Math.cos(g.ang) * g.dist * u, y = pc.y + Math.sin(g.ang) * g.dist * u + g.fall * d * d * 4;
+          css(g.el, 'opacity', (0.9 * (1 - smooth(0.25, 0.62, d)) * sat(d / 0.03)).toFixed(3));
+          css(g.el, 'transform', `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${g.size.toFixed(3)})`);
+        });
+      });
+      OIL_IDS.forEach((id, i) => {
+        const el = bottleEls[id];
+        const k = open ? spring(dto - 0.5 - i * 0.06, 14, 0.62) : 0;
+        const a = open ? sat((dto - 0.5 - i * 0.06) / 0.16) : 0;
+        css(el, 'opacity', a.toFixed(3));
+        css(el, 'transform', `translate3d(0,${((1 - k) * -26).toFixed(2)}px,0)`);
+        css(el, 'pointer-events', a > 0.5 ? 'auto' : 'none');
+      });
+      TOOL_IDS.forEach((id, i) => {
+        const el = toolEls[id];
+        const k = open ? spring(dto - 0.54 - i * 0.06, 14, 0.66) : 0;
+        const a = open ? sat((dto - 0.54 - i * 0.06) / 0.16) : 0;
+        css(el, 'opacity', a.toFixed(3));
+        css(el, 'transform', `translate3d(${((1 - k) * 24).toFixed(2)}px,0,0)`);
+        css(el, 'pointer-events', a > 0.5 ? 'auto' : 'none');
+      });
+      const dk = open ? spring(dto - 0.56, 13, 0.7) : 0;
+      css(dock, 'opacity', (open ? sat((dto - 0.56) / 0.18) : 0).toFixed(3));
+      css(dock, 'transform', `translate3d(0,${((1 - dk) * 26).toFixed(2)}px,0)`);
+      css(dock, 'pointer-events', dto > 0.6 ? 'auto' : 'none');
+
+      /* Daubs: fly from the pan, land on the palette with a squash spring */
+      PIGS.forEach((p, i) => {
+        const el = daubEls[p.id], sh = daubShadowEls[p.id];
+        const e = S.pigs.filter((x) => x.id === p.id && alive(x, t)).pop();
+        if (!e) { css(el, 'opacity', '0'); css(sh, 'opacity', '0'); return; }
+        const slot = SLOTS[e.slot % SLOTS.length];
+        const dt = t - e.at;
+        let x, y, sx = 1, sy = 1, rot = 0, op = 1, h = 0;
+        const dur = e.auto ? DROP : FLY;
+        if (dt < dur) {
+          if (e.auto) {
+            const u = dt / DROP;
+            x = slot.x; y = slot.y - 150 * (1 - easeInQuad(u));
+            h = 1 - easeInQuad(u);
+            sx = sy = 1 + 0.32 * h;
+            op = sat(dt / 0.07);
+          } else {
+            const u = easeInOutCubic(dt / FLY);
+            const src = PAN_CENTER[i];
+            const ctrl = { x: (src.x + slot.x) / 2 + 20, y: Math.min(src.y, slot.y) - 170 };
+            const q = qbez(src, ctrl, slot, u);
+            x = q.x; y = q.y;
+            h = Math.sin(Math.PI * u);
+            const s = lerp(0.52, 1, u) + 0.32 * h;
+            sx = sy = s; rot = lerp(-28, 0, u);
+            op = sat(dt / 0.05);
+          }
+        } else {
+          const v = dt - dur;
+          const w = 0.17 * Math.exp(-7.5 * v) * Math.cos(2 * Math.PI * 2.7 * v);
+          x = slot.x; y = slot.y; sx = 1 + w; sy = 1 - w;
+        }
+        if (e.removedAt != null && t >= e.removedAt) {
+          const k = 1 - easeInCubic((t - e.removedAt) / OUT);
+          op *= k; sx *= lerp(0.6, 1, k); sy *= lerp(0.6, 1, k);
+        }
+        css(el, 'opacity', op.toFixed(3));
+        css(el, 'z-index', dt < dur ? '41' : String(15 + Math.round(slot.y / 10)));
+        css(el, 'transform', `translate3d(${(x - DAUB_W / 2).toFixed(2)}px,${(y - DAUB_H * 0.64).toFixed(2)}px,0) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`);
+        // Shadow: ground track, offset to the lower right with height, softer and fainter in the air.
+        let gx, gy;
+        if (e.auto || dt >= dur) { gx = slot.x; gy = slot.y; }
+        else { const u = easeInOutCubic(dt / FLY); gx = lerp(PAN_CENTER[i].x, slot.x, u); gy = lerp(PAN_CENTER[i].y, slot.y, u); }
+        const shs = (dt < dur ? lerp(0.6, 1, e.auto ? 1 : easeInOutCubic(dt / FLY)) : 1) * (1 + 0.7 * h);
+        css(sh, 'z-index', dt < dur ? '40' : String(14 + Math.round(slot.y / 10)));
+        css(sh, 'opacity', (op * (0.62 - 0.56 * h)).toFixed(3));
+        css(sh, 'transform', `translate3d(${(gx - 32 + 3 + h * 28).toFixed(2)}px,${(gy - 20 + 6 + h * 46).toFixed(2)}px,0) scale(${(shs * sx).toFixed(4)},${(shs * sy).toFixed(4)})`);
+      });
+
+      /* Oil: bottle lifts, glides over the palette, tilts, pours; a pool spreads on the porcelain */
+      const oilE = S.oils.filter((e) => alive(e, t)).pop() || null;
+      let streamOn = 0, tip = null, poolK = 0;
+      OIL_IDS.forEach((id) => {
+        const mv = bottleMover[id], contact = bottleContact[id], cast = bottleCast[id];
+        const active = oilE && oilE.id === id && t >= oilE.at && t < oilE.at + POUR_T;
+        bottleLabel[id].classList.toggle('on', Boolean(oilE && oilE.id === id && t >= oilE.at + 0.6 && !(oilE.removedAt != null && t >= oilE.removedAt)));
+        css(bottleEls[id], 'z-index', active ? '33' : '30');
+        if (!active) {
+          css(mv, 'transform', 'translate3d(0,0,0)');
+          css(contact, 'opacity', '1'); css(contact, 'transform', 'scale(1)');
+          css(cast, 'opacity', '1'); css(cast, 'transform', 'translate3d(0,0,0)');
+          return;
+        }
+        const dt = t - oilE.at;
+        const R = { x: BOTTLE_X[id], y: BOTTLE_REST_Y };
+        const tipLocal = (BH / 2) * POUR_S;
+        const rad = POUR_ROT * Math.PI / 180;
+        const TIP = { x: PAL.x, y: PAL.y - 92 };
+        const P = { x: TIP.x - tipLocal * Math.sin(rad), y: TIP.y + tipLocal * Math.cos(rad) };
+        let x, y, rot, s, air;
+        if (dt < 0.42) {
+          const u = easeInOutCubic(dt / 0.42);
+          x = lerp(R.x, P.x, u); y = lerp(R.y, P.y, u) - Math.sin(Math.PI * u) * 30;
+          rot = POUR_ROT * easeInOutCubic((dt - 0.06) / 0.36);
+          s = lerp(1, POUR_S, u); air = easeOutCubic(dt / 0.2);
+        } else if (dt < 1.12) {
+          const v = dt - 0.42;
+          x = P.x + Math.sin(v * 2 * Math.PI * 1.1) * 2.2; y = P.y;
+          rot = POUR_ROT - 5 * Math.sin(Math.PI * v / 0.7);
+          s = POUR_S; air = 1;
+        } else {
+          const v = dt - 1.12, u = easeInOutCubic(v / 0.4);
+          x = lerp(P.x, R.x, u); y = lerp(P.y, R.y, u) - Math.sin(Math.PI * u) * 24;
+          rot = POUR_ROT * (1 - spring(v, 11, 0.58));
+          s = lerp(POUR_S, 1, u); air = 1 - easeInCubic(v / 0.4);
+        }
+        const dx = x - R.x, dy = y - R.y;
+        css(mv, 'transform', `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`);
+        css(contact, 'opacity', (1 - air).toFixed(3));
+        css(contact, 'transform', `scale(${(1 + air * 0.4).toFixed(3)})`);
+        css(cast, 'opacity', (1 + 0.6 * air).toFixed(3));
+        css(cast, 'transform', `translate3d(${(dx + air * 34).toFixed(2)}px,${(dy + air * 64).toFixed(2)}px,0) rotate(${(rot * 0.92).toFixed(2)}deg) scale(${(1 + air * 0.5).toFixed(3)},${(1 + air * 0.2).toFixed(3)})`);
+        const r = rot * Math.PI / 180;
+        tip = { x: x + (BH / 2) * s * Math.sin(r), y: y - (BH / 2) * s * Math.cos(r) };
+        streamOn = smooth(0.4, 0.48, dt) * (1 - smooth(1.04, 1.13, dt));
+      });
+
+      if (streamOn > 0.002 && tip) {
+        const dt = t - oilE.at;
+        const end = { x: PAL.x, y: PAL.y - 4 };
+        const wob = Math.sin(dt * 23) * 1.4;
+        const c = { x: (tip.x + end.x) / 2 - 3 + wob, y: (tip.y + end.y) / 2 };
+        const d = `M${tip.x.toFixed(1)} ${tip.y.toFixed(1)} Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+        const dh = `M${(tip.x - 0.8).toFixed(1)} ${(tip.y + 1).toFixed(1)} Q${(c.x - 0.8).toFixed(1)} ${c.y.toFixed(1)} ${(end.x - 0.8).toFixed(1)} ${(end.y - 3).toFixed(1)}`;
+        attr(stream, 'd', d); attr(streamHi, 'd', dh); attr(streamEdge, 'd', d);
+        attr(streamEdge, 'opacity', (0.8 * streamOn).toFixed(3));
+        attr(streamEdge, 'stroke-width', lerp(3, 5.2, streamOn).toFixed(2));
+        attr(stream, 'opacity', (0.92 * streamOn).toFixed(3));
+        attr(streamHi, 'opacity', (0.85 * streamOn).toFixed(3));
+        attr(stream, 'stroke', OILS[oilE.id].dot === '#1F3F8F' ? '#D9C79A' : (oilE.id === 'linseed' ? '#D9A445' : '#C98A22'));
+        attr(stream, 'stroke-width', lerp(2.2, 4.0, streamOn).toFixed(2));
+        drops.forEach((el, k) => {
+          const ph = ((dt - 0.4) * 2.6 + k * 0.25) % 1;
+          const q = qbez(tip, c, end, ph);
+          attr(el, 'cx', (q.x + 0.4).toFixed(1)); attr(el, 'cy', q.y.toFixed(1));
+          attr(el, 'rx', '2.1'); attr(el, 'ry', (2.6 + ph * 1.4).toFixed(2));
+          attr(el, 'opacity', (streamOn * 0.9 * smooth(0, 0.15, ph) * (1 - smooth(0.85, 1, ph))).toFixed(3));
+        });
+      } else {
+        attr(stream, 'opacity', '0'); attr(streamHi, 'opacity', '0'); attr(streamEdge, 'opacity', '0');
+        drops.forEach((el) => attr(el, 'opacity', '0'));
+      }
+
+      // Pool: grows during the pour of the current oil; earlier oils stay at full size.
+      if (oilE) {
+        const dt = t - oilE.at;
+        const prior = S.oils.some((e) => e !== oilE && e.at < oilE.at && alive(e, t));
+        const grow = prior ? 1 : easeOutCubic((dt - 0.46) / 0.8);
+        poolK = grow;
+        let op = prior ? 1 : sat((dt - 0.46) / 0.12);
+        if (oilE.removedAt != null && t >= oilE.removedAt) op *= 1 - easeInCubic((t - oilE.removedAt) / OUT);
+        const wob = 1 + 0.035 * Math.exp(-3 * Math.max(0, dt - 1.1)) * Math.sin(dt * 12) * sat((dt - 0.5) / 0.2);
+        css(pool, 'opacity', op.toFixed(3));
+        css(pool, 'filter', OILS[oilE.id].filter);
+        css(pool, 'transform', `translate3d(${(PAL.x - POOL_W / 2).toFixed(2)}px,${(PAL.y - POOL_H / 2).toFixed(2)}px,0) scale(${(lerp(0.14, 1, poolK) * wob).toFixed(4)},${(lerp(0.14, 1, poolK) / wob).toFixed(4)})`);
+      } else {
+        css(pool, 'opacity', '0');
+      }
+
+      /* Tools: arc from the counter into the right compartment */
+      TOOL_IDS.forEach((id) => {
+        const o = TOOLS[id], pk = packedEls[id];
+        const e = S.tools.filter((x) => x.id === id && alive(x, t)).pop();
+        const taken = Boolean(e && present(e, t));
+        const ghost = e ? smooth(0, 0.2, t - e.at) * (taken ? 1 : 1 - sat((t - e.removedAt) / OUT)) : 0;
+        css(toolSrcImg[id], 'opacity', (1 - 0.72 * ghost).toFixed(3));
+        toolLabel[id].classList.toggle('on', taken);
+        if (!e) { css(pk, 'opacity', '0'); return; }
+        const dt = t - e.at;
+        const src = { x: TOOL_X, y: o.cy };
+        let x, y, rot, s, h = 0, op = 1;
+        if (dt < TOOL_FLY) {
+          const u = easeInOutCubic(dt / TOOL_FLY);
+          const ctrl = { x: (src.x + INSERT.x) / 2 + 30, y: Math.min(src.y, INSERT.y) - 190 };
+          const q = qbez(src, ctrl, INSERT, u);
+          x = q.x; y = q.y; h = Math.sin(Math.PI * u);
+          s = lerp(1, o.landS, u) + 0.16 * h;
+          rot = lerp(0, o.landRot, u) - 10 * h;
+          op = sat(dt / 0.05);
+        } else {
+          const v = dt - TOOL_FLY;
+          x = INSERT.x; y = INSERT.y;
+          s = o.landS * (1 + 0.05 * Math.exp(-9 * v) * Math.cos(2 * Math.PI * 2.8 * v));
+          rot = o.landRot + 2.5 * Math.exp(-8 * v) * Math.sin(2 * Math.PI * 2.4 * v);
+        }
+        if (e.removedAt != null && t >= e.removedAt) op *= 1 - easeInCubic((t - e.removedAt) / OUT);
+        css(pk, 'opacity', op.toFixed(3));
+        css(pk, 'z-index', dt < TOOL_FLY ? '42' : '12');
+        css(pk, 'transform', `translate3d(${(x - o.w / 2).toFixed(2)}px,${(y - o.h / 2).toFixed(2)}px,0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`);
+        // Light from the upper left: the cast shadow drifts down-right and softens with height.
+        const sx = 2 + h * 26, sy = 4 + h * 44, sb = 3 + h * 14;
+        css(pk, 'filter', `drop-shadow(0 ${(1 - h).toFixed(2)}px ${(0.8 + h).toFixed(2)}px rgba(10,12,14,${(0.42 * (1 - h)).toFixed(3)})) drop-shadow(${sx.toFixed(1)}px ${sy.toFixed(1)}px ${sb.toFixed(1)}px rgba(8,12,16,${(0.30 - 0.12 * h).toFixed(3)}))`);
+      });
+
+      /* Dock: status, rolling total, next step */
+      const st = statusAt(S, t);
+      text(stext, st.msg);
+      css(sdot, 'background', st.col);
+      const sk = st.t >= 0 ? easeOutCubic((t - st.t) / 0.26) : 1;
+      css(stext, 'opacity', sk.toFixed(3));
+      css(stext, 'transform', `translate3d(0,${((1 - sk) * 5).toFixed(2)}px,0)`);
+      css(sdot, 'transform', `scale(${lerp(0.4, 1, spring(t - st.t, 18, 0.5)).toFixed(3)})`);
+      text(totalEl, euro(totalAt(S, t)));
+      const it = itemsAt(S, t);
+      let next = 'Add pigments →';
+      if (it.pigs.length >= 2) next = it.oil ? (it.tool ? 'Finish box →' : 'Add a tool →') : 'Add oil →';
+      if (slipOpenAt(S, t)) next = 'Slip printed';
+      text(dockCta, next);
+
+      /* Receipt prints down from under the bar */
+      const key = it.pigs.map((e) => e.id).join(',') + '|' + (it.oil ? it.oil.id : '') + '|' + (it.tool ? it.tool.id : '') + '|' + (S.checkedAt != null && t >= S.checkedAt);
+      if (key !== lastReceiptKey) {
+        lastReceiptKey = key;
+        const rows = [['Studio Box', euro(BOX_PRICE), false]];
+        it.pigs.forEach((e) => rows.push([PIG[e.id].name, euro(PIG[e.id].price), false]));
+        if (it.oil) rows.push([OILS[it.oil.id].name, 'Incl.', true]);
+        if (it.tool) rows.push([TOOLS[it.tool.id].name, euro(TOOLS[it.tool.id].price), false]);
+        rRows.innerHTML = rows.map((r) => `<li${r[2] ? ' class="muted"' : ''}><span>${r[0]}</span><span>${r[1]}</span></li>`).join('');
+        let sum = BOX_PRICE;
+        it.pigs.forEach((e) => { sum += PIG[e.id].price; });
+        if (it.tool) sum += TOOLS[it.tool.id].price;
+        rTotal.textContent = euro(sum);
+        const done = S.checkedAt != null && t >= S.checkedAt;
+        rCheckout.textContent = done ? 'Commission confirmed' : 'Checkout';
+        rCheckout.classList.toggle('done', done);
+      }
+      let pr = 0;
+      if (S.receiptAt != null && t >= S.receiptAt) {
+        pr = spring(t - S.receiptAt, 13, 0.72);
+        if (S.receiptCloseAt != null && t >= S.receiptCloseAt) pr *= 1 - easeInCubic((t - S.receiptCloseAt) / 0.3);
+      }
+      css(paper, 'transform', `translate3d(0,${((pr - 1) * 104).toFixed(3)}%,0)`);
+      css(paper, 'visibility', pr > 0.001 ? 'visible' : 'hidden');
+      paper.classList.toggle('live', pr > 0.8);
+    }
+
+    /* ------------------------------------------------------------------
+       Capture cursor (stage coordinates) + scripted hovers / clicks
+    ------------------------------------------------------------------ */
+    function stagePoint(el) {
+      let x = 0, y = 0, n = el;
+      while (n && n !== stage) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
+    }
+    let CUR = null;
+    function buildCursorPath() {
+      const dockP = { x: dock.offsetLeft + dockCta.offsetLeft + dockCta.offsetWidth / 2, y: dock.offsetTop + dockCta.offsetTop + dockCta.offsetHeight / 2 };
+      render(SCRIPT, 7.4);
+      const chk = stagePoint(rCheckout);
+      lastReceiptKey = '';
+      const P = {
+        start: { x: 980, y: 880 },
+        open: { x: 742, y: 806 },
+        verm: { x: PAN_CENTER[2].x + 4, y: PAN_CENTER[2].y + 6 },
+        cobalt: { x: PAN_CENTER[3].x + 4, y: PAN_CENTER[3].y + 6 },
+        ochre: { x: PAN_CENTER[1].x + 4, y: PAN_CENTER[1].y + 6 },
+        walnut: { x: BOTTLE_X.walnut + 4, y: 186 },
+        knife: { x: TOOL_X - 30, y: TOOLS.knife.cy + 4 },
+        finish: { x: dockP.x + 6, y: dockP.y + 4 },
+        checkout: { x: chk.x + 10, y: chk.y + 6 }
+      };
+      // [t0, t1, from, to, arc]
+      const segs = [
+        [0.00, 0.34, 'start', 'open', 0],
+        [0.52, 1.36, 'open', 'verm', -60],
+        [1.66, 2.02, 'verm', 'cobalt', -16],
+        [2.22, 2.56, 'cobalt', 'ochre', -12],
+        [2.76, 3.14, 'ochre', 'walnut', -40],
+        [3.90, 4.50, 'walnut', 'knife', 30],
+        [4.80, 5.48, 'knife', 'finish', 20],
+        [5.80, 6.52, 'finish', 'checkout', -50]
+      ];
+      const clicks = [[0.42, 'open'], [1.56, 'verm'], [2.12, 'cobalt'], [2.66, 'ochre'], [3.22, 'walnut'], [4.62, 'knife'], [5.60, 'finish']];
+      CUR = { P, segs, clicks };
+    }
+    function cursorAt(t) {
+      const { P, segs } = CUR;
+      let pos = P[segs[0][2]];
+      for (let i = 0; i < segs.length; i++) {
+        const [a, b, f, to, arc] = segs[i];
+        if (t < a) { pos = P[f]; break; }
+        if (t <= b) {
+          const u = easeInOutCubic((t - a) / (b - a));
+          pos = { x: lerp(P[f].x, P[to].x, u), y: lerp(P[f].y, P[to].y, u) + Math.sin(Math.PI * u) * arc };
+          break;
+        }
+        pos = P[to];
+      }
+      // Idle micro-drift while parked (keeps the hand alive, deterministic).
+      return { x: pos.x + Math.sin(t * 1.7) * 1.2, y: pos.y + Math.cos(t * 1.3) * 0.9 };
+    }
+    // Hover amount for each scripted target: ramps up on arrival, down on departure.
+    function hoverAt(t) {
+      const { segs } = CUR;
+      const m = {};
+      for (let i = 0; i < segs.length; i++) {
+        const target = segs[i][3];
+        const arrive = segs[i][1];
+        const leave = i + 1 < segs.length ? segs[i + 1][0] : 99;
+        m[target] = Math.max(m[target] || 0, smooth(arrive - 0.14, arrive + 0.04, t) * (1 - smooth(leave, leave + 0.14, t)));
+      }
+      return m;
+    }
+    function renderCursor(t) {
+      const c = cursorAt(t);
+      css(cursorEl, 'transform', `translate3d(${(c.x - 6).toFixed(2)}px,${(c.y - 4).toFixed(2)}px,0)`);
+      const hv = hoverAt(t);
+      css(ctaOpen, '--h', (hv.open || 0).toFixed(3));
+      css(panEls.vermilion, '--h', (hv.verm || 0).toFixed(3));
+      css(panEls.cobalt, '--h', (hv.cobalt || 0).toFixed(3));
+      css(panEls.ochre, '--h', (hv.ochre || 0).toFixed(3));
+      css(bottleEls.walnut, '--h', (hv.walnut || 0).toFixed(3));
+      css(toolEls.knife, '--h', (hv.knife || 0).toFixed(3));
+      css(dockCta, '--h', (hv.finish || 0).toFixed(3));
+      css(rCheckout, '--h', (hv.checkout || 0).toFixed(3));
+      let r = -1, rp = null;
+      CUR.clicks.forEach(([ct, k]) => { if (t >= ct && t < ct + 0.34) { r = (t - ct) / 0.34; rp = cursorAt(ct); } });
+      if (r >= 0) {
+        css(rippleEl, 'opacity', ((1 - r) * 0.9).toFixed(3));
+        css(rippleEl, 'transform', `translate3d(${rp.x.toFixed(1)}px,${rp.y.toFixed(1)}px,0) scale(${(0.35 + 0.9 * easeOutCubic(r)).toFixed(3)})`);
+      } else css(rippleEl, 'opacity', '0');
+      // Press: buttons dip slightly while the click lands.
+      let press = 0;
+      CUR.clicks.forEach(([ct, k]) => { if ((k === 'open' || k === 'finish') && t >= ct - 0.06 && t < ct + 0.12) press = Math.sin(Math.PI * (t - ct + 0.06) / 0.18); });
+      const nearOpen = t < 1;
+      css(ctaOpen, 'scale', nearOpen ? (1 - 0.04 * press).toFixed(3) : '1');
+      css(dockCta, 'scale', !nearOpen ? (1 - 0.05 * press).toFixed(3) : '1');
+    }
+
+    /* ------------------------------------------------------------------
+       Live interaction
+    ------------------------------------------------------------------ */
+    function openLive() {
+      if (seeking || live.openAt != null) return;
+      const t = now();
+      live.openAt = t;
+      live.pigs.push({ id: 'titanium', at: t + 0.58, slot: 0, auto: true });
+    }
+    function freeSlot() {
+      const used = new Set(live.pigs.filter((e) => e.removedAt == null).map((e) => e.slot));
+      for (let i = 0; i < SLOTS.length; i++) if (!used.has(i)) return i;
+      return 0;
+    }
+    ctaOpen.addEventListener('click', openLive);
+    $('nav-build').addEventListener('click', openLive);
+    $('nav-home').addEventListener('click', () => { if (seeking) return; live = freshState(); t0 = performance.now(); lastReceiptKey = ''; });
+
+    function ready(t) { return !seeking && live.openAt != null && t >= live.openAt + 0.6; }
+
+    PIGS.forEach((p) => panEls[p.id].addEventListener('click', () => {
+      const t = now(); if (!ready(t)) return;
+      const cur = live.pigs.find((e) => e.id === p.id && e.removedAt == null);
+      if (cur) { if (t < landTime(cur)) return; cur.removedAt = t; live.history.push({ type: 'unpig', e: cur }); return; }
+      const e = { id: p.id, at: t, slot: freeSlot() };
+      live.pigs.push(e); live.history.push({ type: 'pig', e });
+    }));
+    OIL_IDS.forEach((id) => bottleEls[id].addEventListener('click', () => {
+      const t = now(); if (!ready(t)) return;
+      const last = live.oils.filter((e) => e.removedAt == null).pop();
+      if (last && t < last.at + POUR_T) return;
+      const e = { id, at: t }; live.oils.push(e); live.history.push({ type: 'oil', e });
+    }));
+    TOOL_IDS.forEach((id) => toolEls[id].addEventListener('click', () => {
+      const t = now(); if (!ready(t)) return;
+      const cur = live.tools.filter((e) => e.removedAt == null).pop();
+      if (cur && cur.id === id) return;
+      if (cur) cur.removedAt = t;
+      const e = { id, at: t }; live.tools.push(e); live.history.push({ type: 'tool', e, prev: cur || null });
+    }));
+    dockCta.addEventListener('click', () => {
+      const t = now(); if (!ready(t)) return;
+      const it = itemsAt(live, t);
+      if (it.pigs.length < 2) {
+        const pick = PIGS.find((p) => !live.pigs.some((e) => e.id === p.id && e.removedAt == null));
+        if (pick) { const e = { id: pick.id, at: t, slot: freeSlot() }; live.pigs.push(e); live.history.push({ type: 'pig', e }); }
+      } else if (!it.oil) {
+        if (!live.oils.some((e) => e.removedAt == null && t < e.at + POUR_T)) { const e = { id: 'walnut', at: t }; live.oils.push(e); live.history.push({ type: 'oil', e }); }
+      } else if (!it.tool) {
+        if (!live.tools.some((e) => e.removedAt == null)) { const e = { id: 'knife', at: t }; live.tools.push(e); live.history.push({ type: 'tool', e, prev: null }); }
+      } else if (!slipOpenAt(live, t)) {
+        live.receiptAt = t; live.receiptCloseAt = null; live.checkedAt = null;
+      }
+    });
+    undoBtn.addEventListener('click', () => {
+      const t = now(); if (!ready(t)) return;
+      if (live.receiptAt != null && live.receiptCloseAt == null) { live.receiptCloseAt = t; return; }
+      const h = live.history.pop(); if (!h) return;
+      if (h.type === 'pig' || h.type === 'oil') { h.e.removedAt = t; }
+      else if (h.type === 'unpig') { const e = { id: h.e.id, at: t, slot: freeSlot() }; live.pigs.push(e); }
+      else if (h.type === 'tool') { h.e.removedAt = t; if (h.prev) { live.tools.push({ id: h.prev.id, at: t }); } }
+    });
+    rCheckout.addEventListener('click', () => { if (!seeking && live.checkedAt == null) live.checkedAt = now(); });
+    rEdit.addEventListener('click', () => { if (!seeking) { live.receiptCloseAt = now(); live.checkedAt = null; } });
+    const howCard = $('how-card'), howBtn = $('how-btn');
+    const toggleHow = () => { const o = howCard.classList.toggle('open'); howBtn.setAttribute('aria-expanded', String(o)); };
+    howBtn.addEventListener('click', toggleHow);
+    $('nav-guide').addEventListener('click', toggleHow);
+
+    /* ------------------------------------------------------------------
+       Boot: fonts + images + steel + daubs, then the capture contract
+    ------------------------------------------------------------------ */
+    let isReady = false;
+    window.__ready = () => isReady;
+    window.__seek = function (t) {
+      seeking = true;
+      const tt = Number.isFinite(t) ? Math.max(0, t) : 0;
+      howCard.classList.remove('open');
+      render(SCRIPT, tt);
+      if (CUR) renderCursor(tt);
+    };
+
+    fitStage();
+    drawSteel();
+    let resizeTimer = 0;
+    addEventListener('resize', () => {
+      fitStage();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(drawSteel, 140);
+    });
+
+    const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(im); im.src = src; });
+    const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]) : Promise.resolve();
+    const domImgs = Array.from(document.images).map((im) => (im.complete ? Promise.resolve() : new Promise((r) => { im.onload = r; im.onerror = r; })));
+    Promise.all([fontsReady, Promise.all([0, 1, 2].map((i) => loadImg(`assets/daub_${i}.png`))), ...domImgs]).then(([, variants]) => {
+      colouriseDaubs(variants);
+      return Promise.all(Array.from(document.images).map((im) => (im.decode ? im.decode().catch(() => {}) : null)));
+    }).then(() => {
+      buildCursorPath();
+      isReady = true;
+      if (seeking) return;
+      render(CAPTURE ? SCRIPT : live, CAPTURE ? 0 : now());
+      if (CAPTURE) renderCursor(0);
+    });
+
+    function tick() {
+      if (!seeking) render(live, now());
+      requestAnimationFrame(tick);
+    }
+    render(CAPTURE ? SCRIPT : live, 0);
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

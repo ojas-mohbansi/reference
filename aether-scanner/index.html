@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Velin — Every page, set live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0B0C0E; color: #E9ECEF;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  /* 1440×900 design space, scaled to fit */
+  #stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
+  #stage::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(900px 700px at 1010px 450px, rgba(120, 150, 160, 0.07), transparent 70%);
+  }
+
+  /* ---------- left column ---------- */
+  .top { position: absolute; left: 80px; top: 44px; width: 460px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: #F1F3F5; }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, #2A2E33, #191B1F); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); position: relative; overflow: hidden; }
+  .mark::after { content: ""; position: absolute; left: 3px; right: 3px; top: 10px; height: 2px; border-radius: 2px; background: #DFFBF3; box-shadow: 0 0 6px 1px rgba(150, 236, 214, 0.7); }
+  .nav { display: flex; gap: 26px; font-size: 13px; color: #7E858E; }
+  .nav span { cursor: pointer; }
+  .nav span:hover { color: #C9CED4; }
+
+  .hero { position: absolute; left: 80px; top: 262px; width: 470px; }
+  .hero h1 {
+    font-family: 'Bricolage Grotesque', sans-serif; font-weight: 500;
+    font-size: 66px; line-height: 0.98; letter-spacing: -0.045em; color: #F2F4F6;
+  }
+  .hero h1 span { color: #737B85; }
+  .hero p { margin-top: 26px; width: 380px; font-size: 15.5px; line-height: 1.58; color: #959CA5; }
+  .actions { margin-top: 32px; display: flex; align-items: center; gap: 22px; }
+  .btn {
+    height: 44px; padding: 0 20px; border-radius: 11px; border: none; cursor: pointer;
+    background: #ECEFF2; color: #0C0E11; font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,0.12), 0 10px 26px rgba(0,0,0,0.35);
+  }
+  .link { font-size: 14px; color: #A9AFB7; cursor: pointer; }
+  .link:hover { color: #E9ECEF; }
+
+  .readout { position: absolute; left: 80px; top: 748px; width: 300px; }
+  .meter { height: 1px; background: rgba(255,255,255,0.10); position: relative; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #BFEFE2; box-shadow: 0 0 8px rgba(150, 236, 214, 0.55); }
+  .readout div.t { margin-top: 12px; display: flex; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 11.5px; color: #6E7680; font-variant-numeric: tabular-nums; }
+  .readout b { color: #C5CBD2; font-weight: 500; }
+
+  /* ---------- the scanner ---------- */
+  .housing {
+    position: absolute; left: 660px; top: 22px; width: 700px; height: 856px; border-radius: 24px;
+    background: linear-gradient(180deg, #1D2024 0%, #16181B 55%, #121417 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), inset 0 0 0 1px rgba(255,255,255,0.06),
+                0 40px 80px rgba(0,0,0,0.55), 0 12px 24px rgba(0,0,0,0.35);
+  }
+  .bed {
+    position: absolute; left: 26px; top: 26px; width: 648px; height: 804px; border-radius: 10px; overflow: hidden;
+    background: radial-gradient(120% 70% at 50% 0%, #0E1216 0%, #07090B 70%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), inset 0 14px 30px rgba(0,0,0,0.6);
+    cursor: ns-resize; touch-action: none;
+  }
+  .ruler-top { position: absolute; left: 20px; right: 0; top: 0; height: 7px; opacity: 0.55;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 1px, transparent 1px 10px); }
+  .ruler-left { position: absolute; top: 10px; bottom: 0; left: 0; width: 7px; opacity: 0.55;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.22) 0 1px, transparent 1px 10px); }
+  .reg { position: absolute; left: 9px; top: 2px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid rgba(255,255,255,0.4); }
+
+  .page {
+    position: absolute; left: 20px; top: 10px; width: 540px; height: 764px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.35), 0 18px 40px rgba(0,0,0,0.55);
+    --b: 0px;
+  }
+  .layer { position: absolute; inset: 0; overflow: hidden; }
+  .band { position: absolute; left: 36px; right: 36px; }
+
+  /* printed magazine page */
+  .print { background: #EEF0EE; color: #16171A; font-family: 'Source Serif 4', Georgia, serif; clip-path: inset(var(--b) 0 0 0); }
+  .print .grain { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: 0.55; pointer-events: none; }
+  .print .shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(160, 236, 216, 0.0) 0, rgba(160, 236, 216, 0) var(--b), rgba(200, 245, 232, 0.30) calc(var(--b) + 6px), rgba(160, 236, 216, 0.0) calc(var(--b) + 70px), rgba(8, 12, 18, 0.00) calc(var(--b) + 30px), rgba(8, 12, 18, 0.24) calc(var(--b) + 260px), rgba(8, 12, 18, 0.28) 100%); }
+  .mast { top: 26px; height: 26px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #7B2346; }
+  .mast b { font-family: 'Bodoni Moda', serif; font-weight: 600; font-size: 14px; letter-spacing: 0.34em; }
+  .mast i { font-size: 9.5px; color: #4A4C52; }
+  .headline { top: 66px; height: 130px; font-family: 'Bodoni Moda', serif; font-weight: 600; font-size: 45px; line-height: 42px; letter-spacing: -0.012em; }
+  .headline em { font-weight: 500; color: #7B2346; }
+  .stand { top: 204px; font-size: 12.5px; line-height: 17px; font-style: italic; color: #33353A; width: 430px; }
+  .photo { top: 252px; height: 200px; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.1) saturate(0.86); display: block; }
+  .photo .dots { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: 0.38;
+    background: radial-gradient(circle, rgba(0,0,0,0.55) 0.75px, transparent 1.25px) 0 0 / 3px 3px; }
+  .inset { position: absolute; right: 50px; top: 386px; width: 112px; height: 112px; padding: 5px; background: #EEF0EE; box-shadow: 0 1px 0 rgba(0,0,0,0.08); }
+  .inset img { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.1) saturate(0.86); display: block; }
+  .caption { top: 458px; width: 300px; font-size: 8.5px; line-height: 11px; color: #4A4C52; font-style: italic; }
+  .body { top: 512px; height: 98px; display: grid; grid-template-columns: 224px 224px; gap: 20px; }
+  .body .col { font-size: 9.3px; line-height: 13px; text-align: justify; hyphens: auto; color: #24262B; }
+  .body .col::first-letter { float: left; font-family: 'Bodoni Moda', serif; font-size: 37px; line-height: 30px; padding: 2px 4px 0 0; color: #7B2346; }
+  .body .quote { font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; font-size: 17px; line-height: 20px; color: #7B2346; border-top: 1px solid #7B2346; padding-top: 8px; }
+  .body .quote small { display: block; margin-top: 6px; font-family: 'Source Serif 4', serif; font-style: normal; font-size: 8.5px; letter-spacing: 0.14em; color: #4A4C52; }
+  .tt { top: 622px; height: 110px; }
+  .tt h4 { font-family: 'Bodoni Moda', serif; font-weight: 600; font-size: 10px; letter-spacing: 0.3em; color: #7B2346; padding-bottom: 6px; border-bottom: 1.5px solid #16171A; }
+  .tt .r { display: grid; grid-template-columns: 1fr 64px 64px 52px; font-size: 9.6px; line-height: 18px; border-bottom: 0.5px solid rgba(22,23,26,0.35); }
+  .tt .r span:not(:first-child) { text-align: right; font-variant-numeric: oldstyle-nums tabular-nums; }
+  .tt .r.h { font-size: 8px; letter-spacing: 0.16em; color: #4A4C52; }
+  .folio { top: 742px; display: flex; justify-content: space-between; font-size: 8.5px; color: #4A4C52; }
+  .folio b { font-family: 'Bodoni Moda', serif; font-size: 10px; color: #16171A; }
+
+  /* live document */
+  .doc { background: #FFFFFF; color: #111418; clip-path: inset(0 0 calc(100% - var(--b)) 0); }
+  .ln { --ink: #111418; --dry: 1; --rise: 0px; opacity: 0;
+    color: color-mix(in oklab, var(--ink) calc(var(--dry) * 100%), #3FB896);
+    transform: translateY(var(--rise)); white-space: nowrap; position: relative; }
+  .band.ln, .band.blk { position: absolute; }
+  .crumbs { top: 28px; height: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; --ink: #8A919A; }
+  .crumbs .sep { color: #C5CAD0; margin: 0 7px; }
+  .crumbs .saved { display: inline-flex; align-items: center; gap: 6px; }
+  .crumbs .saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #3557F0; }
+  .d-h1 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 31px; line-height: 36px; letter-spacing: -0.03em; }
+  .d-meta { font-size: 11.5px; line-height: 16px; --ink: #8A919A; margin-top: 12px; }
+  .d-p { font-size: 13px; line-height: 19px; --ink: #4A515A; }
+  .gallery { top: 252px; height: 200px; display: grid; grid-template-columns: 1fr 128px; gap: 8px; }
+  .gallery div { border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(17,20,24,0.06); }
+  .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .d-cap { top: 460px; font-size: 11px; --ink: #8A919A; }
+  .d-h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; }
+  .d-li { font-size: 12.5px; line-height: 20px; padding-left: 16px; --ink: #2B3038; }
+  .d-li::before { content: ""; position: absolute; left: 3px; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+  .tbl-wrap { margin-top: 6px; border-radius: 9px; box-shadow: 0 0 0 1px #E3E6EA; overflow: hidden; }
+  .d-tr { display: grid; grid-template-columns: 1fr 70px 70px 54px; font-size: 12px; line-height: 19px; padding: 0 12px; border-top: 1px solid #EEF0F2; --ink: #2B3038; }
+  .d-tr span:not(:first-child) { text-align: right; font-family: 'Geist Mono', monospace; font-size: 11.5px; }
+  .d-tr.h { border-top: none; background: #F6F7F9; font-size: 11px; font-weight: 500; --ink: #7C838D; line-height: 21px; }
+  .d-tr.h span:not(:first-child) { font-family: 'Geist', sans-serif; font-size: 11px; }
+  .d-tr .cell-on { box-shadow: inset 0 0 0 1.5px #3557F0; border-radius: 4px; margin: 1px -6px 1px 0; padding-right: 6px; line-height: 17px; }
+  .d-foot { top: 744px; display: flex; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 10px; --ink: #A2A8B0; }
+  .caret { display: none; position: absolute; top: 50%; width: 1.5px; height: 1.15em; transform: translateY(-50%); margin-left: 2px; background: #3557F0; border-radius: 1px; }
+  .ln.has-caret .caret { display: inline-block; position: relative; vertical-align: middle; top: auto; transform: none; }
+  .blk { position: relative; }
+  .band.blk { position: absolute; }
+  .blk.hov::after, .live .blk:hover::after { content: ""; position: absolute; inset: -5px -8px; border-radius: 7px; background: rgba(53, 87, 240, 0.06); box-shadow: inset 0 0 0 1px rgba(53, 87, 240, 0.18); pointer-events: none; }
+  .handle { position: absolute; left: -22px; top: 8px; width: 10px; height: 16px; opacity: 0; transition: opacity .15s;
+    background: radial-gradient(circle, #A2A8B0 1.1px, transparent 1.6px) 0 0 / 5px 5px; }
+  .blk.hov .handle, .live .blk:hover .handle { opacity: 1; }
+
+  /* the lamp */
+  .lamp { position: absolute; left: 0; right: 0; height: 360px; top: 0; pointer-events: none; will-change: transform; }
+  .lamp .halo { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(140, 232, 208, 0) 0%, rgba(140, 232, 208, 0.05) 34%, rgba(170, 242, 222, 0.24) 47%, rgba(230, 255, 248, 0.55) 49.6%, rgba(170, 242, 222, 0.30) 52%, rgba(140, 232, 208, 0.08) 64%, rgba(140, 232, 208, 0) 100%); }
+  .lamp .core { position: absolute; left: 0; right: 0; top: 178px; height: 4px; border-radius: 2px;
+    background: #F4FFFC; box-shadow: 0 0 6px 2px rgba(210, 255, 242, 0.95), 0 0 22px 6px rgba(130, 230, 204, 0.55), 0 1px 0 rgba(40, 120, 100, 0.35); }
+  .lamp .tube { position: absolute; left: 560px; right: 0; top: 168px; height: 24px;
+    background: linear-gradient(180deg, transparent, rgba(210, 255, 244, 0.35) 30%, rgba(250, 255, 254, 0.9) 50%, rgba(210, 255, 244, 0.35) 70%, transparent); filter: blur(1px); }
+  .glass { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(112deg, rgba(255,255,255,0.0) 0%, rgba(255,255,255,0.045) 28%, rgba(255,255,255,0.0) 29.5%, rgba(255,255,255,0.0) 60%, rgba(255,255,255,0.025) 74%, rgba(255,255,255,0) 75%); }
+  .lampspill { position: absolute; left: 0; right: 0; height: 200px; pointer-events: none; mix-blend-mode: screen;
+    background: radial-gradient(60% 50% at 50% 50%, rgba(140, 232, 208, 0.10), transparent 70%); }
+
+  .grip { position: absolute; left: 688px; top: 0; width: 28px; height: 64px; cursor: grab; touch-action: none; will-change: transform; }
+  .grip .g { position: absolute; inset: 0; border-radius: 9px;
+    background: linear-gradient(90deg, #2A2E33 0%, #4A4F56 40%, #353A40 70%, #24272B 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.07), 0 8px 16px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.4); }
+  .grip .g::before { content: ""; position: absolute; left: 9px; right: 9px; top: 20px; height: 24px;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,0.45) 0 1px, rgba(255,255,255,0.10) 1px 2px, transparent 2px 6px); }
+  .grip .led { position: absolute; left: -7px; top: 30px; width: 8px; height: 4px; border-radius: 2px; background: #E8FFF8; box-shadow: 0 0 8px 2px rgba(150, 236, 214, 0.8); }
+  .grip:active { cursor: grabbing; }
+
+  .cap-cursor { display: none; position: absolute; left: 0; top: 0; width: 30px; height: 34px; z-index: 99; pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.45)); }
+  body.is-capture .cap-cursor.on { display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="top">
+    <div class="brand"><span class="mark"></span>Velin</div>
+    <nav class="nav"><span>Product</span><span>Pricing</span><span>Sign in</span></nav>
+  </div>
+
+  <section class="hero">
+    <h1>Every page,<br><span>set live.</span></h1>
+    <p>Lay any printed page on the glass. Velin reads it one line at a time and hands it back as a clean document: headings, lists and tables you can edit.</p>
+    <div class="actions"><button class="btn" id="scanBtn" type="button">Scan a page</button><span class="link">How it reads</span></div>
+  </section>
+
+  <div class="readout">
+    <div class="meter"><i id="meter"></i></div>
+    <div class="t"><span><b id="setN">0</b> of <span id="totN">20</span> lines set</span><span>Northbound, p. 42</span></div>
+  </div>
+
+  <div class="housing" id="housing">
+    <div class="bed" id="bed">
+      <div class="lampspill" id="spill"></div>
+      <div class="ruler-top"></div><div class="ruler-left"></div><div class="reg"></div>
+      <div class="page" id="page">
+        <!-- printed page -->
+        <div class="layer print">
+          <div class="band mast"><b>NORTHBOUND</b><i>Winter 2026 · Rail</i></div>
+          <div class="band headline">The last sleeper<br>trains of the<br><em>north.</em></div>
+          <div class="band stand">Six overnight lines still run above the sixtieth parallel. We rode every one of them in a single January week.</div>
+          <div class="band photo"><img src="./assets/photo_train.jpg" alt=""><div class="dots"></div></div>
+          <div class="inset"><img src="./assets/photo_berth.jpg" alt=""></div>
+          <div class="band caption">Platform 3, Narvik, 16:40. The train leaves in the dark and arrives in the dark.</div>
+          <div class="band body">
+            <div class="col">Nobody takes the night train north to save time. You take it because the berth is made before you board, because the window turns from grey to blue to black before Boden, and because somewhere past the Arctic Circle the carriage goes quiet in a way an airport never does. Six lines are left. All six ran on time.</div>
+            <div class="quote">“You fall asleep in one country and wake up in a quieter one.”<small>CONDUCTOR, LINE 94</small></div>
+          </div>
+          <div class="band tt">
+            <h4>THE SIX LINES</h4>
+            <div class="r h"><span>ROUTE</span><span>DEPARTS</span><span>ARRIVES</span><span>BERTH</span></div>
+            <div class="r"><span>Stockholm — Narvik</span><span>18:02</span><span>13:10</span><span>€89</span></div>
+            <div class="r"><span>Oslo — Bodø</span><span>23:25</span><span>09:39</span><span>€74</span></div>
+            <div class="r"><span>Helsinki — Kolari</span><span>19:12</span><span>07:58</span><span>€96</span></div>
+          </div>
+          <div class="band folio"><b>42</b><span>Northbound — Winter 2026</span></div>
+          <canvas class="grain" id="grain"></canvas>
+          <div class="shade"></div>
+        </div>
+
+        <!-- live document -->
+        <div class="layer doc" id="doc">
+          <div class="band crumbs ln"><span>Scans<span class="sep">/</span>Northbound<span class="sep">/</span>Sleeper trains</span><span class="saved">Editable copy</span></div>
+          <div class="band blk" id="h1blk" style="top:70px"><span class="handle"></span>
+            <div class="ln d-h1">The last sleeper trains<i class="caret"></i></div>
+            <div class="ln d-h1">of the north<i class="caret"></i></div>
+            <div class="ln d-meta">Imported from print · 6 min read<i class="caret"></i></div>
+          </div>
+          <div class="band blk" style="top:204px"><span class="handle"></span>
+            <div class="ln d-p">Six overnight lines still run above the sixtieth parallel.<i class="caret"></i></div>
+            <div class="ln d-p">We rode every one of them in a single January week.<i class="caret"></i></div>
+          </div>
+          <div class="band gallery ln" data-wipe="1"><div><img src="./assets/photo_train.jpg" alt=""></div><div><img src="./assets/photo_berth.jpg" alt=""></div></div>
+          <div class="band d-cap ln">Platform 3, Narvik, 16:40. The train leaves in the dark and arrives in the dark.<i class="caret"></i></div>
+          <div class="band blk" style="top:494px"><span class="handle"></span>
+            <div class="ln d-h2">What we found<i class="caret"></i></div>
+            <div class="ln d-li">Six overnight lines still run north of 60°.<i class="caret"></i></div>
+            <div class="ln d-li">All six ran on time, every night.<i class="caret"></i></div>
+            <div class="ln d-li">A berth costs less than a hotel room.<i class="caret"></i></div>
+            <div class="ln d-li">The best window is the one after Kiruna.<i class="caret"></i></div>
+          </div>
+          <div class="band blk" style="top:614px"><span class="handle"></span>
+            <div class="ln d-h2">The six lines<i class="caret"></i></div>
+            <div class="tbl-wrap">
+              <div class="ln d-tr h"><span>Route</span><span>Departs</span><span>Arrives</span><span>Berth</span></div>
+              <div class="ln d-tr"><span>Stockholm — Narvik</span><span>18:02</span><span>13:10</span><span>€89</span></div>
+              <div class="ln d-tr"><span>Oslo — Bodø</span><span>23:25</span><span>09:39</span><span>€74</span></div>
+              <div class="ln d-tr"><span>Helsinki — Kolari</span><span>19:12</span><span>07:58</span><span class="cell-on">€96</span></div>
+            </div>
+          </div>
+          <div class="band d-foot ln"><span>Set from print by Velin</span><span>3 blocks · 1 table · 164 words</span></div>
+        </div>
+      </div>
+      <div class="lamp" id="lamp"><div class="halo"></div><div class="tube"></div><div class="core"></div></div>
+      <div class="glass"></div>
+    </div>
+    <div class="grip" id="grip"><div class="g"></div><div class="led"></div></div>
+  </div>
+
+  <svg class="cap-cursor" id="curArrow" viewBox="0 0 28 32" fill="none"><path d="M4 3L23.5 16.5L14.2 18.2L10.4 27.2L4 3Z" fill="#FFFFFF" stroke="#0E1013" stroke-width="2" stroke-linejoin="round"/></svg>
+  <svg class="cap-cursor" id="curGrab" viewBox="0 0 32 32" fill="none"><path d="M10 14V9.5a2 2 0 0 1 4 0V13m0-4.5V7.5a2 2 0 0 1 4 0V13m0-4a2 2 0 0 1 4 0v4m0-2a2 2 0 0 1 4 0v7c0 5-3 8-8 8h-1.5c-3 0-4.6-1.2-6.4-3.6L6.4 19.2a2 2 0 0 1 3-2.6L10 17.5V14" fill="#FFFFFF" stroke="#0E1013" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <svg class="cap-cursor" id="curBeam" viewBox="0 0 20 32" fill="none"><path d="M6 4c2 0 4 1 4 3v18c0 2-2 3-4 3M14 4c-2 0-4 1-4 3v18c0 2 2 3 4 3M7 16h6" stroke="#0E1013" stroke-width="3.6" stroke-linecap="round"/><path d="M6 4c2 0 4 1 4 3v18c0 2-2 3-4 3M14 4c-2 0-4 1-4 3v18c0 2 2 3 4 3M7 16h6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
+</div>
+
+<script>
+(() => {
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  const stageEl = document.getElementById('stage');
+  const page = document.getElementById('page');
+  const doc = document.getElementById('doc');
+  const lamp = document.getElementById('lamp');
+  const spill = document.getElementById('spill');
+  const grip = document.getElementById('grip');
+  const bed = document.getElementById('bed');
+  const meter = document.getElementById('meter');
+  const setN = document.getElementById('setN');
+  const h1blk = document.getElementById('h1blk');
+  const cursors = { arrow: document.getElementById('curArrow'), grab: document.getElementById('curGrab'), beam: document.getElementById('curBeam') };
+
+  // ---- layout constants (design px) ----
+  const HOUSING_X = 660, HOUSING_Y = 22, BED_X = 26, BED_Y = 26, PAGE_X = 20, PAGE_Y = 10;
+  const PAGE_H = 764, B_MIN = -24, B_MAX = 786;
+  const pageTopAbs = HOUSING_Y + BED_Y + PAGE_Y;          // 70
+  let scale = 1, offX = 0, offY = 0;
+  function fit() {
+    const W = window.innerWidth, H = window.innerHeight;
+    scale = Math.min(W / 1440, H / 900);
+    offX = (W - 1440 * scale) / 2; offY = (H - 900 * scale) / 2;
+    stageEl.style.transform = `translate(${offX}px, ${offY}px) scale(${scale})`;
+  }
+  window.addEventListener('resize', fit); fit();
+
+  // ---- paper grain, seeded ----
+  (function grain() {
+    const c = document.getElementById('grain');
+    c.width = 540; c.height = 764;
+    const g = c.getContext('2d');
+    const im = g.createImageData(540, 764);
+    let s = 1234567;
+    const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < im.data.length; i += 4) {
+      const fib = r();
+      const v = 255 - Math.floor(fib * fib * 34);
+      im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v + 1 > 255 ? 255 : v + 1; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    c.style.width = '540px'; c.style.height = '764px';
+  })();
+
+  // ---- lines of the document ----
+  const lines = [...doc.querySelectorAll('.ln')];
+  let lineBox = [];
+  function measure() {
+    const pr = page.getBoundingClientRect();
+    lineBox = lines.map(el => {
+      const r = el.getBoundingClientRect();
+      return { el, top: (r.top - pr.top) / scale, bot: (r.bottom - pr.top) / scale, wipe: el.dataset.wipe === '1', caret: el.querySelector('.caret') };
+    });
+  }
+  const totText = lines.filter(l => l.dataset.wipe !== '1').length;
+  document.getElementById('totN').textContent = totText;
+
+  const clamp01 = (u) => Math.max(0, Math.min(1, u));
+  const smooth = (u) => { u = clamp01(u); return u * u * (3 - 2 * u); };
+
+  let lastCaretEl = null;
+  // Pure function of bar position b (page px), clock t (s) and lamp velocity v (px/s).
+  function render(b, t, v) {
+    page.style.setProperty('--b', b.toFixed(2) + 'px');
+    const lampTop = PAGE_Y + b - 180;
+    lamp.style.transform = `translate3d(0, ${lampTop.toFixed(2)}px, 0)`;
+    spill.style.transform = `translate3d(0, ${(PAGE_Y + b - 100).toFixed(2)}px, 0)`;
+    const tilt = Math.max(-9, Math.min(9, v * 0.018));
+    grip.style.transform = `translate3d(0, ${(BED_Y + PAGE_Y + b - 32).toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+
+    let setCount = 0, caretLine = null;
+    for (const L of lineBox) {
+      const d = b - L.bot;                     // how far the lamp is past this line
+      if (L.wipe) {
+        const u = smooth((b - L.top) / 30);
+        L.el.style.opacity = u.toFixed(3);
+        continue;
+      }
+      const u = smooth((d - 2) / 16);          // line appears a beat after the lamp clears it
+      const dry = smooth((d - 14) / 120);      // freshly set text arrives lamp-tinted, dries to ink
+      L.el.style.opacity = u.toFixed(3);
+      L.el.style.setProperty('--rise', ((1 - u) * 5).toFixed(2) + 'px');
+      L.el.style.setProperty('--dry', dry.toFixed(3));
+      if (u > 0.5) { setCount++; if (L.caret) caretLine = L; }
+    }
+    if (caretLine !== lastCaretEl) {
+      if (lastCaretEl) lastCaretEl.el.classList.remove('has-caret');
+      if (caretLine) caretLine.el.classList.add('has-caret');
+      lastCaretEl = caretLine;
+    }
+    if (caretLine) caretLine.caret.style.opacity = (Math.floor(t * 1.9) % 2 === 0 || Math.abs(v) > 20) ? '1' : '0';
+    setN.textContent = setCount;
+    meter.style.width = (100 * setCount / totText).toFixed(1) + '%';
+  }
+
+  // ---- spring follower (shared by live + capture) ----
+  const K = 210, C = 2 * Math.sqrt(K) * 0.72;       // slightly under-damped: the carriage settles with a soft overshoot
+  function step(st, target, dt) {
+    const a = K * (target - st.x) - C * st.v;
+    st.v += a * dt; st.x += st.v * dt;
+  }
+
+  // ---- capture timeline ----
+  const easeIO = (u) => { u = clamp01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+  function targetAt(t) {
+    if (t <= 2.45) return 150 + t * 120;                          // auto sweep: headline → photo
+    if (t <= 3.55) return 444 - easeIO((t - 2.45) / 1.10) * 206;  // dragged back up: photo reprints
+    if (t <= 5.15) return 238 + easeIO((t - 3.55) / 1.60) * 472;  // dragged down: list + table set
+    return Math.min(B_MAX, 710 + (t - 5.15) * 95);                // released: lamp finishes the page
+  }
+  const capCache = [];
+  function capState(t) {
+    const n = Math.round(t * 60);
+    if (!capCache.length) capCache.push({ x: targetAt(0), v: 120 });
+    for (let i = capCache.length; i <= n; i++) {
+      const st = { ...capCache[i - 1] };
+      for (let k = 0; k < 4; k++) step(st, targetAt((i - 1) / 60 + (k + 1) / 240), 1 / 240);
+      capCache.push(st);
+    }
+    return capCache[n];
+  }
+  const gripAbs = (b) => ({ x: HOUSING_X + 688 + 14, y: pageTopAbs + b });
+  function cursorAt(t, b) {
+    let x, y, k = 'arrow';
+    if (t < 1.2) { x = 470; y = 640; }
+    else if (t < 2.35) {
+      const g = gripAbs(b); const u = easeIO((t - 1.2) / 1.15);
+      x = 470 + (g.x - 470) * u; y = 640 + (g.y - 640) * u;
+    } else if (t < 5.2) { const g = gripAbs(b); x = g.x; y = g.y; k = t > 2.4 ? 'grab' : 'arrow'; }
+    else if (t < 6.0) {
+      const g = gripAbs(capState(5.2).x); const u = easeIO((t - 5.2) / 0.8);
+      x = g.x + (1210 - g.x) * u; y = g.y + (178 - g.y) * u; k = u > 0.55 ? 'beam' : 'arrow';
+    } else { x = 1210; y = 178; k = 'beam'; }
+    return { x, y, k };
+  }
+
+  function setCursor(c) {
+    for (const key in cursors) cursors[key].classList.toggle('on', key === c.k);
+    const el = cursors[c.k];
+    const ox = c.k === 'arrow' ? 4 : c.k === 'grab' ? 15 : 10, oy = c.k === 'arrow' ? 3 : 16;
+    el.style.transform = `translate(${(c.x - ox).toFixed(1)}px, ${(c.y - oy).toFixed(1)}px)`;
+  }
+
+  let ready = false;
+  const imgs = [...document.images];
+  Promise.all([document.fonts.ready, ...imgs.map(im => im.decode().catch(() => {}))]).then(() => {
+    measure();
+    ready = true;
+    if (IS_CAPTURE) window.__seek(0);
+  });
+  window.__ready = () => ready;
+
+  window.__seek = (t) => {
+    if (!lineBox.length) measure();
+    const st = capState(t);
+    render(st.x, t, st.v);
+    const c = cursorAt(t, st.x);
+    setCursor(c);
+    h1blk.classList.toggle('hov', t > 5.75);
+  };
+
+  // ---- live mode ----
+  if (!IS_CAPTURE) {
+    document.body.classList.add('live');
+    const st = { x: 120, v: 0 };
+    let target = 120, dragging = false, dir = 1, dwell = 0, idle = 0, grabOff = 0;
+    const toPage = (clientY) => (clientY - offY) / scale - pageTopAbs;
+    function down(e, onGrip) {
+      dragging = true; idle = 0;
+      const y = toPage(e.clientY);
+      grabOff = onGrip ? st.x - y : 0;
+      target = Math.max(B_MIN, Math.min(B_MAX, y + grabOff));
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+    function move(e) { if (!dragging) return; target = Math.max(B_MIN, Math.min(B_MAX, toPage(e.clientY) + grabOff)); }
+    function up() { if (!dragging) return; dragging = false; dir = st.v >= 0 ? 1 : -1; }
+    grip.addEventListener('pointerdown', (e) => { e.stopPropagation(); down(e, true); });
+    bed.addEventListener('pointerdown', (e) => down(e, false));
+    for (const el of [grip, bed]) {
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    }
+    document.getElementById('scanBtn').addEventListener('click', () => { target = B_MIN; st.x = Math.min(st.x, B_MIN + 1); dir = 1; dwell = 0; idle = 1; });
+
+    let last = performance.now(), clock = 0;
+    measure();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+      if (!dragging) {
+        idle += dt;
+        if (idle > 0.9) {
+          if (dwell > 0) dwell -= dt;
+          else {
+            target += dir * (dir > 0 ? 82 : 190) * dt;
+            if (target >= B_MAX) { target = B_MAX; dir = -1; dwell = 2.2; }
+            if (target <= B_MIN) { target = B_MIN; dir = 1; dwell = 0.8; }
+          }
+        }
+      }
+      const n = Math.max(1, Math.round(dt * 240));
+      for (let i = 0; i < n; i++) step(st, target, dt / n);
+      render(st.x, clock, st.v);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sora Kitchen — Wok-Seared Noodle Bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #EAE0D2;
+    --paper: #F5EFE6;
+    --ink: #1F1610;
+    --muted: #5F4E42;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    color: var(--ink); background: var(--paper); overflow-x: hidden;
+  }
+
+  /* ── ADAPTIVE TOP HEADER (CREAM ON TERRACOTTA -> DARK ESPRESSO ON ALABASTER) ── */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+    height: 82px; padding: 0 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: #FBF4E9; transition: color 0.35s, background 0.35s, border-color 0.35s;
+  }
+  header.dark-ink {
+    color: var(--ink);
+  }
+  header.scrolled {
+    color: var(--ink); background: rgba(245,239,230,0.90);
+    backdrop-filter: blur(10px); border-bottom: 1px solid rgba(31,22,16,0.08);
+  }
+  .logo {
+    font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 700;
+    letter-spacing: -0.02em; color: inherit; text-decoration: none;
+  }
+  nav { display: flex; gap: 38px; font-size: 14.5px; font-weight: 500; }
+  nav a { color: inherit; text-decoration: none; opacity: 0.92; }
+  .hdr-cta {
+    padding: 11px 22px; border-radius: 8px; border: 1.5px solid currentColor;
+    background: transparent; color: inherit; font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+    transition: background 0.25s, color 0.25s;
+  }
+  header.dark-ink .hdr-cta, header.scrolled .hdr-cta {
+    background: var(--ink); color: var(--paper); border-color: var(--ink);
+  }
+
+  /* ── ONE CONTINUOUS STRICTLY-VERTICAL 4400PX GOOGLE FLOW NOODLE SCROLL RUNWAY ── */
+  .flow-runway { position: relative; width: 100%; height: 4400px; background: #9C3E18; }
+  .sticky-stage {
+    position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden;
+    background: #9C3E18; user-select: none;
+  }
+  canvas#flowCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2;
+  }
+
+  /* Beat 1: Opening Burnt-Terracotta Editorial Typography (scrolls straight UP vertically!) */
+  .terra-copy {
+    position: absolute; left: 64px; top: 50%; transform: translateY(-48%); z-index: 20;
+    max-width: 470px; color: #FBF4E9; will-change: transform, opacity;
+  }
+  .terra-copy h1 {
+    font-family: 'Fraunces', Georgia, serif; font-size: 96px; font-weight: 700;
+    line-height: 0.92; letter-spacing: -0.03em; margin-bottom: 22px; color: #FBF4E9;
+  }
+  .terra-copy p {
+    font-size: 18px; line-height: 1.55; color: rgba(251,244,233,0.90);
+    max-width: 370px; margin-bottom: 32px;
+  }
+  .terra-btn {
+    padding: 15px 30px; border-radius: 8px; border: none; background: #FBF4E9; color: #24150D;
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer;
+    box-shadow: 0 14px 28px rgba(46,12,4,0.28);
+  }
+  .scroll-nudge {
+    position: absolute; left: 64px; bottom: 38px; z-index: 20;
+    font-size: 14px; font-weight: 500; color: rgba(251,244,233,0.82);
+    will-change: opacity;
+  }
+
+  /* Beat 2: Mid-Scroll Ingredient Ballet Headline (strictly vertical entry/exit!) */
+  .ballet-head {
+    position: absolute; left: 56px; top: 108px; z-index: 20; max-width: 400px;
+    opacity: 0; will-change: transform, opacity; pointer-events: none;
+  }
+  .ballet-head h2 {
+    font-family: 'Fraunces', Georgia, serif; font-size: 56px; font-weight: 700;
+    line-height: 0.98; letter-spacing: -0.03em; color: var(--ink);
+  }
+
+  /* Self-drawing architectural hairline SVG callouts calibrated to the exact floating spiral ingredients */
+  svg.callouts {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 22; pointer-events: none;
+  }
+  .c-line { stroke: #1F1610; stroke-width: 1.35; fill: none; stroke-dasharray: 260; stroke-dashoffset: 260; }
+  .c-dot { fill: #1F1610; }
+  .c-label { font: 600 18px 'DM Sans', sans-serif; fill: #1F1610; }
+  .c-sub   { font: 400 13.5px 'DM Sans', sans-serif; fill: #544133; }
+
+  /* Beat 3: Final Plated Payoff ("Your table is waiting" above ceramic plate + "Reserve a table" below!) */
+  .plated-top {
+    position: absolute; left: 50%; top: 136px; z-index: 26; text-align: center;
+    transform: translateX(-50%); width: 90%; pointer-events: none;
+    opacity: 0; will-change: transform, opacity;
+  }
+  .plated-top h2 {
+    font-family: 'Fraunces', Georgia, serif; font-size: 62px; font-weight: 700;
+    letter-spacing: -0.025em; color: var(--ink); line-height: 1.02;
+  }
+  .plated-bottom {
+    position: absolute; left: 50%; bottom: 42px; z-index: 26; text-align: center;
+    transform: translateX(-50%); opacity: 0; will-change: transform, opacity;
+  }
+  .reserve-pill {
+    padding: 16px 38px; border-radius: 8px; border: none; background: var(--ink); color: var(--paper);
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer;
+    box-shadow: 0 14px 28px rgba(31,22,16,0.22);
+  }
+
+  /* ── COMPLETE NOODLE BAR SECTIONS BELOW THE RUNWAY ── */
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 {
+    font-family: 'Fraunces', Georgia, serif; font-size: 52px; font-weight: 700;
+    letter-spacing: -0.03em; line-height: 1.04; margin-bottom: 16px;
+  }
+  .sec-lead { font-size: 17px; color: var(--muted); max-width: 520px; line-height: 1.6; margin-bottom: 52px; }
+
+  .menu-list { border-top: 1px solid rgba(31,22,16,0.16); }
+  .menu-row {
+    display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 32px; align-items: center;
+    padding: 28px 0; border-bottom: 1px solid rgba(31,22,16,0.14);
+  }
+  .menu-row h3 { font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 700; }
+  .menu-row p { font-size: 15.5px; color: var(--muted); line-height: 1.55; }
+  .menu-row strong { font-size: 22px; font-weight: 700; }
+
+  .craft-band { background: #E7DCCB; }
+  .craft-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .craft-col { background: var(--paper); border-radius: 14px; padding: 32px; border: 1px solid rgba(31,22,16,0.08); }
+  .craft-col h3 { font-family: 'Fraunces', Georgia, serif; font-size: 24px; margin-bottom: 10px; }
+  .craft-col p { font-size: 15px; line-height: 1.6; color: var(--muted); }
+
+  footer { background: #1A130E; color: rgba(245,239,230,0.72); padding: 56px 48px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(20,14,10,0.52); z-index: 100;
+    display: none; place-items: center; padding: 24px;
+  }
+  .modal-bg.open { display: grid; }
+  .modal { background: var(--paper); border-radius: 16px; padding: 40px; max-width: 440px; width: 100%; }
+  .modal h3 { font-family: 'Fraunces', Georgia, serif; font-size: 30px; margin-bottom: 10px; }
+  .modal p { font-size: 15px; color: var(--muted); margin-bottom: 22px; }
+  .field { width: 100%; padding: 13px 15px; border-radius: 8px; border: 1px solid rgba(31,22,16,0.22); background: #fff; font: 500 15px 'DM Sans', sans-serif; margin-bottom: 12px; }
+  .modal-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .modal-submit { flex: 1; padding: 14px; border-radius: 8px; border: none; background: var(--ink); color: var(--paper); font: 600 15px 'DM Sans', sans-serif; cursor: pointer; }
+  .modal-cancel { padding: 14px 20px; border-radius: 8px; border: 1px solid rgba(31,22,16,0.22); background: transparent; cursor: pointer; font: 600 14px 'DM Sans', sans-serif; }
+
+  @media (max-width: 960px) {
+    .terra-copy { left: 24px; right: 24px; }
+    .terra-copy h1 { font-size: 56px; }
+    nav { display: none; }
+    .menu-row, .craft-cols { grid-template-columns: 1fr; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<header id="hdr">
+  <a class="logo" href="#">Sora Kitchen</a>
+  <nav>
+    <a href="#runway">The Twirl</a>
+    <a href="#menu">Wok Menu</a>
+    <a href="#craft">Wok Hei</a>
+  </nav>
+  <button class="hdr-cta" id="openBook">Reserve a table</button>
+</header>
+
+<!-- ONE CONTINUOUS STRICTLY-VERTICAL 4400PX GOOGLE FLOW OMNI 1.2 FLASH NOODLE DROP -->
+<section class="flow-runway" id="runway">
+  <div class="sticky-stage">
+    <canvas id="flowCanvas" width="1440" height="900"></canvas>
+
+    <!-- Beat 1 Opening Copy (scrolls straight UP vertically with the terracotta wall!) -->
+    <div class="terra-copy" id="terraCopy">
+      <h1>Love at<br/>first<br/>twirl</h1>
+      <p>Hand-pulled egg noodles flash-seared in a blistering carbon-steel wok with seared tiger prawns, toasted peanuts, and fresh lime.</p>
+      <button class="terra-btn" id="scrollStart">Explore the menu →</button>
+    </div>
+    <div class="scroll-nudge" id="scrollNudge">Scroll straight down to drop onto the plate ↓</div>
+
+    <!-- Beat 2 Floating Spiral Headline -->
+    <div class="ballet-head" id="balletHead">
+      <h2>A little bit of<br/>everything</h2>
+    </div>
+
+    <!-- Beat 2 Architectural Hairline Callouts calibrated to the exact floating spiral ingredients -->
+    <svg class="callouts" viewBox="0 0 1440 900">
+      <g id="cg0">
+        <circle class="c-dot" cx="842" cy="195" r="4" />
+        <polyline class="c-line" id="cl0" points="842,195 972,195 1004,168" />
+        <text class="c-label" x="1016" y="168">Fresh squeezed lime</text>
+        <text class="c-sub"   x="1016" y="190">Bright citrus cut against smoky wok char</text>
+      </g>
+      <g id="cg1">
+        <circle class="c-dot" cx="886" cy="404" r="4" />
+        <polyline class="c-line" id="cl1" points="886,404 992,404 1020,382" />
+        <text class="c-label" x="1032" y="382">Bird's-eye chili</text>
+        <text class="c-sub"   x="1032" y="404">Sliced red heat &amp; roasted chili oil</text>
+      </g>
+      <g id="cg2">
+        <circle class="c-dot" cx="845" cy="610" r="4" />
+        <polyline class="c-line" id="cl2" points="845,610 976,610 1008,638" />
+        <text class="c-label" x="1018" y="640">Seared tiger prawn</text>
+        <text class="c-sub"   x="1018" y="662">Garlic-butter glaze with blistered shell</text>
+      </g>
+      <g id="cg3">
+        <circle class="c-dot" cx="566" cy="445" r="4" />
+        <polyline class="c-line" id="cl3" points="566,445 438,445 408,420" />
+        <text class="c-label" x="144" y="420">Crisp bean sprouts</text>
+        <text class="c-sub"   x="144" y="442">Tossed last second for bright cold crunch</text>
+      </g>
+      <g id="cg4">
+        <circle class="c-dot" cx="598" cy="645" r="4" />
+        <polyline class="c-line" id="cl4" points="598,645 454,645 424,672" />
+        <text class="c-label" x="136" y="674">Wok-seared egg noodles</text>
+        <text class="c-sub"   x="136" y="696">Tamarind soy glaze &amp; crushed roasted peanuts</text>
+      </g>
+    </svg>
+
+    <!-- Beat 3 Final Ceramic Plate Landing Payoff -->
+    <div class="plated-top" id="platedTop">
+      <h2>Your table is waiting</h2>
+    </div>
+    <div class="plated-bottom" id="platedBot">
+      <button class="reserve-pill" id="openBookHero">Reserve a table</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="menu">
+  <h2 class="sec-h2">From The Open Wok</h2>
+  <p class="sec-lead">Four signature plates fired over 90,000-BTU jet burners for unmistakable smoky wok hei.</p>
+  <div class="menu-list">
+    <div class="menu-row">
+      <h3>Tiger Prawn Sesame Twirl</h3>
+      <p>Springy alkaline noodles, char-kissed wild tiger prawns, roasted tamarind tare, crushed peanuts, crisp bean sprouts, bird's-eye chili, and lime.</p>
+      <strong>$22</strong>
+    </div>
+    <div class="menu-row">
+      <h3>Black Pepper Beef Chow</h3>
+      <p>Ribeye strips seared with Sarawak cracked black pepper, sweet soy, charred scallions, and wide hand-cut rice ribbons.</p>
+      <strong>$24</strong>
+    </div>
+    <div class="menu-row">
+      <h3>Chili Crisp Dan Dan</h3>
+      <p>Sichuan numbing chili oil, roasted sesame paste, crispy maitake mushrooms, pickled mustard greens, and springy wheat noodles.</p>
+      <strong>$19</strong>
+    </div>
+    <div class="menu-row">
+      <h3>Charred Gai Lan Greens</h3>
+      <p>Chinese broccoli blistered over high flame with roasted garlic oil and flaky sea salt.</p>
+      <strong>$11</strong>
+    </div>
+  </div>
+</section>
+
+<section class="craft-band" id="craft">
+  <div class="section">
+    <h2 class="sec-h2">Breath Of The Wok</h2>
+    <p class="sec-lead">Every order is tossed solo in a seasoned carbon-steel pan — never steamed in bulk batches.</p>
+    <div class="craft-cols">
+      <div class="craft-col">
+        <h3>90,000 BTU flame</h3>
+        <p>Vaporizes sauce micro-droplets on contact, locking smoky caramelization onto every noodle strand.</p>
+      </div>
+      <div class="craft-col">
+        <h3>House-aged tamarind soy</h3>
+        <p>Simmered slowly with toasted shallots, palm sugar, roasted chilies, and cold-pressed sesame oil.</p>
+      </div>
+      <div class="craft-col">
+        <h3>Pulled fresh each morning</h3>
+        <p>High-protein wheat dough rested cold overnight for resilient bounce right to the final bite.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="font-family:'Fraunces',serif; font-size:24px; color:#F5EFE6;">Sora Kitchen</strong>
+    <span>214 Mulberry St, New York · Daily 12:00 PM – 11:00 PM</span>
+  </div>
+</footer>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Reserve The Wok Counter</h3>
+    <p>Counter and dining room tables in Nolita, New York.</p>
+    <input class="field" type="text" placeholder="Your name" value="Sam Patel" />
+    <input class="field" type="text" placeholder="Party size & time" value="2 guests · Tonight 8:00 PM" />
+    <div class="modal-actions">
+      <button class="modal-cancel" id="closeModal">Cancel</button>
+      <button class="modal-submit" id="confirmModal">Confirm table</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const TOTAL_FRAMES = 120;
+  const canvas = document.getElementById('flowCanvas');
+  const ctx = canvas.getContext('2d');
+  const runway = document.getElementById('runway');
+  const hdr = document.getElementById('hdr');
+  const terraCopy = document.getElementById('terraCopy');
+  const scrollNudge = document.getElementById('scrollNudge');
+  const balletHead = document.getElementById('balletHead');
+  const platedTop = document.getElementById('platedTop');
+  const platedBot = document.getElementById('platedBot');
+  const cGroups = [0,1,2,3,4].map((i) => document.getElementById('cg' + i));
+  const cLines  = [0,1,2,3,4].map((i) => document.getElementById('cl' + i));
+
+  const frames = new Array(TOTAL_FRAMES);
+  let loadedCount = 0;
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    const im = new Image();
+    im.onload = () => { loadedCount++; if (i === 0) drawFrame(0); };
+    im.src = `./assets/frames/frame_${String(i + 1).padStart(3, '0')}.jpg`;
+    frames[i] = im;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', () => { resize(); drawFrame(lastFrameIdx); });
+  resize();
+
+  let lastFrameIdx = 0;
+  function drawFrame(idx) {
+    const im = frames[idx] || frames[0];
+    if (!im || !im.complete || !im.naturalWidth) return;
+    lastFrameIdx = idx;
+    const cw = canvas.width, ch = canvas.height;
+    const ir = im.naturalWidth / im.naturalHeight;
+    const cr = cw / ch;
+    let dw, dh, dx, dy;
+    if (cr > ir) { dw = cw; dh = cw / ir; dx = 0; dy = (ch - dh) * 0.5; }
+    else { dh = ch; dw = ch * ir; dx = (cw - dw) * 0.5; dy = 0; }
+    ctx.drawImage(im, dx, dy, dw, dh);
+  }
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+
+  function renderProgress(p) {
+    p = clamp(p);
+    // STRICTLY VERTICAL ONE-CONTINUOUS-SHOT ACROSS ALL 120 OMNI 1.2 FLASH FRAMES — ZERO HORIZONTAL MOVEMENT!
+    const frameIdx = Math.min(TOTAL_FRAMES - 1, Math.floor(p * (TOTAL_FRAMES - 1)));
+    drawFrame(frameIdx);
+
+    // Beat 1 ("Love at first twirl") scrolls naturally STRAIGHT UP as terracotta wall rises off-top (p: 0.14 -> 0.34)
+    const tOut = ease(clamp((p - 0.14) / 0.20));
+    terraCopy.style.opacity = 1 - tOut;
+    terraCopy.style.transform = `translateY(calc(-48% - ${(tOut * 280).toFixed(1)}px))`;
+    terraCopy.style.pointerEvents = tOut < 0.4 ? 'auto' : 'none';
+    scrollNudge.style.opacity = clamp(1 - p * 7);
+
+    // Header ink switches cleanly from cream -> dark espresso right as terracotta yields to warm cream (p ~ 0.35)
+    hdr.classList.toggle('dark-ink', p >= 0.34);
+    hdr.classList.toggle('scrolled', window.scrollY > runway.offsetHeight - 120);
+
+    // Beat 2 ("A little bit of everything" + 5 SVG hairline callouts) glides strictly vertically while spiral floats (p: 0.38 -> 0.76)
+    const bIn  = ease(clamp((p - 0.36) / 0.10));
+    const bOut = ease(clamp((p - 0.68) / 0.10));
+    balletHead.style.opacity = bIn * (1 - bOut);
+    balletHead.style.transform = `translate3d(0, ${(1 - bIn) * 44 - bOut * 56}px, 0)`;
+
+    cGroups.forEach((g, i) => {
+      const start = 0.40 + i * 0.025;
+      const inP = ease(clamp((p - start) / 0.10));
+      const outP = ease(clamp((p - 0.70) / 0.09));
+      g.style.opacity = inP * (1 - outP);
+      cLines[i].style.strokeDashoffset = (1 - inP) * 260;
+    });
+
+    // Beat 3 Final Plated Payoff ("Your table is waiting" above ceramic plate + "Reserve a table" below!) (p: 0.84 -> 1.00)
+    const plIn = ease(clamp((p - 0.84) / 0.12));
+    platedTop.style.opacity = plIn;
+    platedTop.style.transform = `translateX(-50%) translate3d(0, ${(1 - plIn) * 28}px, 0)`;
+    platedBot.style.opacity = plIn;
+    platedBot.style.transform = `translateX(-50%) translate3d(0, ${(1 - plIn) * 24}px, 0)`;
+    platedBot.style.pointerEvents = plIn > 0.4 ? 'auto' : 'none';
+  }
+
+  document.getElementById('scrollStart').onclick = () => window.scrollTo({ top: Math.round((runway.offsetHeight - window.innerHeight) * 0.56), behavior: 'smooth' });
+  const modalBg = document.getElementById('modalBg');
+  document.getElementById('openBook').onclick = document.getElementById('openBookHero').onclick = () => modalBg.classList.add('open');
+  document.getElementById('closeModal').onclick = () => modalBg.classList.remove('open');
+  document.getElementById('confirmModal').onclick = (e) => { e.target.textContent = 'Table confirmed — see you tonight'; setTimeout(() => { modalBg.classList.remove('open'); e.target.textContent = 'Confirm table'; }, 1400); };
+
+  function syncFromScroll() {
+    const rect = runway.getBoundingClientRect();
+    const maxS = Math.max(1, runway.offsetHeight - window.innerHeight);
+    return clamp(-rect.top / maxS);
+  }
+  let curP = 0, targetP = 0;
+  window.addEventListener('scroll', () => { targetP = syncFromScroll(); }, { passive: true });
+
+  // Deterministic 10.0s true vertical scroll recording -> Menu below!
+  window.__seek = (t) => {
+    const vh = window.innerHeight;
+    const runwayMax = Math.max(1, runway.offsetHeight - vh);
+    let y = 0;
+    if (t < 1.0) y = 0;
+    else if (t < 7.8) y = clamp((t - 1.0) / 6.8) * runwayMax;
+    else if (t < 8.9) y = runwayMax;
+    else y = runwayMax + ease(clamp((t - 8.9) / 1.05)) * (vh * 0.92);
+    window.scrollTo({ top: y, behavior: 'instant' });
+    renderProgress(syncFromScroll());
+  };
+  window.__ready = () => loadedCount >= TOTAL_FRAMES;
+
+  if (CAPTURE) {
+    window.__seek(0);
+  } else {
+    targetP = syncFromScroll(); curP = targetP;
+    (function loop() {
+      curP += (targetP - curP) * 0.14;
+      renderProgress(curP);
+      requestAnimationFrame(loop);
+    })();
+  }
+})();
+</script>
+</body>
+</html>

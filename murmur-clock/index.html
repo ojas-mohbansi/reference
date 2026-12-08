@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Roost, an alarm for winding down</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #F4F3FA;
+    --ink2: rgba(236, 235, 248, 0.62);
+    --ink3: rgba(236, 235, 248, 0.34);
+    --hair: rgba(255, 255, 255, 0.12);
+    --accent: #A9B9FF;
+    --sans: 'Figtree', system-ui, -apple-system, sans-serif;
+    --serif: 'Newsreader', Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #2A3463; }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  body.is-capture, body.is-capture * { cursor: none !important; }
+
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  header {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none;
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 34px 48px 0;
+  }
+  .wordmark { font-family: var(--serif); font-weight: 500; font-size: 26px; letter-spacing: -0.015em; line-height: 1; }
+  .date { font-size: 13px; color: var(--ink2); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+
+  .card {
+    position: fixed; z-index: 6; left: 50%; bottom: 52px; width: 452px; transform: translateX(-50%);
+    padding: 22px 24px 20px; border-radius: 22px;
+    background: rgba(20, 22, 48, 0.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.10),
+                0 24px 60px -24px rgba(6, 8, 22, 0.55);
+  }
+  .row { display: flex; align-items: flex-end; justify-content: space-between; }
+  .label { font-size: 12.5px; color: var(--ink2); letter-spacing: 0.01em; }
+  .alarm-time { margin-top: 6px; font-size: 46px; font-weight: 400; letter-spacing: -0.025em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+  .days { display: flex; gap: 9px; justify-content: flex-end; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; }
+  .days span { width: 10px; text-align: center; color: var(--ink3); }
+  .days span.on { color: var(--ink); }
+  .rings { margin-top: 9px; font-size: 13px; color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
+  .sep { height: 1px; background: var(--hair); margin: 19px 0 16px; }
+  .wind { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  .wind h3 { font-size: 15px; font-weight: 500; letter-spacing: -0.005em; }
+  .sub { position: relative; height: 17px; margin-top: 3px; font-size: 12.5px; color: var(--ink2); }
+  .sub span { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: opacity, transform; }
+
+  .switch {
+    position: relative; flex: none; width: 46px; height: 28px; border: 0; border-radius: 14px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.16); outline: none;
+  }
+  .switch:focus-visible { box-shadow: 0 0 0 2px rgba(169, 185, 255, 0.6); }
+  .switch .fill { position: absolute; inset: 0; border-radius: 14px; background: var(--accent); opacity: 0; }
+  .switch .knob {
+    position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(8, 10, 30, 0.35), 0 0 0 0.5px rgba(8, 10, 30, 0.12);
+  }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  #capCursor {
+    position: fixed; left: 0; top: 0; z-index: 50; width: 24px; height: 24px; pointer-events: none; display: none;
+    will-change: transform;
+  }
+  body.is-capture #capCursor { display: block; }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header>
+  <div class="wordmark">Roost</div>
+  <div class="date" id="date">Monday, 7 December</div>
+</header>
+
+<p class="sr" aria-live="polite" id="srTime"></p>
+
+<section class="card" aria-label="Next alarm">
+  <div class="row">
+    <div>
+      <div class="label">Next alarm</div>
+      <div class="alarm-time">06:30</div>
+    </div>
+    <div>
+      <div class="days" aria-label="Weekdays">
+        <span class="on">M</span><span class="on">T</span><span class="on">W</span><span class="on">T</span><span class="on">F</span><span>S</span><span>S</span>
+      </div>
+      <div class="rings" id="rings">Rings in 13 h 06 min</div>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="wind">
+    <div>
+      <h3>Wind down</h3>
+      <div class="sub">
+        <span id="subOff">Dim the screen and play rain from 22:15</span>
+        <span id="subOn" style="opacity:0">Screen dims at 22:15, then 40 minutes of rain</span>
+      </div>
+    </div>
+    <button class="switch" id="switch" role="switch" aria-checked="false" aria-label="Wind down">
+      <span class="fill" id="swFill"></span><span class="knob" id="swKnob"></span>
+    </button>
+  </div>
+</section>
+
+<svg id="capCursor" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M5 2.5 L5 19.2 L9.2 15.3 L11.9 21.4 L14.6 20.2 L11.9 14.2 L17.6 14.2 Z" fill="#15171B" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+'use strict';
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+/* ---------- constants ---------- */
+const N = 3000;             // starlings
+const DT = 1 / 60;          // fixed step
+const FORM_RAMP = 0.9;      // s, swirl -> numerals
+const RELEASE = 0.4;        // s, numerals -> swirl
+const HAWK_R = 195;         // px, cursor repel radius
+const MAX_V = 10;           // px per step
+
+/* ---------- seeded rng ---------- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- canvas ---------- */
+const cvs = document.getElementById('sky');
+const ctx = cvs.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+/* ---------- birds ---------- */
+const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+const ox = new Float32Array(N), oy = new Float32Array(N), lag = new Float32Array(N);
+const ph = new Float32Array(N), flap = new Float32Array(N), size = new Float32Array(N), loose = new Float32Array(N);
+const gx = new Float32Array(N), gy = new Float32Array(N);
+const bucket = new Uint8Array(N);
+{
+  const r = mulberry32(8605);
+  for (let i = 0; i < N; i++) {
+    const u = Math.pow(r(), 1.05), a = r() * Math.PI * 2;
+    let x = u * Math.cos(a), y = u * Math.sin(a) * 0.46;
+    y += 0.42 * x * x - 0.18 + 0.16 * Math.sin(x * 4.2);   // crescent body with a fold
+    ox[i] = x; oy[i] = y;
+    lag[i] = 0.5 * (x + 1) * 0.5 + 0.12 * r(); // back of the flock follows later -> travelling ripples
+    ph[i] = r() * Math.PI * 2;
+    flap[i] = 11 + r() * 6;
+    const d = r();
+    bucket[i] = d < 0.28 ? 0 : d < 0.7 ? 1 : 2;  // far, mid, near
+    size[i] = [1.8, 2.5, 3.2][bucket[i]] + r() * 0.5;
+    loose[i] = r() < 0.1 ? 1 : 0;              // feathered edge birds
+  }
+}
+
+/* swirl target for bird i at time tau */
+const D = { x: 0, y: 0 };
+function swirlTarget(i, tau) {
+  const t = tau - lag[i];
+  const cx = W * 0.5 + W * 0.27 * Math.sin(0.43 * t + 0.4) + W * 0.06 * Math.sin(1.1 * t + 2.0);
+  const cy = H * 0.40 + H * 0.11 * Math.sin(0.71 * t + 1.2);
+  const rx = W * 0.27 * (1 + 0.26 * Math.sin(0.53 * t));
+  const ry = H * 0.27 * (1 + 0.42 * Math.sin(0.61 * t + 1.0));
+  const th = 0.42 * Math.sin(0.33 * t + 0.5) + 0.12 * Math.sin(0.9 * t);
+  let x = ox[i] * rx + W * 0.03 * Math.sin(oy[i] * 3.0 + 0.9 * t);
+  let y = oy[i] * ry + H * 0.075 * Math.sin(ox[i] * 2.6 + 1.25 * t);
+  const c = Math.cos(th), s = Math.sin(th);
+  D.x = cx + x * c - y * s; D.y = cy + x * s + y * c;
+}
+
+/* ---------- numerals: sample glyph targets ---------- */
+const gcv = document.createElement('canvas'), gctx = gcv.getContext('2d', { willReadFrequently: true });
+function glyphPoints(text) {
+  gcv.width = W; gcv.height = H;
+  gctx.clearRect(0, 0, W, H);
+  const fs = Math.min(W * 0.21, H * 0.4);
+  gctx.fillStyle = '#fff'; gctx.textAlign = 'center'; gctx.textBaseline = 'middle';
+  gctx.font = `500 ${fs}px Figtree, system-ui, sans-serif`;
+  gctx.fillText(text, W / 2, H * 0.4);
+  const data = gctx.getImageData(0, 0, W, H).data;
+  let area = 0;
+  for (let k = 3; k < data.length; k += 4) if (data[k] > 127) area++;
+  const sp = Math.sqrt(area / (N * 1.04));
+  const r = mulberry32(text.charCodeAt(4) * 977 + text.length);
+  const pts = [];
+  for (let y = sp / 2; y < H; y += sp) for (let x = sp / 2; x < W; x += sp) {
+    const jx = x + (r() - 0.5) * sp * 0.7, jy = y + (r() - 0.5) * sp * 0.7;
+    const xi = jx | 0, yi = jy | 0;
+    if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
+    if (data[(yi * W + xi) * 4 + 3] > 127) pts.push([jx, jy]);
+  }
+  while (pts.length > N) pts.splice((r() * pts.length) | 0, 1);
+  while (pts.length < N) { const p = pts[(r() * pts.length) | 0]; pts.push([p[0] + (r() - 0.5) * sp, p[1] + (r() - 0.5) * sp]); }
+  return pts;
+}
+const glyphCache = new Map();
+function assignTargets(text) {
+  const key = text + '@' + W + 'x' + H;
+  let pts = glyphCache.get(key);
+  if (!pts) { pts = glyphPoints(text); glyphCache.set(key, pts); }
+  // birds and points both sorted by x, then by y in narrow columns -> short, uncrossed paths
+  const COL = 48;
+  const bi = Array.from({ length: N }, (_, i) => i).sort((a, b) => px[a] - px[b] || a - b);
+  const pi = Array.from({ length: N }, (_, i) => i).sort((a, b) => pts[a][0] - pts[b][0] || a - b);
+  for (let s = 0; s < N; s += COL) {
+    const bs = bi.slice(s, s + COL).sort((a, b) => py[a] - py[b] || a - b);
+    const ps = pi.slice(s, s + COL).sort((a, b) => pts[a][1] - pts[b][1] || a - b);
+    for (let k = 0; k < bs.length; k++) { const p = pts[ps[k]]; gx[bs[k]] = p[0]; gy[bs[k]] = p[1]; }
+  }
+}
+
+/* ---------- schedule ---------- */
+// segment: { fs: form start step, rs: release step, text }
+let segs = [];
+const CAP_SEGS = [
+  { fs: Math.round(0.55 * 60), rs: Math.round(3.85 * 60), text: '17:24' },
+  { fs: Math.round(5.2 * 60), rs: 1e9, text: '17:25' },
+];
+function formWeight(step) {
+  let w = 0;
+  for (const s of segs) {
+    if (step < s.fs) continue;
+    const t = (step - s.fs) / 60;
+    if (step < s.rs) w = smooth(t / FORM_RAMP);
+    else w = 1 - smooth((step - s.rs) / 60 / RELEASE);
+  }
+  return w;
+}
+
+/* ---------- spatial grid for separation ---------- */
+const CELL = 9;
+let gw = 0, gh = 0, head = new Int32Array(1);
+const nxt = new Int32Array(N);
+
+/* ---------- simulation state ---------- */
+let step = 0;
+let hawkX = -9999, hawkY = -9999, hawkOn = 0;
+
+function resetSim() {
+  step = 0;
+  for (let i = 0; i < N; i++) {
+    swirlTarget(i, -DT); const x0 = D.x, y0 = D.y;
+    swirlTarget(i, 0);
+    px[i] = D.x; py[i] = D.y; vx[i] = D.x - x0; vy[i] = D.y - y0;
+    gx[i] = px[i]; gy[i] = py[i];
+  }
+}
+
+function simStep() {
+  const tau = step * DT;
+  for (const s of segs) {
+    if (step === s.fs) assignTargets(s.text);
+    if (step === s.rs) {                         // release: burst outward and spin
+      const cx = W / 2, cy = H * 0.4, r = mulberry32(step * 31 + 7);
+      for (let i = 0; i < N; i++) {
+        const dx = px[i] - cx, dy = py[i] - cy, d = Math.hypot(dx, dy) + 1;
+        const k = 2.2 + r() * 2.2;
+        vx[i] += dx / d * k - dy / d * 2.4;
+        vy[i] += dy / d * k * 0.7 + dx / d * 2.4 - 1.2;
+      }
+    }
+  }
+  const w = formWeight(step);
+
+  // grid
+  gw = Math.ceil(W / CELL) + 2; gh = Math.ceil(H / CELL) + 2;
+  if (head.length !== gw * gh) head = new Int32Array(gw * gh);
+  head.fill(-1);
+  for (let i = 0; i < N; i++) {
+    const cx = clamp(((px[i] / CELL) | 0) + 1, 0, gw - 1), cy = clamp(((py[i] / CELL) | 0) + 1, 0, gh - 1);
+    const c = cy * gw + cx; nxt[i] = head[c]; head[c] = i;
+  }
+
+  const kp = 0.0029, kd = 0.072, kf = 0.016, cf = 0.21;
+  for (let i = 0; i < N; i++) {
+    let ax = 0, ay = 0;
+    if (w < 1) {
+      swirlTarget(i, tau);
+      const sx = kp * (D.x - px[i]) - kd * vx[i] + 0.05 * Math.sin(ph[i] + tau * 1.7 + oy[i] * 3);
+      const sy = kp * (D.y - py[i]) - kd * vy[i] + 0.05 * Math.cos(ph[i] * 1.3 + tau * 1.3 + ox[i] * 3);
+      ax += sx * (1 - w); ay += sy * (1 - w);
+    }
+    if (w > 0) {
+      const wob = loose[i] ? 7 : 0.9;
+      const tx = gx[i] + wob * Math.sin(ph[i] + tau * 2.3), ty = gy[i] + wob * Math.cos(ph[i] * 1.7 + tau * 2.0);
+      ax += (kf * (tx - px[i]) - cf * vx[i]) * w;
+      ay += (kf * (ty - py[i]) - cf * vy[i]) * w;
+    }
+    // separation
+    const cxi = clamp(((px[i] / CELL) | 0) + 1, 1, gw - 2), cyi = clamp(((py[i] / CELL) | 0) + 1, 1, gh - 2);
+    const sepR = 6.5 - 3.5 * w;
+    for (let yy = cyi - 1; yy <= cyi + 1; yy++) for (let xx = cxi - 1; xx <= cxi + 1; xx++) {
+      for (let j = head[yy * gw + xx]; j !== -1; j = nxt[j]) {
+        if (j === i) continue;
+        const dx = px[i] - px[j], dy = py[i] - py[j], d2 = dx * dx + dy * dy;
+        if (d2 > 0.0001 && d2 < sepR * sepR) {
+          const d = Math.sqrt(d2), f = 0.09 * (1 - d / sepR) / d;
+          ax += dx * f; ay += dy * f;
+        }
+      }
+    }
+    // hawk
+    if (hawkOn > 0) {
+      const dx = px[i] - hawkX, dy = py[i] - hawkY, d2 = dx * dx + dy * dy;
+      if (d2 < HAWK_R * HAWK_R) {
+        const d = Math.sqrt(d2) + 0.5, q = 1 - d / HAWK_R;
+        const f = 4.4 * q * q * hawkOn / d;
+        ax += dx * f + dy * f * 0.35; ay += dy * f - dx * f * 0.35;
+      }
+    }
+    vx[i] += ax; vy[i] += ay;
+    const sp = Math.hypot(vx[i], vy[i]);
+    if (sp > MAX_V) { vx[i] *= MAX_V / sp; vy[i] *= MAX_V / sp; }
+  }
+  for (let i = 0; i < N; i++) { px[i] += vx[i]; py[i] += vy[i]; }
+  step++;
+}
+
+/* ---------- scenery: painted once per palette, crossfaded by night amount ---------- */
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgb = (c, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const mix = (a, b, t) => rgb(mixc(a, b, t));
+const HORIZON = 0.80;   // lake line, fraction of height
+const PAL = {
+  dusk: {
+    sky: [[0, '#2C3768'], [0.3, '#4F5389'], [0.55, '#8F7AA6'], [0.7, '#CE9DAA'], [0.78, '#EDB89E'], [0.8, '#F6CBA2']].map(([o, c]) => [o, hex(c)]),
+    glow: 1, haze: hex('#E9B2A6'), dark: hex('#211C36'), cloudBody: hex('#7C6C98'), cloudLit: hex('#FFC9B0'),
+    water: hex('#3A3460'), shore: hex('#17142A'), reed: hex('#100E1E'),
+  },
+  night: {
+    sky: [[0, '#0C1230'], [0.3, '#1B2654'], [0.55, '#2E3C74'], [0.7, '#46538A'], [0.78, '#5D6699'], [0.8, '#6E73A4']].map(([o, c]) => [o, hex(c)]),
+    glow: 0, haze: hex('#56609A'), dark: hex('#0B0E22'), cloudBody: hex('#26305E'), cloudLit: hex('#5E6AA0'),
+    water: hex('#141A3A'), shore: hex('#080A18'), reed: hex('#05060F'),
+  },
+};
+const stars = [], lights = [], reeds = [];
+let bgDusk = null, bgNight = null, clDusk = null, clNight = null, ridges = [], treeLine = [];
+
+function ridgeLine(seed, base, amp, rough) {          // midpoint displacement mountains
+  const r = mulberry32(seed), n = 257, h = new Float32Array(n);
+  h[0] = r(); h[n - 1] = r();
+  for (let step = n - 1, sc = 1; step > 1; step >>= 1, sc *= rough)
+    for (let i = step >> 1; i < n; i += step) h[i] = (h[i - (step >> 1)] + h[i + (step >> 1)]) / 2 + (r() - 0.5) * sc;
+  let mn = Infinity, mx = -Infinity; for (const v of h) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  const pts = [];
+  for (let i = 0; i < n; i++) pts.push([-20 + (W + 40) * i / (n - 1), H * base - H * amp * (h[i] - mn) / (mx - mn)]);
+  return pts;
+}
+
+function buildScenery() {
+  const r = mulberry32(512);
+  stars.length = 0;
+  for (let i = 0; i < 170; i++) stars.push([r() * W, Math.pow(r(), 1.6) * H * 0.55, 0.4 + r() * 0.9, r() * 6.28, r()]);
+  ridges = [
+    { pts: ridgeLine(11, 0.735, 0.11, 0.56), depth: 0.22 },
+    { pts: ridgeLine(23, 0.765, 0.075, 0.55), depth: 0.42 },
+    { pts: ridgeLine(37, 0.79, 0.05, 0.6), depth: 0.64 },
+  ];
+  // far-shore tree line: soft conifer tips on a low bank
+  treeLine = [];
+  const tr = mulberry32(91);
+  for (let x = -10; x <= W + 10; x += 2) {
+    const bank = H * (HORIZON - 0.006) - H * 0.012 * (0.5 + 0.5 * Math.sin(x / W * 7.3 + 1.1)) * (0.6 + 0.4 * Math.sin(x / W * 19));
+    treeLine.push([x, bank]);
+  }
+  for (let k = 0; k < 150; k++) {               // conifers raise the bank in clusters
+    const cx = tr() * W, hgt = H * (0.008 + 0.022 * Math.pow(tr(), 1.6)) * (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(cx / W * 9 + 2))), wid = 5 + tr() * 7;
+    for (const p of treeLine) { const d = Math.abs(p[0] - cx); if (d < wid) p[1] = Math.min(p[1], H * (HORIZON - 0.006) - hgt * (1 - d / wid)); }
+  }
+  // village lights along the far shore (they come on with the night)
+  lights.length = 0;
+  for (let i = 0; i < 26; i++) {
+    const x = W * (0.58 + 0.3 * Math.pow(r(), 0.8)) + (r() - 0.5) * 30;
+    lights.push([x, H * HORIZON - 3 - r() * H * 0.012, r(), r() * 6.28]);
+  }
+  // reed beds in the bottom corners
+  reeds.length = 0;
+  const rr = mulberry32(303);
+  for (let i = 0; i < 150; i++) {
+    const side = i % 2 ? 1 : 0;
+    const u = Math.pow(rr(), 1.4);
+    const x = side ? W - u * W * 0.3 : u * W * 0.3;
+    const hh = H * (0.05 + 0.16 * rr()) * (1 - u * 0.6);
+    reeds.push({ x, h: hh, lean: (rr() - 0.5) * 0.25 + (side ? -0.06 : 0.06), w: 0.8 + rr() * 1.3, ph: rr() * 6.28, head: rr() < 0.22 });
+  }
+  bgDusk = paintBackground(PAL.dusk, 4);
+  bgNight = paintBackground(PAL.night, 4);
+  clDusk = paintClouds(PAL.dusk);
+  clNight = paintClouds(PAL.night);
+}
+
+function layerCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+  const g = c.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); return [c, g];
+}
+
+function skyGradient(g, pal, y0, y1) {
+  const gr = g.createLinearGradient(0, y0, 0, y1);
+  for (const [o, c] of pal.sky) gr.addColorStop(o / HORIZON > 1 ? 1 : o / HORIZON, rgb(c));
+  return gr;
+}
+
+function paintBackground(pal, seed) {
+  const [c, g] = layerCanvas(W, H);
+  const hy = H * HORIZON;
+  g.fillStyle = skyGradient(g, pal, 0, hy); g.fillRect(0, 0, W, hy + 2);
+  // sun glow just below the mountains
+  if (pal.glow > 0) {
+    const rg = g.createRadialGradient(W * 0.3, hy, 0, W * 0.3, hy, H * 0.7);
+    rg.addColorStop(0, 'rgba(255,222,180,0.55)'); rg.addColorStop(0.35, 'rgba(250,180,165,0.18)'); rg.addColorStop(1, 'rgba(240,170,170,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, hy);
+  }
+  // mountain ranges, each fading into the haze below it
+  for (const rd of ridges) {
+    const top = Math.min(...rd.pts.map((p) => p[1]));
+    const body = mixc(pal.haze, pal.dark, rd.depth);
+    const gr = g.createLinearGradient(0, top, 0, hy);
+    gr.addColorStop(0, rgb(body)); gr.addColorStop(1, rgb(mixc(body, pal.haze, 0.45)));
+    g.beginPath(); g.moveTo(-20, hy + 1);
+    for (const p of rd.pts) g.lineTo(p[0], p[1]);
+    g.lineTo(W + 20, hy + 1); g.closePath(); g.fillStyle = gr; g.fill();
+    // a thin mist band at each range's foot
+    const mg = g.createLinearGradient(0, hy - H * 0.05, 0, hy);
+    mg.addColorStop(0, rgb(pal.haze, 0)); mg.addColorStop(1, rgb(pal.haze, 0.22));
+    g.fillStyle = mg; g.fillRect(0, hy - H * 0.05, W, H * 0.05);
+  }
+  // far-shore tree line
+  g.beginPath(); g.moveTo(-10, hy + 1);
+  for (const p of treeLine) g.lineTo(p[0], p[1]);
+  g.lineTo(W + 10, hy + 1); g.closePath(); g.fillStyle = rgb(mixc(pal.haze, pal.shore, 0.88)); g.fill();
+
+  // lake: the scene above, mirrored and broken into ripples
+  const lakeH = H * 0.13;
+  const [mc, mg2] = layerCanvas(W, hy);
+  mg2.setTransform(1, 0, 0, 1, 0, 0); mg2.drawImage(c, 0, 0);
+  const r = mulberry32(seed * 17);
+  for (let y = 0; y < lakeH; y += 1.5) {
+    const k = y / lakeH;
+    const srcY = hy - y * (1.6 + 1.2 * k) - 1;            // perspective: deeper rows mirror higher sky
+    const off = Math.sin(y * 0.9 + r() * 2) * (0.6 + 4 * k);
+    g.drawImage(mc, 0, Math.max(0, srcY) * DPR, mc.width, 1.5 * DPR, off, hy + y, W, 1.6);
+  }
+  const wg = g.createLinearGradient(0, hy, 0, hy + lakeH);
+  wg.addColorStop(0, rgb(pal.water, 0.28)); wg.addColorStop(1, rgb(pal.water, 0.72));
+  g.fillStyle = wg; g.fillRect(0, hy, W, lakeH + 1);
+  // fine bright ripple lines
+  for (let i = 0; i < 90; i++) {
+    const y = hy + 2 + Math.pow(r(), 1.3) * lakeH, x = r() * W, len = 20 + r() * 120 * (y - hy) / lakeH;
+    g.fillStyle = rgb(pal.haze, 0.08 + 0.1 * r()); g.fillRect(x, y, len, 0.8);
+  }
+  // soft dark waterline seam under the far shore
+  const sl = g.createLinearGradient(0, hy - 2, 0, hy + 3);
+  sl.addColorStop(0, rgb(pal.shore, 0)); sl.addColorStop(0.5, rgb(pal.shore, 0.75)); sl.addColorStop(1, rgb(pal.shore, 0));
+  g.fillStyle = sl; g.fillRect(0, hy - 2, W, 5);
+  // near bank
+  const by = hy + lakeH;
+  g.beginPath(); g.moveTo(-10, H + 2);
+  for (let x = -10; x <= W + 10; x += 8) g.lineTo(x, by - H * 0.008 * Math.sin(x / W * 11 + 0.7) - H * 0.006 * Math.sin(x / W * 29));
+  g.lineTo(W + 10, H + 2); g.closePath(); g.fillStyle = rgb(pal.reed); g.fill();
+  // grain against banding
+  const gc = document.createElement('canvas'); gc.width = gc.height = 256;
+  const gx2 = gc.getContext('2d'), im = gx2.createImageData(256, 256), rn = mulberry32(77);
+  for (let k = 0; k < im.data.length; k += 4) { const v = rn() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; }
+  gx2.putImageData(im, 0, 0);
+  g.globalAlpha = 0.04; g.fillStyle = g.createPattern(gc, 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  return c;
+}
+
+// long soft stratus bands, lit from below by the set sun; drawn wider than the screen so they can drift
+function paintClouds(pal) {
+  const CW = W * 1.25;
+  const [c, g] = layerCanvas(CW, H);
+  const r = mulberry32(4242);
+  const bands = [[0.13, 0.35, 0.6], [0.19, 0.25, 0.5], [0.585, 0.7, 0.9], [0.625, 0.85, 1], [0.665, 0.7, 1], [0.7, 0.5, 0.9]];
+  for (const [yb, alpha, lit] of bands) {
+    const x0 = r() * CW * 0.3, len = CW * (0.5 + 0.5 * r());
+    for (let k = 0; k < 46; k++) {
+      const x = x0 + r() * len, y = H * yb + (r() - 0.5) * H * 0.018, rw = 50 + r() * 190, rh = 3 + r() * 9;
+      const env = Math.pow(0.5 + 0.5 * Math.sin(x * 0.011 + yb * 40), 1.5);   // breaks each band into drifts
+      for (const [dy, col, a0] of [[-rh * 0.35, pal.cloudBody, alpha * 0.6], [rh * 0.3, pal.cloudLit, alpha * 0.45 * lit]]) {
+        const a = a0 * (0.15 + 0.85 * env);
+        g.save(); g.translate(x, y + dy); g.scale(rw / rh, 1);
+        const rg = g.createRadialGradient(0, 0, 0, 0, 0, rh);
+        rg.addColorStop(0, rgb(col, a)); rg.addColorStop(1, rgb(col, 0));
+        g.fillStyle = rg; g.fillRect(-rh, -rh, rh * 2, rh * 2); g.restore();
+      }
+    }
+  }
+  return c;
+}
+
+function drawScene(n, tau) {
+  ctx.drawImage(bgDusk, 0, 0, W, H);
+  if (n > 0.001) { ctx.globalAlpha = n; ctx.drawImage(bgNight, 0, 0, W, H); ctx.globalAlpha = 1; }
+  // clouds drift slowly left
+  const CW = W * 1.25, off = -((tau * 7) % (W * 0.25));
+  ctx.globalAlpha = 1 - n * 0.6; ctx.drawImage(clDusk, off, 0, CW, H);
+  if (n > 0.001) { ctx.globalAlpha = n; ctx.drawImage(clNight, off, 0, CW, H); }
+  ctx.globalAlpha = 1;
+  // stars: a few early ones from the start, the rest as night falls
+  const sa = clamp((n - 0.3) * 1.6, 0, 1);
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i], early = i < 9;
+    if (!early && s[4] > sa) continue;
+    const vis = early ? 0.35 + 0.65 * sa : sa;
+    const a = vis * (0.45 + 0.35 * Math.sin(s[3] + tau * 2.1)) * (1 - s[1] / (H * 0.6));
+    if (a <= 0) continue;
+    ctx.fillStyle = `rgba(236,238,255,${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(s[0], s[1], s[2] * (early ? 0.85 : 0.7), 0, 6.283); ctx.fill();
+  }
+  // evening star
+  const ex = W * 0.78, ey = H * 0.16;
+  const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 9);
+  eg.addColorStop(0, 'rgba(255,248,236,0.5)'); eg.addColorStop(1, 'rgba(255,248,236,0)');
+  ctx.fillStyle = eg; ctx.fillRect(ex - 9, ey - 9, 18, 18);
+  ctx.fillStyle = 'rgba(255,250,240,0.95)'; ctx.beginPath(); ctx.arc(ex, ey, 1.4, 0, 6.283); ctx.fill();
+
+  const hy = H * HORIZON, lakeH = H * 0.13;
+  // sun path glitter on the lake, fading with the light
+  const gl = 1 - n;
+  if (gl > 0.02) {
+    const r = mulberry32(((tau * 12) | 0) + 5);
+    for (let i = 0; i < 46; i++) {
+      const y = hy + 2 + Math.pow(r(), 1.2) * lakeH * 0.78, spread = 16 + (y - hy) * 1.4;
+      const x = W * 0.3 + (r() - 0.5) * spread * 2, len = 4 + r() * 18 * (y - hy) / lakeH + 3;
+      ctx.fillStyle = `rgba(255,214,176,${(gl * (0.25 + 0.45 * r())).toFixed(3)})`;
+      ctx.fillRect(x - len / 2, y, len, 0.9);
+    }
+  }
+  // village lights and their reflections
+  for (const l of lights) {
+    const on = smooth((n - 0.2 - l[2] * 0.45) * 6);
+    if (on <= 0) continue;
+    const a = on * (0.78 + 0.14 * Math.sin(l[3] + tau * 3));
+    const rg = ctx.createRadialGradient(l[0], l[1], 0, l[0], l[1], 7);
+    rg.addColorStop(0, `rgba(255,214,160,${(a * 0.5).toFixed(3)})`); rg.addColorStop(1, 'rgba(255,214,160,0)');
+    ctx.fillStyle = rg; ctx.fillRect(l[0] - 7, l[1] - 7, 14, 14);
+    ctx.fillStyle = `rgba(255,228,184,${a.toFixed(3)})`; ctx.fillRect(l[0] - 0.75, l[1] - 0.75, 1.5, 1.5);
+    const rl = H * 0.045 * (0.6 + 0.4 * l[2]);
+    const sg = ctx.createLinearGradient(0, hy + 1, 0, hy + 1 + rl);
+    sg.addColorStop(0, `rgba(255,210,150,${(a * 0.45).toFixed(3)})`); sg.addColorStop(1, 'rgba(255,210,150,0)');
+    ctx.fillStyle = sg; ctx.fillRect(l[0] - 0.8 + Math.sin(tau * 2 + l[3]) * 0.6, hy + 1, 1.6, rl);
+  }
+  // reeds sway in front of the lake
+  const rc = mix(PAL.dusk.reed, PAL.night.reed, n);
+  ctx.strokeStyle = rc; ctx.fillStyle = rc; ctx.lineCap = 'round';
+  for (const rd of reeds) {
+    const sway = Math.sin(tau * 1.1 + rd.ph + rd.x * 0.004) * rd.h * 0.035 + rd.lean * rd.h;
+    const bx = rd.x, by = H + 2, tx = bx + sway, ty = H - rd.h;
+    ctx.lineWidth = rd.w; ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + sway * 0.2, (by + ty) / 2, tx, ty); ctx.stroke();
+    if (rd.head) {
+      ctx.save(); ctx.translate(bx + sway * 0.86, ty + rd.h * 0.12); ctx.rotate(Math.atan2(sway, rd.h) * 0.9);
+      ctx.beginPath(); ctx.ellipse(0, 0, rd.w * 1.5 + 1, rd.h * 0.065 + 3, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    }
+  }
+}
+
+const BIRD_STYLE = [
+  { a: 0.5, c: '20,20,40' },
+  { a: 0.78, c: '14,14,30' },
+  { a: 0.95, c: '9,9,22' },
+];
+function drawBirds(tau, w) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let b = 0; b < 3; b++) {
+    const st = BIRD_STYLE[b];
+    ctx.strokeStyle = `rgba(${st.c},${st.a})`;
+    ctx.lineWidth = [1.05, 1.35, 1.7][b];
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      if (bucket[i] !== b) continue;
+      // heading: own velocity, nudged to a shared into-the-wind heading while holding the numerals
+      const hx = vx[i] + w * 1.6, hy = vy[i] - w * 0.25;
+      const sp = Math.hypot(hx, hy);
+      let dx = 1, dy = 0;
+      if (sp > 0.05) { dx = hx / sp; dy = hy / sp; }
+      // a shallow V seen from below; flapping opens and closes it, so the flock shimmers
+      const f = Math.abs(Math.sin(ph[i] + tau * flap[i] * (1 - 0.45 * w)));
+      const half = size[i] * (0.22 + 0.78 * f) * 0.5;
+      const back = size[i] * (0.12 + 0.22 * (1 - f));
+      const x = px[i], y = py[i];
+      ctx.moveTo(x + dy * half - dx * back, y - dx * half - dy * back);
+      ctx.lineTo(x + dx * back * 0.5, y + dy * back * 0.5);
+      ctx.lineTo(x - dy * half - dx * back, y + dx * half - dy * back);
+    }
+    ctx.stroke();
+  }
+}
+
+/* ---------- UI: switch, card copy ---------- */
+const swEl = document.getElementById('switch'), swKnob = document.getElementById('swKnob'), swFill = document.getElementById('swFill');
+const subOff = document.getElementById('subOff'), subOn = document.getElementById('subOn');
+const ringsEl = document.getElementById('rings'), srTime = document.getElementById('srTime');
+function springP(s) { // 0 -> 1 with a small overshoot
+  if (s <= 0) return 0;
+  const z = 13, w = 19;
+  return 1 - Math.exp(-z * s) * (Math.cos(w * s) + (z / w) * Math.sin(w * s));
+}
+function renderSwitch(on, s) {   // s = seconds since last change
+  const p = on ? springP(s) : 1 - springP(s);
+  swKnob.style.transform = `translateX(${(18 * p).toFixed(2)}px) scaleX(${(1 + 0.12 * Math.sin(clamp(s / 0.28, 0, 1) * Math.PI) * (s < 0.28 ? 1 : 0)).toFixed(3)})`;
+  swFill.style.opacity = clamp(p, 0, 1).toFixed(3);
+  // sequential swap: old line leaves first, new line arrives after it
+  const out = smooth(s / 0.18), inn = smooth((s - 0.14) / 0.26);
+  const a = on ? subOff : subOn, b = on ? subOn : subOff;
+  a.style.opacity = (1 - out).toFixed(3); a.style.transform = `translateY(${(-6 * out).toFixed(2)}px)`;
+  b.style.opacity = inn.toFixed(3); b.style.transform = `translateY(${(6 * (1 - inn)).toFixed(2)}px)`;
+  swEl.setAttribute('aria-checked', on ? 'true' : 'false');
+}
+function ringsText(hh, mm) {
+  let mins = (6 * 60 + 30) - (hh * 60 + mm); if (mins <= 0) mins += 1440;
+  return `Rings in ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')} min`;
+}
+
+/* ---------- resize ---------- */
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+  buildScenery();
+  glyphCache.clear();
+}
+
+function render(tau, n) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawScene(n, tau);
+  drawBirds(tau, formWeight(step));
+}
+
+/* =========================================================
+   CAPTURE MODE: everything is a pure function of t
+   ========================================================= */
+const capCursor = document.getElementById('capCursor');
+let fontsReady = false;
+let capKeys = null;
+const CLICK_T = 4.38;
+
+function buildCapPath() {
+  const r = swEl.getBoundingClientRect();
+  const tx = r.left + r.width * 0.62, ty = r.top + r.height * 0.55;
+  capKeys = [
+    [0.0, W * 0.80, H * 0.70],
+    [1.55, W * 0.88, H * 0.20],
+    [1.95, W * 0.79, H * 0.25],
+    [2.95, W * 0.22, H * 0.60],   // the hawk pass, straight through the numerals
+    [3.35, W * 0.30, H * 0.70],
+    [4.2, tx, ty],
+    [4.6, tx, ty],
+    [5.6, tx + 70, ty - 70],
+    [7.0, tx + 120, ty - 150],
+  ];
+}
+function capCursorAt(t) {
+  const k = capKeys;
+  if (t <= k[0][0]) return [k[0][1], k[0][2]];
+  for (let i = 0; i < k.length - 1; i++) {
+    if (t <= k[i + 1][0]) {
+      const a = k[i], b = k[i + 1];
+      const u = (t - a[0]) / (b[0] - a[0]);
+      const e = (i === 2) ? (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2) : smooth(u);
+      // slight arc so the path feels hand-drawn
+      const bow = Math.sin(u * Math.PI) * (i === 2 ? -36 : 18);
+      const dx = b[1] - a[1], dy = b[2] - a[2], L = Math.hypot(dx, dy) || 1;
+      return [lerp(a[1], b[1], e) + (-dy / L) * bow, lerp(a[2], b[2], e) + (dx / L) * bow];
+    }
+  }
+  const z = k[k.length - 1]; return [z[1], z[2]];
+}
+function capNight(t) {
+  return 0.06 + 0.3 * smooth(t / 7) + 0.42 * smooth((t - CLICK_T) / 2.4);
+}
+function capHawkOn(t) {   // the cursor only hunts once it is in the sky
+  return smooth((t - 1.6) / 0.25) * (1 - smooth((t - 3.3) / 0.3));
+}
+
+function capSeek(t) {
+  const target = Math.round(t * 60);
+  if (target < step) resetSim();
+  while (step < target) {
+    const tt = step / 60;
+    const c = capCursorAt(tt);
+    hawkX = c[0]; hawkY = c[1]; hawkOn = capHawkOn(tt);
+    simStep();
+  }
+  render(t, capNight(t));
+  const c = capCursorAt(t);
+  const press = 1 - 0.14 * Math.exp(-Math.pow((t - CLICK_T) / 0.06, 2));
+  capCursor.style.transform = `translate(${(c[0] - 5).toFixed(1)}px, ${(c[1] - 2.5).toFixed(1)}px) scale(${press.toFixed(3)})`;
+  const on = t >= CLICK_T + 0.02;
+  renderSwitch(on, on ? t - CLICK_T - 0.02 : 1);
+  const mm = t >= 5.2 ? 25 : 24;
+  ringsEl.textContent = ringsText(17, mm);
+}
+
+/* =========================================================
+   LIVE MODE
+   ========================================================= */
+const PERIOD = 12; // s per cycle: swirl, fold into the time, hold, release
+let liveOn = false, liveToggleAt = -10, mouseX = -9999, mouseY = -9999, mouseOn = 0, mouseTarget = 0;
+let nightLive = 0.08;
+function nowHM() { const d = new Date(); return [d.getHours(), d.getMinutes()]; }
+function fmt(h, m) { return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+function scheduleLive() {
+  // keep a segment for the current and next cycle
+  const cyc = Math.floor(step / (PERIOD * 60));
+  for (let c = cyc; c <= cyc + 1; c++) {
+    const fs = c * PERIOD * 60 + Math.round(1.6 * 60);
+    if (!segs.some((s) => s.fs === fs)) segs.push({ fs, rs: fs + Math.round(6.2 * 60), text: null, cyc: c });
+  }
+  segs = segs.filter((s) => s.rs + 120 > step || s.fs > step);
+  for (const s of segs) if (!s.text && s.fs - step < 3) {
+    const [h, m] = nowHM(); s.text = fmt(h, m); srTime.textContent = 'The time is ' + s.text;
+  }
+}
+
+function startLive() {
+  const DS = new Date();
+  document.getElementById('date').textContent = DS.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^(\w+)\s/, '$1, ');
+  const onMove = (x, y) => { mouseX = x; mouseY = y; mouseTarget = 1; };
+  window.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY), { passive: true });
+  window.addEventListener('pointerdown', (e) => onMove(e.clientX, e.clientY), { passive: true });
+  document.addEventListener('pointerleave', () => { mouseTarget = 0; });
+  window.addEventListener('blur', () => { mouseTarget = 0; });
+  swEl.addEventListener('click', () => { liveOn = !liveOn; liveToggleAt = performance.now() / 1000; });
+  let last = performance.now(), acc = 0;
+  const frame = (now) => {
+    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    while (acc >= DT) {
+      scheduleLive();
+      mouseOn += (mouseTarget - mouseOn) * 0.12;
+      hawkX = mouseX; hawkY = mouseY; hawkOn = mouseOn;
+      simStep(); acc -= DT;
+      const goal = 0.08 + 0.38 * (0.5 - 0.5 * Math.cos(step / 60 / 90 * Math.PI)) + (liveOn ? 0.42 : 0);
+      nightLive += (goal - nightLive) * 0.012;
+    }
+    render(step / 60, nightLive);
+    renderSwitch(liveOn, performance.now() / 1000 - liveToggleAt);
+    const [h, m] = nowHM(); ringsEl.textContent = ringsText(h, m);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+/* ---------- boot ---------- */
+resize();
+if (IS_CAPTURE) {
+  segs = CAP_SEGS.map((s) => ({ ...s }));
+  buildCapPath();
+  resetSim();
+  render(0, capNight(0));                      // paint immediately
+  window.__seek = (t) => capSeek(t);
+  window.__ready = () => fontsReady;
+  document.fonts.ready.then(() => document.fonts.load('500 100px Figtree')).then(() => {
+    fontsReady = true; buildCapPath(); window.__seek(0);
+  });
+  window.addEventListener('resize', () => { resize(); buildCapPath(); resetSim(); capSeek(0); });
+} else {
+  resetSim();
+  render(0, nightLive);
+  document.fonts.load('500 100px Figtree').finally(startLive);
+  window.addEventListener('resize', () => {
+    const s = step; resize(); const keep = segs; resetSim(); step = s; segs = keep;
+  });
+}
+})();
+</script>
+</body>
+</html>

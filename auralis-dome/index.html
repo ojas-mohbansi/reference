@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auralis — Your Signal across the Horizon</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script type="importmap">
+  { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #08090C;
+    --ink: #F3F5F9;
+    --muted: #8B95A7;
+    --font: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    user-select: none;
+  }
+
+  #globe {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  body.no-gl {
+    background:
+      radial-gradient(70vw 70vw at 92% 128%, #0b0d12 60%, rgba(29, 78, 216, 0.35) 64%, transparent 78%),
+      var(--bg);
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* ── Headline ───────────────────────────────────────────── */
+  .headline {
+    position: absolute;
+    left: 50%;
+    top: 6.2%;
+    width: max-content;
+    max-width: 94vw;
+    text-align: center;
+    font-weight: 400;
+    font-size: clamp(52px, 6.9vw, 126px);
+    line-height: 1.0;
+    letter-spacing: -0.042em;
+    transform: translate3d(-50%, 0, 0);
+    will-change: transform, opacity;
+  }
+
+  .headline span {
+    display: block;
+    padding: 0 0.04em 0.07em;
+  }
+
+  .headline .l1 {
+    background: linear-gradient(180deg, #FFFFFF 8%, #E3E9F2 52%, #AEB9CB 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .headline .l2 {
+    margin-top: -0.07em;
+    background: linear-gradient(180deg, #7D8CA8 0%, #5F6D89 55%, #4A5670 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ── Footer directory + certification ───────────────────── */
+  .foot {
+    position: absolute;
+    left: 5.9%;
+    top: 49.6%;
+    pointer-events: auto;
+  }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: 172px 192px auto;
+  }
+
+  .col { will-change: transform, opacity; }
+
+  .col h2, .cert h3 {
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: #F4F6FA;
+  }
+
+  .col h2 { margin-bottom: 17px; }
+
+  .col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .col li { display: block; height: 20px; }
+
+  .link, .static {
+    font-size: 15px;
+    line-height: 1.35;
+    letter-spacing: -0.003em;
+    white-space: nowrap;
+  }
+
+  .link {
+    --h: 0;
+    position: relative;
+    display: inline-block;
+    color: rgb(calc(139 + 116 * var(--h)) calc(149 + 106 * var(--h)) calc(167 + 88 * var(--h)));
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(147, 186, 253, 0.35));
+    transform: scaleX(var(--h));
+    transform-origin: left center;
+    opacity: min(1, calc(var(--h) * 3));
+  }
+
+  .static {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cert { margin-top: 60px; will-change: transform, opacity; }
+  .cert h3 { margin-bottom: 10px; }
+
+  .cert p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .badge {
+    --h: 0;
+    --mx: 50%;
+    --my: 50%;
+    --sw: 0;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 356px;
+    height: 62px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    outline: none;
+    background: linear-gradient(180deg, rgba(27, 35, 56, 0.70) 0%, rgba(14, 19, 33, 0.70) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow:
+      inset 0 0 0 1px rgba(150, 172, 222, calc(0.17 + 0.43 * var(--h))),
+      inset 0 1px 0 rgba(255, 255, 255, calc(0.06 + 0.22 * var(--h))),
+      0 0 calc(2px + 38px * var(--h)) rgba(37, 99, 235, calc(0.45 * var(--h))),
+      0 18px 34px -16px rgba(0, 0, 0, 0.85);
+    transform: translate3d(0, calc(var(--h) * -1px), 0);
+  }
+
+  .badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(220px circle at var(--mx) var(--my), rgba(150, 190, 255, 0.26), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 55%),
+      linear-gradient(112deg, #1834A0 0%, #1D4BD2 52%, #2C64EA 100%);
+    opacity: calc(var(--h) * 0.74);
+  }
+
+  .badge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(102deg, transparent 32%, rgba(225, 236, 255, 0.26) 50%, transparent 68%);
+    transform: translateX(calc(-100% + var(--sw) * 200%));
+    opacity: var(--h);
+  }
+
+  .badge-mark {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 26px;
+    flex-shrink: 0;
+    color: rgb(calc(200 + 55 * var(--h)) calc(216 + 39 * var(--h)) 255);
+  }
+
+  .badge-rule {
+    width: 1px;
+    height: 30px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, calc(0.14 + 0.16 * var(--h)));
+  }
+
+  .badge-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .badge .b1 {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    color: #EEF3FB;
+  }
+
+  .badge .b2 {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    line-height: 1;
+    color: rgb(calc(128 + 92 * var(--h)) calc(146 + 86 * var(--h)) calc(184 + 66 * var(--h)));
+  }
+
+  /* ── Frosted glass cards over the globe ─────────────────── */
+  .card {
+    --h: 0;
+    --mx: 50%;
+    --my: 50%;
+    --rx: 0deg;
+    --ry: 0deg;
+    --rv: 0px;
+    position: absolute;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 264px;
+    padding: 14px 18px 14px 16px;
+    border-radius: 14px;
+    pointer-events: auto;
+    cursor: default;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.38;
+    letter-spacing: -0.004em;
+    color: rgba(255, 255, 255, calc(0.82 + 0.18 * var(--h)));
+    background:
+      linear-gradient(180deg,
+        rgba(255, 255, 255, calc(0.085 + 0.065 * var(--h))) 0%,
+        rgba(255, 255, 255, calc(0.030 + 0.040 * var(--h))) 100%),
+      rgba(8, 11, 19, 0.34);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, calc(0.14 + 0.16 * var(--h))),
+      0 0 calc(28px * var(--h)) rgba(59, 130, 246, calc(0.30 * var(--h))),
+      0 24px 46px -20px rgba(0, 0, 0, 0.9);
+    transform:
+      translate3d(-50%, calc(-50% + var(--rv) - 3px * var(--h)), 0)
+      perspective(800px) rotateX(var(--rx)) rotateY(var(--ry));
+    will-change: transform, opacity;
+  }
+
+  /* hover sheen that follows the pointer */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(170px circle at var(--mx) var(--my), rgba(150, 190, 255, 0.22), rgba(80, 130, 245, 0.07) 50%, transparent 75%);
+    opacity: var(--h);
+  }
+
+  /* fine gradient hairline: brighter where the light hits (top-left) */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(140deg,
+      rgba(225, 236, 255, calc(0.34 + 0.50 * var(--h))) 0%,
+      rgba(170, 200, 255, calc(0.09 + 0.36 * var(--h))) 36%,
+      rgba(255, 255, 255, calc(0.05 + 0.12 * var(--h))) 64%,
+      rgba(160, 195, 255, calc(0.16 + 0.44 * var(--h))) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  .card-ico {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: rgb(calc(186 + 69 * var(--h)) calc(208 + 47 * var(--h)) 255);
+  }
+
+  .card:focus-visible { outline: none; }
+
+  #card-1 { left: 85.4%; top: 70.4%; }
+  #card-2 { left: 80.0%; top: 79.4%; }
+  #card-3 { left: 85.9%; top: 88.4%; }
+
+  /* ── Capture cursor (only with ?capture=1) ──────────────── */
+  #capture-cursor {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 40px;
+    height: 40px;
+    z-index: 9999;
+    pointer-events: none;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 4px 9px rgba(0, 0, 0, 0.55));
+    opacity: 0;
+  }
+
+  body.is-capture #capture-cursor { display: block; }
+  body.is-capture *, body.is-capture *::before, body.is-capture *::after { transition: none !important; }
+
+  @media (max-width: 1100px) {
+    .foot { left: 5%; }
+    .nav-grid { grid-template-columns: 150px 170px auto; }
+  }
+
+  @media (max-width: 820px) {
+    .headline { top: 7%; font-size: clamp(38px, 10.5vw, 72px); }
+    .foot { top: auto; bottom: 6%; left: 6%; right: 6%; }
+    .nav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+    .link, .static { font-size: 13px; }
+    .cert { margin-top: 32px; }
+    .badge { width: min(356px, 100%); }
+    .card { display: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="globe" aria-label="Auralis ribbed black globe"></canvas>
+
+  <main class="stage">
+    <h1 class="headline" id="headline">
+      <span class="l1">Your Signal across</span>
+      <span class="l2">the Horizon</span>
+    </h1>
+
+    <section class="foot" aria-label="Observatory directory and standards">
+      <nav class="nav-grid" aria-label="Observatory directory">
+        <div class="col" id="col-1">
+          <h2>Observatory</h2>
+          <ul>
+            <li><a class="link" href="#calibration">Calibration</a></li>
+            <li><a class="link" href="#array-map">Array Map</a></li>
+            <li><a class="link" id="link-telemetry" href="#telemetry-log">Telemetry Log</a></li>
+          </ul>
+        </div>
+        <div class="col" id="col-2">
+          <h2>Coordinates</h2>
+          <ul>
+            <li class="static">64.1466° N</li>
+            <li class="static">21.9426° W</li>
+            <li class="static">Reykjavík</li>
+          </ul>
+        </div>
+        <div class="col" id="col-3">
+          <h2>Auralis</h2>
+          <ul>
+            <li><a class="link" href="#archive">Archive</a></li>
+            <li><a class="link" href="#instrumentation">Instrumentation</a></li>
+            <li><a class="link" href="#contact">Contact</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="cert" id="cert">
+        <h3>We are calibrated to:</h3>
+        <p>Deep-Space Radio Telemetry<br />Acoustic Architecture Standard</p>
+        <button type="button" class="badge" id="badge" aria-label="ISO-CLASS verified, phase-locked acoustic array">
+          <span class="badge-mark" aria-hidden="true">
+            <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+              <path d="M11 1.6L19.2 4.7V11.1C19.2 16.3 15.7 20.3 11 21.9C6.3 20.3 2.8 16.3 2.8 11.1V4.7L11 1.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M7.4 11.6L9.9 14.1L14.8 9.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="badge-rule" aria-hidden="true"></span>
+          <span class="badge-text">
+            <span class="b1">ISO-CLASS · VERIFIED</span>
+            <span class="b2">PHASE-LOCKED ACOUSTIC ARRAY</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <aside aria-label="Array capabilities">
+      <div class="card" id="card-1" tabindex="0">
+        <svg class="card-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="2.1" fill="currentColor"/>
+          <ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(-28 10 10)" stroke="currentColor" stroke-width="1.35"/>
+          <ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(28 10 10)" stroke="currentColor" stroke-width="1.35" opacity="0.55"/>
+        </svg>
+        <span>Sub-millisecond orbital<br />phase lock</span>
+      </div>
+      <div class="card" id="card-2" tabindex="0">
+        <svg class="card-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M2 13.6C4.3 13.6 5 5.6 7.4 5.6C9.8 5.6 10.2 14.2 12.6 14.2C15 14.2 15.6 7.2 18 7.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Deep-array interferometry<br />&amp; live telemetry</span>
+      </div>
+      <div class="card" id="card-3" tabindex="0">
+        <svg class="card-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3.2 14.6C3.2 9.6 6.2 5.4 10 5.4C13.8 5.4 16.8 9.6 16.8 14.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+          <path d="M6.2 14.6C6.2 11.2 7.9 8.6 10 8.6C12.1 8.6 13.8 11.2 13.8 14.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.6"/>
+          <path d="M1.8 14.6H18.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+        </svg>
+        <span>All-weather acoustic<br />dome housing</span>
+      </div>
+    </aside>
+  </main>
+
+  <svg id="capture-cursor" width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path d="M5.5 3.5L5.5 31.8L12.7 24.9L17.9 35.8L22.5 33.6L17.3 22.8L27.5 22.8L5.5 3.5Z"
+      fill="#0B0B0D" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  </svg>
+
+<script type="module">
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const isCapture = params.get('capture') === '1';
+if (isCapture) document.body.classList.add('is-capture');
+
+// ── helpers ───────────────────────────────────────────────────
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const easeOutQuint = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 5);
+const easeInOutCubic = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+// ── DOM ───────────────────────────────────────────────────────
+const canvas = document.getElementById('globe');
+const headline = document.getElementById('headline');
+const cols = [1, 2, 3].map((i) => document.getElementById('col-' + i));
+const cert = document.getElementById('cert');
+const badge = document.getElementById('badge');
+const cards = [1, 2, 3].map((i) => document.getElementById('card-' + i));
+const links = Array.from(document.querySelectorAll('.link'));
+const linkTelemetry = document.getElementById('link-telemetry');
+const cursorEl = document.getElementById('capture-cursor');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+
+// ── Hover levels (same easing live and scripted) ──────────────
+const UP = 0.26, DOWN = 0.38;
+class Hover {
+  constructor(el) { this.el = el; this.from = 0; this.to = 0; this.t0 = -99; this.tOn = -99; }
+  value(t) {
+    const p = clamp((t - this.t0) / (this.to > this.from ? UP : DOWN), 0, 1);
+    return lerp(this.from, this.to, easeOutCubic(p));
+  }
+  set(on, t) {
+    const target = on ? 1 : 0;
+    if (target === this.to) return;
+    this.from = this.value(t);
+    this.to = target;
+    this.t0 = t;
+    if (on) this.tOn = t;
+  }
+}
+// scripted level for a hover held over [a, b)
+function scriptedLevel(t, a, b) {
+  if (t < a) return 0;
+  const up = (x) => easeOutCubic((x - a) / UP);
+  if (t < b) return up(t);
+  return lerp(up(b), 0, easeOutCubic((t - b) / DOWN));
+}
+
+// ── Reveal choreography (pure function of t) ──────────────────
+function applyReveal(t) {
+  const hp = easeOutQuint(t / 0.95);
+  headline.style.opacity = lerp(0.72, 1, hp).toFixed(4);
+  headline.style.transform = `translate3d(-50%, ${lerp(12, 0, hp).toFixed(2)}px, 0)`;
+  const seq = [
+    [cols[0], 0.30], [cols[1], 0.37], [cols[2], 0.44], [cert, 0.52],
+  ];
+  for (const [el, s] of seq) {
+    const p = easeOutQuint((t - s) / 0.62);
+    el.style.opacity = p.toFixed(4);
+    el.style.transform = `translate3d(0, ${((1 - p) * 14).toFixed(2)}px, 0)`;
+  }
+  cards.forEach((el, i) => {
+    const p = easeOutQuint((t - (0.58 + i * 0.09)) / 0.66);
+    el.style.opacity = p.toFixed(4);
+    el.style.setProperty('--rv', `${((1 - p) * 18).toFixed(2)}px`);
+  });
+}
+
+// ── Element anchors for the scripted cursor (measured at rest) ─
+let anchors = null;
+function measureAnchors() {
+  applyReveal(99);
+  const c = (el) => {
+    const b = el.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: { left: b.left, top: b.top, width: b.width, height: b.height } };
+  };
+  anchors = {
+    link: c(linkTelemetry),
+    badge: c(badge),
+    cards: cards.map(c),
+  };
+}
+
+// ── Scripted cursor path (7.4 s) ──────────────────────────────
+// segments: [tStart, tEnd, from, to, arc] with holds in between
+function cursorAt(t) {
+  const A = anchors;
+  const P = {
+    enter: { x: W * 1.03, y: H * 0.40 },
+    globe: { x: W * 0.585, y: H * 0.47 },
+    c1: { x: A.cards[0].x + 18, y: A.cards[0].y + 2 },
+    c2: { x: A.cards[1].x - 10, y: A.cards[1].y + 3 },
+    c3: { x: A.cards[2].x + 22, y: A.cards[2].y + 1 },
+    link: { x: A.link.x + 6, y: A.link.y + 3 },
+    badge: { x: A.badge.x - 30, y: A.badge.y + 4 },
+  };
+  const moves = [
+    [0.95, 2.00, P.enter, P.globe, -34],
+    [2.00, 2.48, P.globe, P.c1, 26],
+    [2.98, 3.24, P.c1, P.c2, 0],
+    [3.74, 4.00, P.c2, P.c3, 0],
+    [4.50, 5.16, P.c3, P.link, -70],
+    [5.62, 6.02, P.link, P.badge, 10],
+  ];
+  let x = P.enter.x, y = P.enter.y;
+  for (let i = 0; i < moves.length; i++) {
+    const [a, b, f, g, arc] = moves[i];
+    const nextStart = i + 1 < moves.length ? moves[i + 1][0] : 99;
+    if (t < a) break;
+    if (t < b) {
+      const p = easeInOutCubic((t - a) / (b - a));
+      x = lerp(f.x, g.x, p);
+      y = lerp(f.y, g.y, p) + Math.sin(p * Math.PI) * arc;
+      break;
+    }
+    // hold at g with a small natural drift (zero at both ends)
+    const u = clamp((t - b) / Math.max(0.001, Math.min(nextStart, 7.4) - b), 0, 1);
+    const env = Math.sin(Math.PI * u);
+    x = g.x + env * env * Math.sin((t - b) * 3.1) * 3.0;
+    y = g.y + env * env * Math.sin((t - b) * 2.3) * 1.6;
+  }
+  const alpha = smooth(0.95, 1.2, t);
+  return { x, y, alpha };
+}
+
+const SCRIPT = {
+  cards: [[2.36, 3.02], [3.14, 3.80], [3.92, 4.58]],
+  link: [5.04, 5.70],
+  badge: [5.92, 99],
+};
+
+// ── Hover bookkeeping (live) ──────────────────────────────────
+const hovCards = cards.map((el) => new Hover(el));
+const hovLinks = links.map((el) => new Hover(el));
+const hovBadge = new Hover(badge);
+const nowSec = () => performance.now() / 1000;
+
+const live = { px: W * 0.62, py: H * 0.55, inside: false };
+
+function setCardVars(el, i, level, px, py) {
+  const r = anchors.cards[i].r;
+  el.style.setProperty('--h', level.toFixed(4));
+  if (level > 0.001) {
+    const lx = clamp(px - r.left, -40, r.width + 40);
+    const ly = clamp(py - r.top, -40, r.height + 40);
+    el.style.setProperty('--mx', `${lx.toFixed(1)}px`);
+    el.style.setProperty('--my', `${ly.toFixed(1)}px`);
+    const nx = clamp((px - (r.left + r.width / 2)) / (r.width / 2), -1, 1);
+    const ny = clamp((py - (r.top + r.height / 2)) / (r.height / 2), -1, 1);
+    el.style.setProperty('--ry', `${(nx * 7 * level).toFixed(3)}deg`);
+    el.style.setProperty('--rx', `${(-ny * 6 * level).toFixed(3)}deg`);
+  } else {
+    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--rx', '0deg');
+  }
+}
+
+function setBadgeVars(level, sweep, px, py) {
+  const r = anchors.badge.r;
+  badge.style.setProperty('--h', level.toFixed(4));
+  badge.style.setProperty('--sw', sweep.toFixed(4));
+  badge.style.setProperty('--mx', `${clamp(px - r.left, -60, r.width + 60).toFixed(1)}px`);
+  badge.style.setProperty('--my', `${clamp(py - r.top, -30, r.height + 30).toFixed(1)}px`);
+}
+
+// ── Globe (three.js) ──────────────────────────────────────────
+const G = {
+  ready: false,
+  failed: false,
+  renderer: null,
+  scene: null,
+  camera: null,
+  globe: null,
+  halo: null,
+  ribUniforms: null,
+  layout: { cx: 0, cy: 0, r: 0 },
+  dpr: 1,
+};
+
+const RIBS = 21;                    // ribs across 180° of latitude
+const D_THETA = Math.PI / RIBS;
+const TUBE = 0.5;                   // tangential half-width in units of the rib pitch (0.5 = touching)
+const TUBE_R = 1.3;                 // radial / tangential ratio of the rib cross-section (taller than wide)
+const R_OUT = 1 + TUBE * D_THETA * TUBE_R;
+const CAM_D = 3.3;                  // camera distance in globe radii
+
+function globeLayout(w, h) {
+  if (w < 820 && h > w) {
+    // portrait phones: the globe rises from the right edge between headline and footer
+    const r = w * 0.5;
+    return { r, cx: w * 1.04, cy: h * 0.36 };
+  }
+  const r = Math.min(w * 0.665, h * 1.065);
+  return { r, cx: w - 0.127 * r, cy: h + 0.37 * r };
+}
+
+async function initGlobe() {
+  let THREE;
+  try {
+    THREE = await import('three');
+  } catch (e) {
+    G.failed = true;
+    document.body.classList.add('no-gl');
+    return;
+  }
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+  } catch (e) {
+    G.failed = true;
+    document.body.classList.add('no-gl');
+    return;
+  }
+  renderer.setClearColor(0x08090c, 1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  G.renderer = renderer;
+
+  // ── studio environment: black room, long softboxes, electric-blue backlight ──
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x000000);
+
+  function softboxTexture(w, h, blur) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.filter = `blur(${blur}px)`;
+    g.fillStyle = '#fff';
+    const m = blur * 2.2;
+    g.beginPath();
+    g.roundRect(m, m, w - 2 * m, h - 2 * m, Math.min(h, w) * 0.2);
+    g.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const texSharp = softboxTexture(512, 128, 5);
+  const texSoft = softboxTexture(256, 256, 34);
+
+  function panel(dir, dist, w, h, color, intensity, tex, roll = 0) {
+    const col = new THREE.Color(color).multiplyScalar(intensity);
+    const mat = new THREE.MeshBasicMaterial({ color: col, map: tex, side: THREE.DoubleSide, toneMapped: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    const v = new THREE.Vector3(...dir).normalize().multiplyScalar(dist);
+    m.position.copy(v);
+    m.lookAt(0, 0, 0);
+    m.rotateZ(roll);
+    envScene.add(m);
+  }
+
+  // dim graphite dome so the metal never reads as flat black
+  {
+    const g = new THREE.SphereGeometry(40, 48, 24);
+    const cols = [];
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) / 40, z = p.getZ(i) / 40;
+      const v = 0.014 + 0.15 * smooth(-0.35, 0.95, y) * (0.35 + 0.65 * smooth(-0.7, 0.8, z));
+      cols.push(v, v * 1.04, v * 1.12);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    envScene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+  }
+  // key strip: long, high, slightly in front and to the left
+  panel([-0.34, 0.86, 0.40], 14, 16, 1.3, 0xffffff, 5.5, texSharp, 0.10);
+  // broad overhead softbox: the graphite gradient across each rib's upper half
+  panel([-0.12, 0.88, 0.46], 18, 26, 11, 0xdfe6f2, 1.15, texSoft);
+  // faint cool floor bounce so the lower half of each rib keeps its form
+  panel([0.10, -0.92, 0.38], 18, 26, 12, 0x8ea0c0, 0.10, texSoft);
+  // second strip, right
+  panel([0.62, 0.62, 0.48], 14, 9, 0.8, 0xe8f0ff, 3.4, texSharp, -0.35);
+  // broad soft front fill (silvers the rib faces toward camera)
+  panel([0.05, -0.05, 1.0], 14, 16, 9, 0xb9c6dc, 0.30, texSoft);
+  // electric-blue backlight behind the globe, upper-left
+  panel([-0.42, 0.55, -0.72], 14, 15, 4.5, 0x2a66ff, 3.6, texSoft);
+  // wide, dim blue wall straight behind: silhouettes melt into the halo instead of outlining dark
+  panel([-0.05, 0.12, -1.0], 19, 30, 18, 0x1d55f0, 0.8, texSoft);
+  // tighter cyan-white line behind for the crisp rim core
+  panel([-0.25, 0.80, -0.55], 14, 18, 0.55, 0xa8ccff, 11.0, texSharp, 0.25);
+  // thin white-blue line low behind-left: a second crisp rim on the lower rib edges
+  panel([-0.70, 0.05, -0.70], 14, 0.45, 16, 0x8fb8ff, 6.0, texSharp);
+  // low blue kicker from behind-below right
+  panel([0.45, -0.35, -0.82], 14, 16, 6, 0x1a4cff, 2.2, texSoft);
+
+  const cubeRT = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType, generateMipmaps: false });
+  const cubeCam = new THREE.CubeCamera(0.1, 100, cubeRT);
+  cubeCam.update(renderer, envScene);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromCubemap(cubeRT.texture).texture;
+  pmrem.dispose();
+  cubeRT.dispose();
+  envScene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  texSharp.dispose(); texSoft.dispose();
+
+  // ── scene ──
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  camera.position.set(0, 0, CAM_D);
+  camera.lookAt(0, 0, 0);
+
+  // background halo (screen space): blue scatter hugging the upper-left limb
+  const haloMat = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: {
+      uCenter: { value: new THREE.Vector2() },
+      uRadius: { value: 1 },
+      uAmt: { value: 1 },
+    },
+    vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform vec2 uCenter; uniform float uRadius; uniform float uAmt;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec2 d = gl_FragCoord.xy - uCenter;
+        float L = length(d);
+        float r = L / uRadius;
+        vec2 dir = d / max(L, 1.0);
+        float side = smoothstep(-0.25, 0.95, dot(dir, normalize(vec2(-0.60, 0.80))));
+        float o = max(r - 1.0, 0.0);
+        vec3 col = vec3(0.031, 0.035, 0.047);
+        col += vec3(0.035, 0.11, 0.36) * exp(-o * 3.2) * (0.10 + 0.90 * side) * 0.28 * uAmt;
+        col += vec3(0.07, 0.24, 0.78) * exp(-o * 10.0) * (0.06 + 0.94 * side) * 0.34 * uAmt;
+        col += vec3(0.30, 0.55, 1.00) * exp(-o * 34.0) * (0.06 + 0.94 * side) * 0.30 * uAmt;
+        col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const haloGeo = new THREE.BufferGeometry();
+  haloGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const halo = new THREE.Mesh(haloGeo, haloMat);
+  halo.frustumCulled = false;
+  halo.renderOrder = -10;
+  scene.add(halo);
+
+  // ── ribbed globe: stacked latitude tubes built in the vertex shader ──
+  const U = 260, V = 44, RINGS = RIBS + 1;
+  const vcount = RINGS * (U + 1) * (V + 1);
+  const attr = new Float32Array(vcount * 3);
+  const pos = new Float32Array(vcount * 3);
+  let n = 0;
+  for (let k = 0; k < RINGS; k++) {
+    for (let j = 0; j <= U; j++) {
+      for (let m = 0; m <= V; m++) {
+        attr[n * 3] = k; attr[n * 3 + 1] = j / U; attr[n * 3 + 2] = m / V;
+        n++;
+      }
+    }
+  }
+  const idx = new Uint32Array(RINGS * U * V * 6);
+  let q = 0;
+  for (let k = 0; k < RINGS; k++) {
+    const base = k * (U + 1) * (V + 1);
+    for (let j = 0; j < U; j++) {
+      for (let m = 0; m < V; m++) {
+        const a = base + j * (V + 1) + m;
+        const b = base + (j + 1) * (V + 1) + m;
+        idx[q++] = a; idx[q++] = a + 1; idx[q++] = b;
+        idx[q++] = b; idx[q++] = a + 1; idx[q++] = b + 1;
+      }
+    }
+  }
+  const ribGeo = new THREE.BufferGeometry();
+  ribGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  ribGeo.setAttribute('aRib', new THREE.BufferAttribute(attr, 3));
+  ribGeo.setIndex(new THREE.BufferAttribute(idx, 1));
+  ribGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R_OUT);
+
+  const ribUniforms = {
+    uPhase: { value: 0 },
+    uPhaseId: { value: 0 },
+    uSpin: { value: 0 },
+    uTime: { value: 0 },
+    uDTheta: { value: D_THETA },
+    uTube: { value: TUBE },
+    uTubeR: { value: TUBE_R },
+    uWob: { value: 0.16 },
+    uRimColor: { value: new THREE.Color(0x3a78ff) },
+    uRimAmt: { value: 1.0 },
+  };
+  G.ribUniforms = ribUniforms;
+
+  const ribMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb3b9c4,
+    metalness: 1.0,
+    roughness: 0.16,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.035,
+    envMap: envTex,
+    envMapIntensity: 1.0,
+  });
+  ribMat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, ribUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec3 aRib;
+        uniform float uPhase; uniform float uPhaseId; uniform float uSpin; uniform float uTime;
+        uniform float uDTheta; uniform float uTube; uniform float uTubeR; uniform float uWob;
+        varying float vOcc;
+        vec3 ribPoint(float k, float u, float v, out float cv) {
+          float id = k - uPhaseId;
+          float th = (k + uPhase) * uDTheta;
+          float a = u * 6.28318530718;
+          float ph = a + uSpin;
+          float wl = 0.6 * sin(3.0 * ph + id * 1.71 + uTime * 0.21) + 0.4 * sin(5.0 * ph - id * 0.93 - uTime * 0.17);
+          float th2 = th + uWob * uDTheta * wl;
+          float s = sin(th2), c = cos(th2);
+          vec3 radial = vec3(cos(a), sin(a), 0.0);
+          vec3 n0 = s * radial + vec3(0.0, 0.0, c);
+          vec3 t0 = c * radial - vec3(0.0, 0.0, s);
+          float edge = smoothstep(0.0, 1.4 * uDTheta, th) * (1.0 - smoothstep(3.14159265 - 1.4 * uDTheta, 3.14159265, th));
+          float swell = 1.0 + 0.10 * sin(2.0 * ph + id * 2.37 + uTime * 0.13);
+          float tb = min(uTube * uDTheta * swell * edge, 0.92 * abs(s) + 1e-5);
+          float rb = tb * uTubeR;
+          float vv = v * 6.28318530718;
+          cv = cos(vv);
+          return n0 * (1.0 + rb * cv) + t0 * (tb * sin(vv));
+        }`)
+      .replace('#include <beginnormal_vertex>', `
+        float _cv, _cu1, _cv1;
+        vec3 _P = ribPoint(aRib.x, aRib.y, aRib.z, _cv);
+        vec3 _Pu = ribPoint(aRib.x, aRib.y + 0.0006, aRib.z, _cu1);
+        vec3 _Pv = ribPoint(aRib.x, aRib.y, aRib.z + 0.0012, _cv1);
+        vec3 _N = cross(_Pv - _P, _Pu - _P);
+        float _nl = length(_N);
+        vec3 objectNormal = _nl > 1e-14 ? _N / _nl : normalize(_P);
+        vOcc = _cv;`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = _P;');
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vOcc;
+        uniform vec3 uRimColor; uniform float uRimAmt;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float occR = smoothstep(-0.55, 0.45, vOcc);
+          vec3 vdir = normalize(vViewPosition);
+          float ndv = clamp(dot(normal, vdir), 0.0, 1.0);
+          float fr = pow(1.0 - ndv, 4.5);
+          float facing = smoothstep(-0.10, 0.80, dot(normal, normalize(vec3(-0.58, 0.80, -0.12))));
+          totalEmissiveRadiance += uRimColor * fr * facing * mix(0.25, 1.0, max(occR, pow(1.0 - ndv, 5.0))) * uRimAmt;
+        }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        {
+          // fake crease occlusion from the tube angle, relaxed at grazing view so open silhouettes stay lit
+          float graze = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
+          float occ = mix(smoothstep(-0.50, 0.60, vOcc), 1.0, graze * 0.85);
+          float occS = mix(0.05, 1.0, occ);
+          reflectedLight.indirectDiffuse *= occ;
+          reflectedLight.indirectSpecular *= occS;
+          #ifdef USE_CLEARCOAT
+            clearcoatSpecularIndirect *= mix(0.12, 1.0, occ);
+          #endif
+        }`);
+  };
+
+  const ribs = new THREE.Mesh(ribGeo, ribMat);
+  ribs.frustumCulled = false;
+
+  const coreMat = new THREE.MeshPhysicalMaterial({
+    color: 0x010204, metalness: 0.0, roughness: 0.45, envMap: envTex, envMapIntensity: 0.25,
+  });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1 - 0.3 * TUBE * D_THETA, 160, 96), coreMat);
+
+  const globe = new THREE.Group();
+  globe.add(core, ribs);
+  scene.add(globe);
+
+  G.scene = scene;
+  G.camera = camera;
+  G.globe = globe;
+  G.halo = haloMat;
+  G.THREE = THREE;
+  G.qBase = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.48, 0.84, -0.20).normalize());
+  G.qTilt = new THREE.Quaternion();
+  G.euler = new THREE.Euler();
+  resizeGlobe();
+
+  // compile + first frame before reporting ready
+  renderer.compile(scene, camera);
+  G.ready = true;
+}
+
+function resizeGlobe() {
+  if (!G.renderer) return;
+  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  G.renderer.setPixelRatio(G.dpr);
+  G.renderer.setSize(W, H, false);
+  G.layout = globeLayout(W, H);
+}
+
+// sx, sy: screen offset (px) of the globe for the rise-in
+function drawGlobe(state) {
+  if (!G.ready) return;
+  const { cx, cy, r } = G.layout;
+  const gx = cx + state.sx, gy = cy + state.sy;
+  // lens-shifted camera: the optical axis goes through the globe centre so it stays a true circle
+  const Wf = 2 * Math.max(gx, W - gx);
+  const Hf = 2 * Math.max(gy, H - gy);
+  const f = r * Math.sqrt(CAM_D * CAM_D - R_OUT * R_OUT) / R_OUT;
+  const cam = G.camera;
+  cam.aspect = Wf / Hf;
+  cam.fov = 2 * Math.atan((Hf / 2) / f) * 180 / Math.PI;
+  cam.setViewOffset(Wf, Hf, Wf / 2 - gx, Hf / 2 - gy, W, H);
+  cam.updateProjectionMatrix();
+
+  G.halo.uniforms.uCenter.value.set(gx * G.dpr, (H - gy) * G.dpr);
+  G.halo.uniforms.uRadius.value = r * G.dpr;
+  G.halo.uniforms.uAmt.value = state.halo;
+
+  const u = G.ribUniforms;
+  const phase = state.t * 0.10 * MOTION + 0.35;
+  u.uPhase.value = phase - Math.floor(phase);
+  u.uPhaseId.value = Math.floor(phase);
+  u.uSpin.value = state.t * 0.22 * MOTION;
+  u.uTime.value = state.t;
+  u.uRimAmt.value = state.rim;
+
+  G.euler.set(state.pitch, state.yaw + Math.sin(state.t * 0.31) * 0.02, 0, 'YXZ');
+  G.qTilt.setFromEuler(G.euler);
+  G.globe.quaternion.copy(G.qTilt).multiply(G.qBase);
+
+  G.renderer.toneMappingExposure = state.exposure;
+  G.renderer.render(G.scene, G.camera);
+}
+
+// tilt target from a pointer position (normalised)
+const reduceMotion = !isCapture && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOTION = reduceMotion ? 0.35 : 1;
+function tiltTarget(nx, ny) {
+  return { yaw: (nx - 0.62) * 0.24 * MOTION, pitch: (ny - 0.55) * 0.18 * MOTION };
+}
+
+// ── Capture: everything is a pure function of t ──────────────
+const DT = 1 / 60;
+function tiltAt(t) {
+  // critically damped spring re-simulated from 0 in fixed 1/60 s steps
+  const w = 4.2;
+  let y = 0, p = 0, vy = 0, vp = 0;
+  const steps = Math.round(t / DT);
+  for (let i = 1; i <= steps; i++) {
+    const ti = i * DT;
+    const c = cursorAt(ti);
+    const tg = c.alpha > 0 ? tiltTarget(c.x / W, c.y / H) : { yaw: 0, pitch: 0 };
+    const k = clamp(c.alpha * 1.0, 0, 1);
+    const ty = tg.yaw * k, tp = tg.pitch * k;
+    vy += (w * w * (ty - y) - 2 * w * vy) * DT; y += vy * DT;
+    vp += (w * w * (tp - p) - 2 * w * vp) * DT; p += vp * DT;
+  }
+  return { yaw: y, pitch: p };
+}
+
+function globeIntro(t) {
+  const e = easeOutCubic(t / 1.5);
+  return {
+    sx: (1 - e) * 26,
+    sy: (1 - e) * 70,
+    exposure: lerp(0.78, 1.0, easeOutCubic(t / 1.2)),
+    halo: lerp(0.55, 1.0, easeOutCubic(t / 1.4)),
+  };
+}
+
+function renderAt(t) {
+  t = clamp(Number(t) || 0, 0, 12);
+  if (!anchors) measureAnchors();
+  applyReveal(t);
+
+  const c = cursorAt(t);
+  cursorEl.style.opacity = c.alpha.toFixed(3);
+  cursorEl.style.transform = `translate3d(${(c.x - 5.5).toFixed(2)}px, ${(c.y - 3.5).toFixed(2)}px, 0)`;
+
+  let hoverSum = 0;
+  cards.forEach((el, i) => {
+    const [a, b] = SCRIPT.cards[i];
+    const h = scriptedLevel(t, a, b);
+    hoverSum = Math.max(hoverSum, h);
+    setCardVars(el, i, h, c.x, c.y);
+  });
+  links.forEach((el) => el.style.setProperty('--h', el === linkTelemetry ? scriptedLevel(t, SCRIPT.link[0], SCRIPT.link[1]).toFixed(4) : '0'));
+  const hb = scriptedLevel(t, SCRIPT.badge[0], SCRIPT.badge[1]);
+  setBadgeVars(hb, easeInOutCubic((t - SCRIPT.badge[0] - 0.05) / 0.95), c.x, c.y);
+  hoverSum = Math.max(hoverSum, hb);
+
+  const tilt = tiltAt(t);
+  const intro = globeIntro(t);
+  drawGlobe({
+    t,
+    sx: intro.sx, sy: intro.sy,
+    exposure: intro.exposure,
+    halo: intro.halo * (1 + 0.10 * hoverSum),
+    rim: 1 + 0.12 * hoverSum,
+    yaw: tilt.yaw, pitch: tilt.pitch,
+  });
+}
+
+let manual = false;
+window.__seek = (t) => { manual = true; renderAt(t); };
+
+let fontsReady = false;
+let firstFrame = false;
+window.__ready = () => fontsReady && (G.ready || G.failed) && firstFrame;
+
+// ── Live mode ─────────────────────────────────────────────────
+const L = { t0: performance.now(), last: performance.now(), yaw: 0, pitch: 0, vy: 0, vp: 0, nx: 0.62, ny: 0.55 };
+
+window.addEventListener('pointermove', (e) => {
+  live.px = e.clientX; live.py = e.clientY; live.inside = true;
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { live.inside = false; });
+window.addEventListener('blur', () => { live.inside = false; });
+
+cards.forEach((el, i) => {
+  el.addEventListener('pointerenter', () => hovCards[i].set(true, nowSec()));
+  el.addEventListener('pointerleave', () => hovCards[i].set(false, nowSec()));
+  el.addEventListener('focus', () => hovCards[i].set(true, nowSec()));
+  el.addEventListener('blur', () => hovCards[i].set(false, nowSec()));
+});
+links.forEach((el, i) => {
+  el.addEventListener('pointerenter', () => hovLinks[i].set(true, nowSec()));
+  el.addEventListener('pointerleave', () => hovLinks[i].set(false, nowSec()));
+  el.addEventListener('focus', () => hovLinks[i].set(true, nowSec()));
+  el.addEventListener('blur', () => hovLinks[i].set(false, nowSec()));
+  el.addEventListener('click', (e) => e.preventDefault());
+});
+badge.addEventListener('pointerenter', () => hovBadge.set(true, nowSec()));
+badge.addEventListener('pointerleave', () => hovBadge.set(false, nowSec()));
+badge.addEventListener('focus', () => hovBadge.set(true, nowSec()));
+badge.addEventListener('blur', () => hovBadge.set(false, nowSec()));
+
+function tick(now) {
+  if (manual) return;
+  const t = (now - L.t0) / 1000;
+  const dt = clamp((now - L.last) / 1000, 0, 1 / 20);
+  L.last = now;
+  const s = nowSec();
+
+  if (t < 2.4) applyReveal(t);
+  else if (!L.revealDone) { applyReveal(99); L.revealDone = true; }
+
+  let hoverSum = 0;
+  cards.forEach((el, i) => {
+    const h = hovCards[i].value(s);
+    hoverSum = Math.max(hoverSum, h);
+    setCardVars(el, i, h, live.px, live.py);
+  });
+  links.forEach((el, i) => el.style.setProperty('--h', hovLinks[i].value(s).toFixed(4)));
+  const hb = hovBadge.value(s);
+  hoverSum = Math.max(hoverSum, hb);
+  setBadgeVars(hb, hovBadge.to ? easeInOutCubic((s - hovBadge.tOn - 0.05) / 0.95) : 1, live.px, live.py);
+
+  const tg = live.inside ? tiltTarget(live.px / W, live.py / H) : { yaw: 0, pitch: 0 };
+  const w = 4.2;
+  L.vy += (w * w * (tg.yaw - L.yaw) - 2 * w * L.vy) * dt; L.yaw += L.vy * dt;
+  L.vp += (w * w * (tg.pitch - L.pitch) - 2 * w * L.vp) * dt; L.pitch += L.vp * dt;
+
+  const intro = globeIntro(t);
+  drawGlobe({
+    t,
+    sx: intro.sx, sy: intro.sy,
+    exposure: intro.exposure,
+    halo: intro.halo * (1 + 0.10 * hoverSum),
+    rim: 1 + 0.12 * hoverSum,
+    yaw: L.yaw, pitch: L.pitch,
+  });
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', () => {
+  W = window.innerWidth; H = window.innerHeight;
+  resizeGlobe();
+  anchors = null;
+  measureAnchors();
+  if (manual) renderAt(0);
+});
+
+// ── boot ──────────────────────────────────────────────────────
+const fontGate = document.fonts && document.fonts.ready
+  ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))])
+  : Promise.resolve();
+
+applyReveal(0);
+Promise.all([fontGate, initGlobe()]).then(() => {
+  fontsReady = true;
+  measureAnchors();
+  if (isCapture) {
+    renderAt(0);
+  } else {
+    L.t0 = performance.now();
+    L.last = L.t0;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(() => { firstFrame = true; });
+});
+</script>
+</body>
+</html>

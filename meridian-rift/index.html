@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meridian — Rift Transition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0B0F0E; color: #F5F6F8;
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .topbar {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; align-items: center; gap: 24px;
+    background: rgba(12, 15, 18, 0.82); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 7px 10px 7px 18px; border-radius: 999px;
+  }
+  .logo {
+    font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; color: #FFFFFF;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .logo-sq { width: 7px; height: 7px; background: #FF7E24; border-radius: 1.5px; }
+  .nav-links {
+    display: flex; gap: 18px; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255,255,255,0.52);
+  }
+  .nav-links span { cursor: pointer; transition: color 0.2s; }
+  .nav-links span:hover { color: #FFFFFF; }
+  .nav-cta {
+    background: #FF7E24; color: #090B0E; font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 6px 12px; border-radius: 999px; border: none; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo"><span class="logo-sq"></span>Meridian</div>
+  <nav class="nav-links">
+    <span data-jump="0">Network</span>
+    <span data-jump="1">Deck</span>
+    <span>Routes</span>
+    <span>API</span>
+  </nav>
+  <button class="nav-cta" id="toggleBtn">Rift ↕</button>
+</header>
+<canvas id="c"></canvas>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const toggleBtn = document.getElementById('toggleBtn');
+
+  // ---------------------------------------------------------------- timeline (seconds)
+  // 0.00-0.22 globe holds · 0.22-1.50 ragged lens closes into a thin band · 1.50-1.80 pinch
+  // 1.80-2.22 fissure ignites, white-hot centre · 2.22-3.55 tear opens onto the deck · then settle
+  const TL = 4.2;
+  const T_BAND0 = 0.22, T_FIS = 1.5, T_PINCH = 1.8, T_TEAR = 2.22, T_OPEN = 3.55;
+  const BG = '#0B0F0E';
+  const D2R = Math.PI / 180;
+  const LON0 = -45, LAT0 = 10;
+
+  // ---------------------------------------------------------------- math
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const sstep = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+  function hash2(x, y) { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return n - Math.floor(n); }
+  const hash3 = (x, y, z) => hash2(x + z * 17.13, y - z * 9.71);
+  function noise1(y, s) { const i = Math.floor(y), f = y - i, u = f * f * (3 - 2 * f); return lerp(hash2(i, s), hash2(i + 1, s), u) * 2 - 1; }
+  const fbm1 = (y, s) => noise1(y, s) * 0.62 + noise1(y * 2.13 + 3.7, s + 1.9) * 0.38;
+  function vnoise2(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(hash2(i, j), hash2(i + 1, j), ux), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), ux), uy);
+  }
+  const P = (r, g, b, a) => (((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  // Monotone cubic through keys: the lens closes fast, then keeps thinning without stalls.
+  function monotone(keys) {
+    const n = keys.length, xs = keys.map((k) => k[0]), ys = keys.map((k) => k[1]), d = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+    }
+    return (x) => {
+      if (x <= xs[0]) return ys[0];
+      if (x >= xs[n - 1]) return ys[n - 1];
+      let i = 0; while (x > xs[i + 1]) i++;
+      const h = xs[i + 1] - xs[i], u = (x - xs[i]) / h, u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * ys[i + 1] + (u3 - u2) * h * m[i + 1];
+    };
+  }
+  // band half-width as a fraction of the viewport width
+  const HW = monotone([[0.22, 0.66], [0.34, 0.26], [0.50, 0.115], [0.78, 0.062], [1.10, 0.040], [1.50, 0.020], [1.80, 0.0]]);
+
+  // ---------------------------------------------------------------- land mask (Natural Earth, equirectangular)
+  let MW = 0, MH = 0, LAND = null;
+  const maskReady = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = mk(img.naturalWidth, img.naturalHeight);
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, c.width, c.height).data;
+        MW = c.width; MH = c.height; LAND = new Uint8Array(MW * MH);
+        for (let i = 0, j = 0; i < LAND.length; i++, j += 4) LAND[i] = data[j] > 127 ? 1 : 0;
+      } catch (e) { LAND = null; }
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = 'assets/land-mask.png';
+  });
+  const fontsReady = Promise.race([
+    Promise.all(['400 46px "Instrument Serif"', '500 12px "JetBrains Mono"', '600 12px "JetBrains Mono"',
+      '400 12px Inter', '500 12px Inter', '600 12px Inter', '700 12px Inter']
+      .map((f) => document.fonts.load(f).catch(() => null))),
+    new Promise((r) => setTimeout(r, 3000)),
+  ]);
+
+  // ---------------------------------------------------------------- state
+  let W = 0, H = 0, DPR = 1, CELL = 12, COLS = 0, ROWS = 0, NT = 0;
+  let GL = null, LAY = null, deckCanvas = null;
+  let tileSmall, tileCtx, tileImg, tileU32;
+  let glowSmall, glowCtx, glowImg, glowU32, glowHalf, glowHalfCtx, glowQuarter, glowQuarterCtx;
+  let tileLayer, tileLayerCtx, gapPattern;
+  let globeU32, gIn, gLand, gOcean, gFringe, sRow, sDl;
+  let dustA, dustRGB, dustTw, dustGlyph;
+  let spineC, bandL, bandR;
+  const glyphs = [];
+  const GLYPHS = ['1', '7', '/', '[', ']', '+', '=', ':', '<', '>', '0', '{', '}', '|', '-', '*', '4', '9', '~', '.'];
+  const GLYPH_STYLES = ['rgba(150,204,182,0.62)', 'rgba(196,232,218,0.78)', 'rgba(120,170,150,0.5)'];
+
+  // ---------------------------------------------------------------- globe (orthographic, pixel tiles)
+  function buildGlobeStatic() {
+    const R = Math.min(W * 0.40, H * 0.64), cx = W * 0.5, cy = H * 0.55;
+    GL = { R, cx, cy };
+    const sp = Math.sin(LAT0 * D2R), cp = Math.cos(LAT0 * D2R);
+    let lx = -0.42, ly = 0.5, lz = 0.76; const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;
+    gIn = new Uint8Array(NT); gFringe = new Float32Array(NT);
+    gLand = new Uint8Array(NT * 3); gOcean = new Uint8Array(NT * 3);
+    sRow = new Int32Array(NT * 9); sDl = new Float32Array(NT * 9);
+    globeU32 = new Uint32Array(NT);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        const x = ((c + 0.5) * CELL - cx) / R, y = (cy - (r + 0.5) * CELL) / R, rho2 = x * x + y * y;
+        if (rho2 < 1) {
+          gIn[idx] = 1;
+          const z = Math.sqrt(1 - rho2), rho = Math.sqrt(rho2);
+          const lam = Math.max(0, x * lx + y * ly + z * lz);
+          const limb = 0.80 + 0.20 * Math.sqrt(z);
+          const h = hash2(c * 1.31 + 7.1, r * 0.77 + 3.3);
+          const speck = hash2(c * 3.1 + 1.7, r * 2.9 + 8.1) > 0.94 ? 0.8 : 1;
+          const lk = clamp(0.08 + 1.02 * lam, 0, 1);
+          const lm = limb * (0.95 + 0.07 * h) * speck;
+          gLand[idx * 3] = clamp(lerp(50, 216, lk) * lm, 0, 255);
+          gLand[idx * 3 + 1] = clamp(lerp(86, 232, lk) * lm, 0, 255);
+          gLand[idx * 3 + 2] = clamp(lerp(72, 224, lk) * lm, 0, 255);
+          const rim = sstep(0.80, 1.0, rho) * 0.9;
+          const om = 0.8 + 0.2 * z;
+          gOcean[idx * 3] = clamp(lerp(13, 25, lam) * om + 14 * rim, 0, 255);
+          gOcean[idx * 3 + 1] = clamp(lerp(21, 41, lam) * om + 40 * rim, 0, 255);
+          gOcean[idx * 3 + 2] = clamp(lerp(19, 36, lam) * om + 32 * rim, 0, 255);
+        } else {
+          const rho = Math.sqrt(rho2);
+          if (rho < 1.16) gFringe[idx] = 1 - (rho - 1) / 0.16;
+        }
+        for (let j = 0; j < 3; j++) {
+          for (let i = 0; i < 3; i++) {
+            const k = idx * 9 + j * 3 + i;
+            const sx = ((c + (i + 0.5) / 3) * CELL - cx) / R, sy = (cy - (r + (j + 0.5) / 3) * CELL) / R;
+            const s2 = sx * sx + sy * sy;
+            if (s2 >= 1 || !LAND) { sRow[k] = -1; continue; }
+            const sz = Math.sqrt(1 - s2);
+            const lat = Math.asin(clamp(sz * sp + sy * cp, -1, 1));
+            const dl = Math.atan2(sx, sz * cp - sy * sp);
+            sRow[k] = Math.min(MH - 1, Math.floor((Math.PI / 2 - lat) / Math.PI * MH)) * MW;
+            sDl[k] = dl / (2 * Math.PI) * MW;
+          }
+        }
+      }
+    }
+  }
+
+  function computeGlobe(lon0, q4) {
+    const base = (lon0 + 180) / 360 * MW;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        if (gIn[idx]) {
+          let land = 0, n = 0;
+          for (let k = idx * 9, e = k + 9; k < e; k++) {
+            const row = sRow[k];
+            if (row < 0) continue;
+            n++;
+            let col = Math.floor(sDl[k] + base) % MW;
+            if (col < 0) col += MW;
+            land += LAND[row + col];
+          }
+          const f = n ? land / n : 0;
+          const t = f <= 0 ? 0 : f >= 1 ? 1 : sstep(0.30, 0.64, f);
+          const i3 = idx * 3;
+          globeU32[idx] = P(lerp(gOcean[i3], gLand[i3], t), lerp(gOcean[i3 + 1], gLand[i3 + 1], t), lerp(gOcean[i3 + 2], gLand[i3 + 2], t), 255);
+        } else if (gFringe[idx] > 0) {
+          const w = gFringe[idx];
+          globeU32[idx] = hash3(c * 1.7, r * 1.3, q4) < w * 0.42 ? P(34, 62, 52, 70 + 150 * w) : 0;
+        } else {
+          globeU32[idx] = 0;
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- deck page (static, device resolution)
+  function deckLayout() {
+    const hSz = Math.round(clamp(W * 0.032, 26, 46));
+    const topY = Math.round(H * 0.118);
+    const wx = Math.round(W * 0.155), wy = Math.round(topY + hSz * 1.80);
+    const ww = W - wx * 2, wh = Math.round(H - wy - H * 0.04);
+    const s = Math.min(ww / 994, wh / 676);
+    const titleH = Math.round(34 * s), sideW = Math.round(ww * 0.185);
+    const mx = wx + sideW + Math.round(24 * s), mw = ww - sideW - Math.round(48 * s);
+    const bodyY = wy + titleH;
+    const headY = bodyY + 18 * s;
+    const kpiY = headY + 42 * s, kpiH = 72 * s;
+    const chartY = kpiY + kpiH + 14 * s, chartH = 196 * s;
+    const tableY = chartY + chartH + 14 * s;
+    const rowH = 34 * s;
+    const nRows = clamp(Math.floor((wy + wh - 14 * s - tableY - 26 * s) / rowH), 3, 7);
+    const lw = Math.round(mw * 0.62);
+    const chart = { x: mx, y: chartY, w: lw, h: chartH };
+    chart.px = chart.x + 40 * s; chart.pw = chart.w - 58 * s;
+    chart.py = chart.y + 64 * s; chart.ph = chart.h - 64 * s - 30 * s;
+    const bars = { x: mx + lw + 14 * s, y: chartY, w: mw - lw - 14 * s, h: chartH };
+    return {
+      s, hSz, topY, headBase: topY + hSz * 0.62, subBase: topY + hSz * 1.22, subSz: Math.max(10.5, Math.round(11.5 * s * 10) / 10),
+      wx, wy, ww, wh, titleH, sideW, mx, mw, bodyY, headY, kpiY, kpiH, chart, bars, tableY, rowH, nRows,
+      headRect: null,
+    };
+  }
+
+  function icon(g, i, x, y, col, s) {
+    g.save();
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.4 * s; g.lineCap = 'round'; g.lineJoin = 'round';
+    const k = 13 * s;
+    g.beginPath();
+    if (i === 0) { g.arc(x + 2.5 * s, y + k - 2.5 * s, 2 * s, 0, 7); g.moveTo(x + k - 0.5 * s, y + 2.5 * s); g.arc(x + k - 2.5 * s, y + 2.5 * s, 2 * s, 0, 7); g.moveTo(x + 4 * s, y + k - 3.5 * s); g.quadraticCurveTo(x + 4 * s, y + 3 * s, x + k - 4.5 * s, y + 2.5 * s); }
+    else if (i === 1) { g.moveTo(x, y + k * 0.62); for (let j = 0; j <= 4; j++) g.quadraticCurveTo(x + (j + 0.25) * k / 4.4, y + k * (j % 2 ? 0.9 : 0.34), x + (j + 0.5) * k / 4.4, y + k * 0.62); g.moveTo(x + 2 * s, y + 3 * s); g.lineTo(x + k - 2 * s, y + 3 * s); }
+    else if (i === 2) { g.roundRect(x + k * 0.36, y, k * 0.28, k * 0.68, k * 0.14); g.moveTo(x + k * 0.5 + 2.6 * s, y + k * 0.8); g.arc(x + k * 0.5, y + k * 0.8, 2.6 * s, 0, 7); }
+    else if (i === 3) { g.moveTo(x + 1.5 * s, y + k * 0.78); g.lineTo(x + k - 1.5 * s, y + k * 0.78); g.moveTo(x + 3 * s, y + k * 0.78); g.lineTo(x + 3 * s, y + k * 0.42); g.arc(x + k / 2, y + k * 0.42, k / 2 - 3 * s, Math.PI, 0); g.lineTo(x + k - 3 * s, y + k * 0.78); g.moveTo(x + k / 2 - 1.6 * s, y + k); g.lineTo(x + k / 2 + 1.6 * s, y + k); }
+    else if (i === 4) { const q = k * 0.42; g.rect(x, y, q, q); g.rect(x + k - q, y, q, q); g.rect(x, y + k - q, q, q); g.rect(x + k - q, y + k - q, q, q); }
+    else { g.moveTo(x + k * 0.58, y); g.lineTo(x + k * 0.18, y + k * 0.58); g.lineTo(x + k * 0.5, y + k * 0.58); g.lineTo(x + k * 0.38, y + k); g.lineTo(x + k * 0.84, y + k * 0.38); g.lineTo(x + k * 0.52, y + k * 0.38); g.closePath(); }
+    g.stroke();
+    g.restore();
+  }
+
+  function spark(g, x, y, w, h, col, seed) {
+    g.save();
+    g.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const v = 0.5 + 0.28 * Math.sin(i * 0.7 + seed) + 0.14 * Math.sin(i * 1.9 + seed * 2.3) + i * 0.012;
+      const px = x + i / 14 * w, py = y + h - clamp(v, 0, 1) * h;
+      i ? g.lineTo(px, py) : g.moveTo(px, py);
+    }
+    g.strokeStyle = col; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke();
+    g.restore();
+  }
+
+  function buildDeck() {
+    const L = LAY, s = L.s;
+    const c = mk(Math.round(W * DPR), Math.round(H * DPR));
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+
+    // Headline block (kept on clean backdrop: the tile field is cleared behind it)
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#F3F6F4';
+    g.font = `400 ${L.hSz}px "Instrument Serif", Georgia, serif`;
+    const headTxt = 'Meridian. Every corridor, on one live screen.';
+    g.fillText(headTxt, W / 2, L.headBase);
+    const headW = g.measureText(headTxt).width;
+    g.font = `500 ${L.subSz}px "JetBrains Mono", ui-monospace, monospace`;
+    g.letterSpacing = '0.12em';
+    g.fillStyle = 'rgba(214, 228, 222, 0.74)';
+    const subTxt = 'REAL-TIME MARITIME TELEMETRY · 148 ACTIVE SENSORS · 60 HZ SYNC';
+    g.fillText(subTxt, W / 2, L.subBase);
+    const subW = g.measureText(subTxt).width;
+    g.letterSpacing = '0px';
+    const bw = Math.max(headW, subW) / 2 + 40;
+    L.headRect = { x0: W / 2 - bw, x1: W / 2 + bw, y0: L.topY - 26, y1: L.subBase + 20 };
+
+    // Window
+    const { wx, wy, ww, wh, titleH, sideW, bodyY } = L;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 54; g.shadowOffsetY = 20;
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.roundRect(wx, wy, ww, wh, 12); g.fill();
+    g.restore();
+    g.save();
+    g.beginPath(); g.roundRect(wx, wy, ww, wh, 12); g.clip();
+    g.fillStyle = '#F1F3F6'; g.fillRect(wx, wy, ww, titleH);
+    g.fillStyle = '#E2E6EB'; g.fillRect(wx, wy + titleH - 1, ww, 1);
+    ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => {
+      g.fillStyle = col; g.beginPath(); g.arc(wx + 18 * s + i * 18 * s, wy + titleH / 2, 5.5 * s, 0, 7); g.fill();
+    });
+    g.fillStyle = '#6B7280'; g.textAlign = 'center';
+    g.font = `500 ${12 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText('Meridian OS — Active Corridors', wx + ww / 2, wy + titleH / 2 + 4 * s);
+
+    // Sidebar
+    g.fillStyle = '#F6F8FA'; g.fillRect(wx, bodyY, sideW, wh - titleH);
+    g.fillStyle = '#E6E9EF'; g.fillRect(wx + sideW - 1, bodyY, 1, wh - titleH);
+    g.textAlign = 'left';
+    g.fillStyle = '#FF7E24'; g.beginPath(); g.roundRect(wx + 20 * s, bodyY + 21 * s, 9 * s, 9 * s, 2 * s); g.fill();
+    g.fillStyle = '#0E1116'; g.font = `700 ${13.5 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText('Meridian OS', wx + 36 * s, bodyY + 30 * s);
+    g.fillStyle = '#9AA3AF'; g.font = `500 ${9.5 * s}px "JetBrains Mono", ui-monospace, monospace`;
+    g.letterSpacing = '0.12em'; g.fillText('WORKSPACE', wx + 20 * s, bodyY + 64 * s); g.letterSpacing = '0px';
+    const navs = ['Active Corridors', 'Vessel Telemetry', 'Thermal Drift', 'Port Alerts', 'Buoy Grid', 'Live Webhooks'];
+    navs.forEach((n, i) => {
+      const ny = bodyY + 80 * s + i * 34 * s;
+      if (i === 0) {
+        g.save();
+        g.shadowColor = 'rgba(15,23,42,0.06)'; g.shadowBlur = 4; g.shadowOffsetY = 1;
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(wx + 10 * s, ny, sideW - 20 * s, 28 * s, 7 * s); g.fill();
+        g.restore();
+        g.strokeStyle = '#E2E6EC'; g.lineWidth = 1; g.beginPath(); g.roundRect(wx + 10.5 * s, ny + 0.5, sideW - 21 * s, 28 * s - 1, 7 * s); g.stroke();
+      }
+      const col = i === 0 ? '#0E1116' : '#5B6577';
+      icon(g, i, wx + 21 * s, ny + 7.5 * s, i === 0 ? '#0E1116' : '#8A94A3', s);
+      g.fillStyle = col; g.font = `${i === 0 ? 600 : 500} ${12.5 * s}px Inter, -apple-system, sans-serif`;
+      g.fillText(n, wx + 42 * s, ny + 18.5 * s);
+      if (i === 3) {
+        g.fillStyle = '#FFEDD5'; g.beginPath(); g.roundRect(wx + sideW - 38 * s, ny + 7 * s, 20 * s, 15 * s, 7.5 * s); g.fill();
+        g.fillStyle = '#C2410C'; g.font = `600 ${10 * s}px Inter, sans-serif`; g.textAlign = 'center';
+        g.fillText('3', wx + sideW - 28 * s, ny + 18 * s); g.textAlign = 'left';
+      }
+    });
+    g.fillStyle = '#E6E9EF'; g.fillRect(wx + 16 * s, wy + wh - 52 * s, sideW - 32 * s, 1);
+    g.fillStyle = '#16A34A'; g.beginPath(); g.arc(wx + 24 * s, wy + wh - 27 * s, 3.5 * s, 0, 7); g.fill();
+    g.fillStyle = '#4B5563'; g.font = `500 ${11.5 * s}px Inter, sans-serif`;
+    g.fillText('148 sensors live', wx + 34 * s, wy + wh - 23 * s);
+
+    // Main: header
+    const { mx, mw } = L;
+    g.fillStyle = '#0E1116'; g.font = `600 ${17 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText('Active Corridors', mx, L.headY + 21 * s);
+    const segW = 150 * s, segX = mx + mw - segW, segY = L.headY + 1 * s, segH = 28 * s;
+    g.fillStyle = '#F1F3F6'; g.beginPath(); g.roundRect(segX, segY, segW, segH, 7 * s); g.fill();
+    g.save(); g.shadowColor = 'rgba(15,23,42,0.10)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(segX + 3 * s, segY + 3 * s, segW / 3 - 4 * s, segH - 6 * s, 5 * s); g.fill(); g.restore();
+    g.textAlign = 'center'; g.font = `500 ${11.5 * s}px Inter, sans-serif`;
+    ['24 h', '7 d', '30 d'].forEach((lb, i) => {
+      g.fillStyle = i === 0 ? '#0E1116' : '#6B7280';
+      g.fillText(lb, segX + segW / 6 + i * segW / 3 + (i === 0 ? 1 : 0), segY + 18.5 * s);
+    });
+    g.textAlign = 'left';
+
+    // KPI cards with sparklines
+    const kpis = [
+      ['14.8 kt', 'Gulf Stream peak', '▲ 0.6 kt', '#16A34A', 0.4],
+      ['99.96%', 'Satellite uptime', '30 d', '#0284C7', 2.1],
+      ['2,418', 'Tracked vessels', '▲ 112', '#EA580C', 4.3],
+      ['+0.38°C', 'Thermal delta', '▲ 0.04', '#D97706', 1.2],
+    ];
+    const kGap = 12 * s, kw = (mw - kGap * 3) / 4, ky = L.kpiY, kh = L.kpiH;
+    kpis.forEach(([v, lb, dl, col, seed], i) => {
+      const kx = mx + i * (kw + kGap);
+      g.fillStyle = '#FAFBFC'; g.strokeStyle = '#E8EBF0'; g.lineWidth = 1;
+      g.beginPath(); g.roundRect(kx + 0.5, ky + 0.5, kw - 1, kh - 1, 9 * s); g.fill(); g.stroke();
+      g.fillStyle = '#0D1014'; g.font = `700 ${21 * s}px Inter, -apple-system, sans-serif`;
+      g.fillText(v, kx + 14 * s, ky + 33 * s);
+      g.fillStyle = '#6B7280'; g.font = `500 ${11.5 * s}px Inter, sans-serif`;
+      g.fillText(lb, kx + 14 * s, ky + 56 * s);
+      spark(g, kx + kw - 70 * s, ky + 14 * s, 56 * s, 22 * s, col, seed);
+      g.fillStyle = col; g.font = `600 ${10.5 * s}px Inter, sans-serif`; g.textAlign = 'right';
+      g.fillText(dl, kx + kw - 14 * s, ky + 56 * s); g.textAlign = 'left';
+    });
+
+    // Chart card frame (plot itself is drawn live)
+    const C = L.chart;
+    g.fillStyle = '#FFFFFF'; g.strokeStyle = '#E8EBF0'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(C.x + 0.5, C.y + 0.5, C.w - 1, C.h - 1, 10 * s); g.fill(); g.stroke();
+    g.fillStyle = '#0E1116'; g.font = `600 ${12.5 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText('Corridor speed', C.x + 16 * s, C.y + 24 * s);
+    g.fillStyle = '#6B7280'; g.font = `500 ${11 * s}px Inter, sans-serif`;
+    g.fillText('North Atlantic Express · knots · 24 h', C.x + 16 * s, C.y + 42 * s);
+
+    // Bars card
+    const B = L.bars;
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.roundRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1, 10 * s); g.fill(); g.stroke();
+    g.fillStyle = '#0E1116'; g.font = `600 ${12.5 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText('Vessels by corridor', B.x + 16 * s, B.y + 24 * s);
+    g.fillStyle = '#6B7280'; g.font = `500 ${11 * s}px Inter, sans-serif`;
+    g.fillText('Under way now', B.x + 16 * s, B.y + 42 * s);
+    const barsData = [['North Atlantic', 412], ['Kuroshio', 366], ['Agulhas', 298], ['Humboldt', 241], ['Labrador', 187]];
+    const bx = B.x + 16 * s, bw2 = B.w - 32 * s;
+    barsData.forEach(([lb, v], i) => {
+      const by = B.y + 64 * s + i * 25 * s;
+      g.fillStyle = '#374151'; g.font = `500 ${11 * s}px Inter, sans-serif`;
+      g.fillText(lb, bx, by + 8 * s);
+      g.fillStyle = '#6B7280'; g.font = `500 ${10.5 * s}px "JetBrains Mono", ui-monospace, monospace`; g.textAlign = 'right';
+      g.fillText(String(v), bx + bw2, by + 8 * s); g.textAlign = 'left';
+      g.fillStyle = '#EEF1F5'; g.beginPath(); g.roundRect(bx, by + 13 * s, bw2, 5 * s, 2.5 * s); g.fill();
+      g.fillStyle = i === 0 ? '#FF7E24' : '#334155';
+      g.beginPath(); g.roundRect(bx, by + 13 * s, bw2 * v / 440, 5 * s, 2.5 * s); g.fill();
+    });
+
+    // Table
+    const cols = [0, 0.11, 0.30, 0.62, 0.74, 0.86];
+    const heads = ['ID', 'ROUTE', 'CORRIDOR', 'SPEED', 'TEMP', 'STATUS'];
+    const ty = L.tableY;
+    g.fillStyle = '#9AA3AF'; g.font = `500 ${9.5 * s}px "JetBrains Mono", ui-monospace, monospace`;
+    g.letterSpacing = '0.10em';
+    heads.forEach((hd, i) => g.fillText(hd, mx + 12 * s + cols[i] * mw, ty + 17 * s));
+    g.letterSpacing = '0px';
+    g.fillStyle = '#E8EBF0'; g.fillRect(mx, ty + 26 * s - 1, mw, 1);
+    const rowsData = [
+      ['MR-402', 'USNYC → NLROT', 'North Atlantic Express', '14.2 kt', '18.4°C', 'ON TIME', '#16A34A'],
+      ['MR-226', 'BRSSZ → ZACPT', 'South Atlantic Gyre', '13.6 kt', '21.3°C', 'ON TIME', '#16A34A'],
+      ['MR-118', 'JPYOK → USLAX', 'Kuroshio Boundary', '16.8 kt', '22.1°C', 'SURGE', '#EA580C'],
+      ['MR-771', 'NOOSL → ISREK', 'Norwegian Trench', '09.6 kt', '07.2°C', 'ON TIME', '#16A34A'],
+      ['MR-209', 'ZACPT → SGSIN', 'Agulhas Corridor', '15.1 kt', '20.6°C', 'ON TIME', '#16A34A'],
+      ['MR-530', 'CLVAL → PAPTY', 'Humboldt Upwelling', '11.3 kt', '13.9°C', 'SHIFT', '#0284C7'],
+      ['MR-315', 'CAHAL → GBFXT', 'Labrador Shelf', '08.4 kt', '04.1°C', 'ON TIME', '#16A34A'],
+    ];
+    const rh = L.rowH, r0 = ty + 26 * s;
+    rowsData.slice(0, L.nRows).forEach((row, idx) => {
+      const ry = r0 + idx * rh;
+      if (idx === 0) {
+        g.fillStyle = '#FFF7ED'; g.fillRect(mx, ry, mw, rh - 1);
+        g.fillStyle = '#FF7E24'; g.fillRect(mx, ry, 2.5 * s, rh - 1);
+      }
+      g.fillStyle = '#EEF1F6'; g.fillRect(mx, ry + rh - 1, mw, 1);
+      const midY = ry + rh * 0.5 + 4 * s;
+      g.font = `500 ${11 * s}px "JetBrains Mono", ui-monospace, monospace`;
+      g.fillStyle = '#6B7280'; g.fillText(row[0], mx + 12 * s + cols[0] * mw, midY);
+      g.font = `600 ${11 * s}px "JetBrains Mono", ui-monospace, monospace`;
+      g.fillStyle = '#111827'; g.fillText(row[1], mx + 12 * s + cols[1] * mw, midY);
+      g.font = `500 ${12 * s}px Inter, -apple-system, sans-serif`;
+      g.fillStyle = '#374151'; g.fillText(row[2], mx + 12 * s + cols[2] * mw, midY);
+      g.font = `500 ${11 * s}px "JetBrains Mono", ui-monospace, monospace`;
+      g.fillText(row[3], mx + 12 * s + cols[3] * mw, midY);
+      g.fillText(row[4], mx + 12 * s + cols[4] * mw, midY);
+      g.fillStyle = row[6];
+      g.beginPath(); g.arc(mx + 12 * s + cols[5] * mw + 3.5 * s, midY - 4 * s, 3.5 * s, 0, 7); g.fill();
+      g.font = `600 ${10.5 * s}px "JetBrains Mono", ui-monospace, monospace`;
+      g.fillText(row[5], mx + 12 * s + cols[5] * mw + 13 * s, midY);
+    });
+    g.restore();
+
+    // hairline rim so the window edge stays crisp against the dark stage
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(wx - 0.5, wy - 0.5, ww + 1, wh + 1, 12.5); g.stroke();
+    return c;
+  }
+
+  // Live plot inside the deck: the series scrolls slowly and the head pulses.
+  const speedAt = (x) => 12.7 + 1.3 * Math.sin(0.19 * x + 0.4) + 0.6 * Math.sin(0.61 * x + 2.1) + 0.24 * Math.sin(1.73 * x + 0.9);
+  function drawLive(g, clk) {
+    const C = LAY.chart, s = LAY.s, N = 48, off = clk * 0.6;
+    const yOf = (v) => C.py + C.ph - (v - 9) / 8 * C.ph;
+    g.save();
+    g.lineWidth = 1; g.strokeStyle = '#EEF1F5'; g.fillStyle = '#9AA3AF';
+    g.font = `500 ${10 * s}px "JetBrains Mono", ui-monospace, monospace`; g.textAlign = 'right';
+    for (const v of [10, 12, 14, 16]) {
+      const y = Math.round(yOf(v)) + 0.5;
+      g.beginPath(); g.moveTo(C.px, y); g.lineTo(C.px + C.pw, y); g.stroke();
+      g.fillText(String(v), C.px - 10 * s, y + 3.5 * s);
+    }
+    g.textAlign = 'center';
+    ['00:00', '06:00', '12:00', '18:00', 'Now'].forEach((lb, i) => g.fillText(lb, C.px + i / 4 * C.pw, C.py + C.ph + 20 * s));
+    const pts = [];
+    for (let i = 0; i < N; i++) pts.push([C.px + i / (N - 1) * C.pw, yOf(speedAt(i + off))]);
+    const path = new Path2D();
+    path.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < N - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      path.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    path.lineTo(pts[N - 1][0], pts[N - 1][1]);
+    const area = new Path2D(path);
+    area.lineTo(C.px + C.pw, C.py + C.ph); area.lineTo(C.px, C.py + C.ph); area.closePath();
+    const grad = g.createLinearGradient(0, C.py, 0, C.py + C.ph);
+    grad.addColorStop(0, 'rgba(255, 126, 36, 0.22)'); grad.addColorStop(1, 'rgba(255, 126, 36, 0)');
+    g.fillStyle = grad; g.fill(area);
+    g.strokeStyle = '#EA580C'; g.lineWidth = 2 * s; g.lineJoin = 'round'; g.stroke(path);
+    const [ex, ey] = pts[N - 1];
+    const ph = (clk * 1.1) % 1;
+    g.strokeStyle = `rgba(234, 88, 12, ${(0.5 * (1 - ph)).toFixed(3)})`; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(ex, ey, (4 + 10 * ph) * s, 0, 7); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex, ey, 5 * s, 0, 7); g.fill();
+    g.fillStyle = '#EA580C'; g.beginPath(); g.arc(ex, ey, 3.2 * s, 0, 7); g.fill();
+    // live value
+    const v = speedAt(N - 1 + off);
+    g.textAlign = 'right'; g.fillStyle = '#0D1014'; g.font = `700 ${18 * s}px Inter, -apple-system, sans-serif`;
+    g.fillText(`${v.toFixed(1)} kt`, C.x + C.w - 16 * s, C.y + 28 * s);
+    const vw = g.measureText(`${v.toFixed(1)} kt`).width;
+    const lp = 0.55 + 0.45 * Math.cos(clk * 4.2);
+    g.fillStyle = `rgba(22, 163, 74, ${lp.toFixed(3)})`;
+    g.beginPath(); g.arc(C.x + C.w - 16 * s - vw - 38 * s, C.y + 23 * s, 3.2 * s, 0, 7); g.fill();
+    g.fillStyle = '#16A34A'; g.font = `600 ${10.5 * s}px Inter, sans-serif`;
+    g.fillText('LIVE', C.x + C.w - 16 * s - vw - 10 * s, C.y + 27 * s);
+    g.restore();
+  }
+
+  // Pixel dust that lives on the deck page, around the window, never behind the headline.
+  function buildDust() {
+    const L = LAY, hr = L.headRect;
+    dustA = new Float32Array(NT); dustRGB = new Uint32Array(NT); dustTw = new Float32Array(NT); dustGlyph = new Int8Array(NT).fill(-1);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        const x0 = c * CELL, y0 = r * CELL, x1 = x0 + CELL, y1 = y0 + CELL;
+        if (x1 > L.wx - 6 && x0 < L.wx + L.ww + 6 && y1 > L.wy - 6 && y0 < L.wy + L.wh + 6) continue;
+        const hdx = Math.max(hr.x0 - x1, 0, x0 - hr.x1), hdy = Math.max(hr.y0 - y1, 0, y0 - hr.y1);
+        const dh = Math.hypot(hdx, hdy);
+        if (dh < 1) continue;
+        if (y0 < 66 && Math.abs((x0 + x1) / 2 - W / 2) < 280) continue;
+        const px = (x0 + x1) / 2, py = (y0 + y1) / 2;
+        const ddx = Math.max(L.wx - px, 0, px - (L.wx + L.ww)), ddy = Math.max(L.wy - py, 0, py - (L.wy + L.wh));
+        const dd = Math.hypot(ddx, ddy);
+        const cluster = sstep(0.30, 0.80, 0.65 * vnoise2(c * 0.11 + 3.1, r * 0.11 + 7.7) + 0.35 * vnoise2(c * 0.29 + 1.3, r * 0.29 + 5.9));
+        let dens = (0.56 * Math.exp(-dd / 50) + 0.24 * Math.exp(-dd / 190)) * (0.12 + 1.3 * cluster);
+        dens *= sstep(0, 70, dh);
+        if (hash2(c * 0.91 + 5.3, r * 1.37 + 2.2) >= dens) continue;
+        const h = hash2(c * 2.17 + 0.3, r * 1.61 + 4.4), k = hash2(c * 0.37 + 9.1, r * 2.93 + 1.2);
+        let col;
+        if (h < 0.50) col = [lerp(24, 42, k), lerp(46, 78, k), lerp(39, 64, k)];
+        else if (h < 0.76) col = [lerp(48, 64, k), lerp(92, 116, k), lerp(76, 96, k)];
+        else if (h < 0.93) col = [lerp(84, 128, k), lerp(100, 146, k), lerp(94, 138, k)];
+        else if (h < 0.985) col = [150, 176, 166];
+        else col = [210, 228, 220];
+        dustRGB[idx] = P(col[0], col[1], col[2], 0);
+        dustA[idx] = 0.55 + 0.4 * hash2(c * 4.1, r * 0.53);
+        dustTw[idx] = hash2(c * 7.7, r * 3.3) < 0.4 ? hash2(c * 1.9, r * 6.1) * 6.283 + 1 : 0;
+        if (h < 0.88 && hash2(c * 5.1 + 1, r * 3.3 + 2) < 0.24) dustGlyph[idx] = Math.floor(hash2(c * 9.3, r * 4.7) * GLYPHS.length);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- buffers
+  function makeBuffers() {
+    tileSmall = mk(COLS, ROWS); tileCtx = tileSmall.getContext('2d');
+    tileImg = tileCtx.createImageData(COLS, ROWS); tileU32 = new Uint32Array(tileImg.data.buffer);
+    glowSmall = mk(COLS, ROWS); glowCtx = glowSmall.getContext('2d');
+    glowImg = glowCtx.createImageData(COLS, ROWS); glowU32 = new Uint32Array(glowImg.data.buffer);
+    glowHalf = mk(Math.ceil(COLS / 2), Math.ceil(ROWS / 2)); glowHalfCtx = glowHalf.getContext('2d');
+    glowQuarter = mk(Math.ceil(COLS / 4), Math.ceil(ROWS / 4)); glowQuarterCtx = glowQuarter.getContext('2d');
+    tileLayer = mk(canvas.width, canvas.height); tileLayerCtx = tileLayer.getContext('2d');
+    const cd = Math.round(CELL * DPR), gd = Math.max(2, Math.round(1.5 * DPR));
+    const pc = mk(cd, cd), pg = pc.getContext('2d');
+    pg.fillStyle = '#000'; pg.fillRect(cd - gd, 0, gd, cd); pg.fillRect(0, cd - gd, cd, gd);
+    gapPattern = tileLayerCtx.createPattern(pc, 'repeat');
+    spineC = new Float32Array(ROWS); bandL = new Int16Array(ROWS); bandR = new Int16Array(ROWS);
+  }
+
+  function rebuild() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    CELL = Math.max(9, Math.round(Math.min(W, H) * 0.0135));
+    COLS = Math.ceil(W / CELL); ROWS = Math.ceil(H / CELL); NT = COLS * ROWS;
+    makeBuffers();
+    buildGlobeStatic();
+    LAY = deckLayout();
+    deckCanvas = buildDeck();
+    buildDust();
+  }
+
+  // ---------------------------------------------------------------- rift geometry
+  function spineX(ny, tt, clk) {
+    const amp = 0.45 + 0.55 * sstep(0.25, 1.1, tt);
+    const s = 0.058 * Math.sin(ny * 5.4 - 2.0) + 0.022 * fbm1(ny * 4.2 + 1.3, 3.1) + 0.006 * Math.sin(ny * 13.0 - clk * 2.2);
+    return W * (0.5 + amp * s);
+  }
+
+  function coreRGB(heat, white, cool) {
+    let r, g, b;
+    if (heat < 0.5) { const k = heat * 2; r = 255; g = lerp(126, 150, k); b = lerp(32, 48, k); }
+    else { const k = (heat - 0.5) * 2; r = 255; g = lerp(150, 172, k); b = lerp(48, 72, k); }
+    r = lerp(r, 255, white); g = lerp(g, 250, white); b = lerp(b, 240, white);
+    r = lerp(r, 60, cool); g = lerp(g, 112, cool); b = lerp(b, 92, cool);
+    return [r, g, b];
+  }
+
+  function setGlow(idx, r, g, b, k) {
+    glowU32[idx] = P(r * k, g * k, b * k, 255);
+  }
+
+  function pushGlyph(c, r, style, gi) {
+    if (glyphs.length < 900) glyphs.push(c, r, style, gi);
+  }
+
+  // ---------------------------------------------------------------- frame
+  const rRuns = [], bandRuns = [];
+  function render(tt, clk) {
+    const q20 = Math.floor(clk * 20), q10 = Math.floor(clk * 10), q4 = Math.floor(clk * 4);
+    tileU32.fill(0); glowU32.fill(0); glyphs.length = 0; rRuns.length = 0; bandRuns.length = 0;
+    let anyGlow = false, rCount = 0;
+    const lon0 = LON0 - 7 * Math.sin(clk * 0.2);
+    const globeOn = tt < T_PINCH + 0.02 && LAND;
+    if (globeOn) computeGlobe(lon0, q4);
+    for (let r = 0; r < ROWS; r++) spineC[r] = spineX((r + 0.5) / ROWS, tt, clk) / CELL;
+
+    // ---- fissure, halo and tear (band phase draws over it) ----
+    if (tt >= T_FIS) {
+      const haloIn = sstep(T_FIS, 1.95, tt);
+      const haloW = 0.9 + 2.7 * sstep(1.6, 2.1, tt);
+      const u = clamp((tt - T_TEAR) / (T_OPEN - T_TEAR), 0, 1);
+      const snap = Math.pow(sstep(0.70, 1.0, u), 1.5);
+      const A = tt > T_TEAR ? (0.004 + 0.14 * Math.pow(u, 1.5) + 0.66 * snap) * W / CELL : 0;
+      const E = 0.03 + 0.42 * Math.pow(u, 1.2) + 1.2 * snap;
+      const edgeEnv = 1 - sstep(3.3, 3.85, tt);
+      const coreOn = sstep(T_PINCH - 0.14, T_PINCH, tt);
+      const cool = sstep(0.12, 0.55, u);
+      const ragN = 1.3 + 1.7 * (1 - u);
+      const q6 = Math.floor(clk * 6);
+      for (let r = 0; r < ROWS; r++) {
+        const ny = (r + 0.5) / ROWS, sc = spineC[r], dy = Math.abs(ny - 0.5);
+        let hw = 0;
+        if (A > 0 && dy < E) hw = A * Math.pow(1 - (dy / E) * (dy / E), 0.55);
+        const ragL = fbm1(ny * 8.5 + 2.3, 41.1) * (1.0 + 4.0 * u), ragR = fbm1(ny * 8.5 + 7.9, 13.7) * (1.0 + 4.0 * u);
+        const heat = sstep(1.70, 2.20, tt + 0.30 * (1 - Math.min(1, dy * 2.2)));
+        const white = sstep(1.98, 2.22, tt) * (1 - sstep(0.02, 0.10, dy)) * (1 - cool);
+        const [cr, cg, cb] = coreRGB(heat, white, cool);
+        const coreHalf = 0.5 + 0.6 * clamp(fbm1(ny * 7.0 + 4.4, 55.5) * 1.3 + 0.45, 0, 1) * sstep(1.72, 2.0, tt) * (1 - cool);
+        const span = hw + 7 + haloW;
+        const c0 = Math.max(0, Math.floor(sc - span)), c1 = Math.min(COLS - 1, Math.ceil(sc + span));
+        let runStart = -1;
+        for (let c = c0; c <= c1; c++) {
+          const idx = r * COLS + c;
+          const xr = c + 0.5 - sc, dx = xr < 0 ? -xr : xr;
+          const bound = hw > 0 ? hw + (xr < 0 ? ragL : ragR) + (hash2(c * 1.7 + 3.1, r * 2.3 + 1.9) - 0.5) * ragN : -1;
+          if (bound > 0 && dx < bound) {
+            if (runStart < 0) runStart = c;
+            rCount++;
+            const depth = bound - dx;
+            if (depth < 1.6 && hash3(c * 0.9, r * 1.1, q10) < 0.16 * edgeEnv) {
+              const lt = hash2(c * 3.3 + q10, r * 1.7) > 0.5;
+              if (lt) tileU32[idx] = P(238, 243, 240, 240); else tileU32[idx] = P(166, 184, 177, 235);
+              setGlow(idx, 200, 230, 220, 0.22); anyGlow = true;
+            } else if (dustA[idx] > 0) {
+              const tw = dustTw[idx] ? 0.72 + 0.28 * Math.sin(clk * 2.4 + dustTw[idx]) : 1;
+              const a = dustA[idx] * sstep(0.5, 3.5, depth) * tw;
+              if (a > 0.02) {
+                tileU32[idx] = (dustRGB[idx] | ((a * 255) << 24)) >>> 0;
+                if (dustGlyph[idx] >= 0 && a > 0.3) pushGlyph(c, r, 2, dustGlyph[idx]);
+              }
+            }
+            continue;
+          }
+          if (runStart >= 0) { rRuns.push(r, runStart, c - 1); runStart = -1; }
+          const d = dx - Math.max(bound, coreHalf);
+          if (d < 0) {
+            if (coreOn <= 0) continue;
+            const fl = hash3(c, r, q20 >> 1);
+            const a = (fl < 0.14 ? 0.45 : 1) * coreOn;
+            tileU32[idx] = P(cr, cg, cb, 255 * a);
+            setGlow(idx, cr, cg, cb, (0.55 + 0.45 * white) * a * (1 - 0.6 * cool)); anyGlow = true;
+          } else if (d < haloW) {
+            const prob = haloIn * edgeEnv * (0.97 - 0.15 * d);
+            if (hash2(c * 1.31 + 0.7, r * 0.77 + 5.1) >= prob) continue;
+            const fl = hash3(c, r, q10);
+            if (fl < 0.12) continue;
+            const k = hash2(c * 2.7 + 1, r * 1.9 + 3), lift = 1.18 - 0.09 * d;
+            const ga = clamp(1 - d / (haloW + 1.2), 0.25, 1) * edgeEnv;
+            if (d < 1.4 && fl > 0.72 && cool < 0.7) {
+              tileU32[idx] = P(240, 128, 40, 235 * ga * (1 - cool));
+              setGlow(idx, 255, 128, 40, 0.35 * (1 - cool)); anyGlow = true;
+            } else if (fl > 0.965) {
+              tileU32[idx] = P(222, 234, 229, 230 * ga);
+              setGlow(idx, 200, 230, 220, 0.2); anyGlow = true;
+            } else {
+              tileU32[idx] = P(lerp(24, 46, k) * lift, lerp(46, 90, k) * lift, lerp(38, 74, k) * lift, 245 * ga);
+              if (hash2(c * 5.1 + q6 * 0.13, r * 3.3) < 0.42) pushGlyph(c, r, k > 0.6 ? 1 : 0, Math.floor(hash3(c * 9.3, r * 4.7, q6) * GLYPHS.length));
+            }
+          } else if (d < haloW + 3) {
+            if (hash3(c * 1.9, r * 0.6, q10) < 0.07 * haloIn * edgeEnv) {
+              tileU32[idx] = P(36, 66, 56, 150);
+            }
+          }
+        }
+        if (runStart >= 0) rRuns.push(r, runStart, c1);
+      }
+    }
+
+    // ---- globe and the closing band ----
+    if (globeOn) {
+      if (tt < T_BAND0) {
+        tileU32.set(globeU32);
+      } else {
+        const hwt = HW(tt) * W / CELL;
+        const lensK = 0.36 * (1 - sstep(0.26, 0.95, tt));
+        const ragA = 0.5 + Math.min(3.4, hwt * 0.05);
+        const heat = sstep(1.38, T_PINCH, tt);
+        const stray = sstep(0.23, 0.30, tt) * (1 - sstep(1.62, 1.8, tt));
+        for (let r = 0; r < ROWS; r++) {
+          const ny = (r + 0.5) / ROWS, sc = spineC[r];
+          const yy = 2 * ny - 1;
+          const hwRow = hwt * (1 - lensK * yy * yy);
+          const jL = fbm1(ny * 6.5 + tt * 1.3, 11.3) * ragA + (hash3(r, 1.7, q20) - 0.5) * 0.9;
+          const jR = fbm1(ny * 6.5 - tt * 1.1, 27.9) * ragA + (hash3(r, 4.1, q20) - 0.5) * 0.9;
+          let cL = Math.ceil(sc - hwRow - jL - 0.5), cR = Math.floor(sc + hwRow + jR - 0.5);
+          if (cR < cL) cL = cR = Math.floor(sc);
+          bandL[r] = cL; bandR[r] = cR;
+        }
+        const dy0 = (ny) => Math.abs(ny - 0.5);
+        for (let r = 0; r < ROWS; r++) {
+          const cL = bandL[r], cR = bandR[r], base = r * COLS;
+          const ny = (r + 0.5) / ROWS;
+          const core = coreRGB(sstep(1.70, 2.20, tt + 0.30 * (1 - Math.min(1, dy0(ny) * 2.2))), 0, 0);
+          for (let c = Math.max(0, cL + 1), e = Math.min(COLS - 1, cR - 1); c <= e; c++) tileU32[base + c] = globeU32[base + c];
+          bandRuns.push(r, cL, cR);
+          const pL = r > 0 ? bandL[r - 1] : cL, pR = r > 0 ? bandR[r - 1] : cR;
+          const edge = (c) => {
+            if (c < 0 || c >= COLS) return;
+            const idx = base + c;
+            const h = hash3(c, r, q20 >> 1);
+            let er, eg, eb, a = 255;
+            if (h < 0.06) { er = 122; eg = 62; eb = 22; a = 215; }
+            else if (h > 0.88) { er = 255; eg = 186; eb = 92; }
+            else { er = 255; eg = 134; eb = 40; }
+            if (heat > 0) { er = lerp(er, core[0], heat); eg = lerp(eg, core[1], heat); eb = lerp(eb, core[2], heat); }
+            tileU32[idx] = P(er, eg, eb, a);
+            setGlow(idx, er, eg, eb, 0.42 + 0.2 * heat); anyGlow = true;
+          };
+          const stairs = (cur, prev) => {
+            if (prev > cur) for (let c = cur; c < prev; c++) edge(c);
+            else if (prev < cur) for (let c = prev + 1; c <= cur; c++) edge(c);
+            else edge(cur);
+          };
+          stairs(cL, pL); stairs(cR, pR);
+          if (cR - cL > 3) {
+            if (hash3(cL * 1.3, r * 2.1, q20 >> 2) > 0.5) edge(cL + 1);
+            if (hash3(cR * 1.7, r * 0.9, q20 >> 2) > 0.5) edge(cR - 1);
+          }
+          if (stray > 0) {
+            for (let d = 1; d <= 4; d++) {
+              for (let side = 0; side < 2; side++) {
+                const c = side ? cR + d : cL - d;
+                if (c < 0 || c >= COLS) continue;
+                if (hash3(c * 1.13, r * 0.71, q10) > (0.42 - d * 0.088) * stray) continue;
+                const idx = base + c, k = hash2(c * 2.1 + q10, r * 1.3);
+                if (k < 0.55) {
+                  tileU32[idx] = P(34, 60, 50, 235);
+                  if (k < 0.2) pushGlyph(c, r, 0, Math.floor(hash3(c, r, q10) * GLYPHS.length));
+                } else if (k < 0.82 && globeU32[idx]) {
+                  tileU32[idx] = (globeU32[idx] & 0x00FFFFFF | (150 << 24)) >>> 0;
+                } else {
+                  tileU32[idx] = P(214, 110, 34, 220);
+                  setGlow(idx, 214, 110, 34, 0.25); anyGlow = true;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ---- compose ----
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    if (rCount > 0) {
+      const all = rCount >= NT;
+      ctx.save();
+      if (!all) {
+        ctx.beginPath();
+        for (let i = 0; i < rRuns.length; i += 3) ctx.rect(rRuns[i + 1] * CELL, rRuns[i] * CELL, (rRuns[i + 2] - rRuns[i + 1] + 1) * CELL, CELL);
+        ctx.clip();
+      }
+      ctx.drawImage(deckCanvas, 0, 0, W, H);
+      drawLive(ctx, clk);
+      ctx.restore();
+    }
+    if (anyGlow) {
+      glowCtx.putImageData(glowImg, 0, 0);
+      glowHalfCtx.clearRect(0, 0, glowHalf.width, glowHalf.height);
+      glowHalfCtx.imageSmoothingEnabled = true; glowHalfCtx.imageSmoothingQuality = 'high';
+      glowHalfCtx.drawImage(glowSmall, 0, 0, COLS / 2, ROWS / 2);
+      glowQuarterCtx.clearRect(0, 0, glowQuarter.width, glowQuarter.height);
+      glowQuarterCtx.imageSmoothingEnabled = true; glowQuarterCtx.imageSmoothingQuality = 'high';
+      glowQuarterCtx.drawImage(glowHalf, 0, 0, COLS / 2, ROWS / 2, 0, 0, COLS / 4, ROWS / 4);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(glowSmall, 0, 0, COLS * CELL, ROWS * CELL);
+      ctx.globalAlpha = 0.7;
+      ctx.drawImage(glowQuarter, 0, 0, COLS / 4, ROWS / 4, 0, 0, COLS * CELL, ROWS * CELL);
+      ctx.restore();
+    }
+    tileCtx.putImageData(tileImg, 0, 0);
+    const tl = tileLayerCtx, cd = Math.round(CELL * DPR);
+    tl.setTransform(1, 0, 0, 1, 0, 0);
+    tl.globalCompositeOperation = 'source-over';
+    tl.clearRect(0, 0, tileLayer.width, tileLayer.height);
+    tl.imageSmoothingEnabled = false;
+    tl.drawImage(tileSmall, 0, 0, COLS * cd, ROWS * cd);
+    tl.globalCompositeOperation = 'destination-out';
+    tl.fillStyle = gapPattern;
+    tl.fillRect(0, 0, tileLayer.width, tileLayer.height);
+    tl.globalCompositeOperation = 'source-over';
+    ctx.drawImage(tileLayer, 0, 0, W, H);
+
+    if (glyphs.length) {
+      ctx.save();
+      ctx.font = `500 ${Math.round(CELL * 0.62)}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const half = (CELL - 1.5) / 2;
+      for (let i = 0; i < glyphs.length; i += 4) {
+        ctx.fillStyle = GLYPH_STYLES[glyphs[i + 2]];
+        ctx.fillText(GLYPHS[glyphs[i + 3]], glyphs[i] * CELL + half, glyphs[i + 1] * CELL + half + 0.5);
+      }
+      ctx.restore();
+    }
+
+    if (globeOn) drawOverlays(lon0, tt, clk);
+  }
+
+  // ---------------------------------------------------------------- ports & routes on the globe
+  const PORTS = [
+    { code: 'USNYC', name: 'NEWARK', lat: 40.68, lon: -74.15 },
+    { code: 'NLROT', name: 'ROTTERDAM', lat: 51.95, lon: 4.14 },
+    { code: 'BRSSZ', name: 'SANTOS', lat: -23.96, lon: -46.33 },
+    { code: 'ZACPT', name: 'CAPE TOWN', lat: -33.91, lon: 18.42 },
+  ];
+  const ROUTES = [[0, 1, 0.0], [0, 2, 0.45], [2, 3, 0.7]];
+  const geo3 = (lat, lon) => { const a = lat * D2R, b = lon * D2R; return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)]; };
+
+  function drawOverlays(lon0, tt, clk) {
+    const la = 1 - sstep(0.24, 0.40, tt), aa = 1 - sstep(0.45, 1.25, tt);
+    if (la <= 0.01 && aa <= 0.01) return;
+    const l0 = lon0 * D2R, p0 = LAT0 * D2R;
+    const E = [-Math.sin(l0), Math.cos(l0), 0];
+    const N = [-Math.sin(p0) * Math.cos(l0), -Math.sin(p0) * Math.sin(l0), Math.cos(p0)];
+    const V = [Math.cos(p0) * Math.cos(l0), Math.cos(p0) * Math.sin(l0), Math.sin(p0)];
+    const { R, cx, cy } = GL;
+    const proj = (p) => {
+      const x = p[0] * E[0] + p[1] * E[1] + p[2] * E[2];
+      const y = p[0] * N[0] + p[1] * N[1] + p[2] * N[2];
+      const z = p[0] * V[0] + p[1] * V[1] + p[2] * V[2];
+      return [cx + x * R, cy - y * R, z, x * x + y * y];
+    };
+    ctx.save();
+    if (tt >= T_BAND0 && bandRuns.length) {
+      ctx.beginPath();
+      for (let i = 0; i < bandRuns.length; i += 3) ctx.rect(bandRuns[i + 1] * CELL, bandRuns[i] * CELL, (bandRuns[i + 2] - bandRuns[i + 1] + 1) * CELL, CELL);
+      ctx.clip();
+    }
+    // routes: great-circle arcs lifted off the surface, dashes flowing, one vessel per lane
+    if (aa > 0.01) {
+      ctx.globalAlpha = aa;
+      for (const [ia, ib, ph] of ROUTES) {
+        const a = geo3(PORTS[ia].lat, PORTS[ia].lon), b = geo3(PORTS[ib].lat, PORTS[ib].lon);
+        const om = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)), so = Math.sin(om);
+        const lift = 0.025 + 0.07 * om / Math.PI;
+        const pts = [];
+        const at = (s) => {
+          const ka = Math.sin((1 - s) * om) / so, kb = Math.sin(s * om) / so, hgt = 1 + lift * Math.sin(Math.PI * s);
+          return proj([(ka * a[0] + kb * b[0]) * hgt, (ka * a[1] + kb * b[1]) * hgt, (ka * a[2] + kb * b[2]) * hgt]);
+        };
+        for (let i = 0; i <= 64; i++) pts.push(at(i / 64));
+        ctx.beginPath();
+        let on = false;
+        for (const p of pts) {
+          const vis = p[2] > 0 || p[3] > 1;
+          if (vis) { on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; } else on = false;
+        }
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255, 126, 36, 0.28)'; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 150, 62, 0.95)'; ctx.lineWidth = 1.7; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -clk * 36; ctx.stroke();
+        ctx.setLineDash([]);
+        const sp = at((clk * 0.2 + ph) % 1);
+        if (sp[2] > 0 || sp[3] > 1) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 150, 60, 0.9)'; ctx.shadowBlur = 10;
+          ctx.fillStyle = '#FFE2C4'; ctx.beginPath(); ctx.arc(sp[0], sp[1], 2.6, 0, 7); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+    // port markers + labels
+    if (la > 0.01) {
+      ctx.globalAlpha = la;
+      ctx.font = `600 ${Math.round(clamp(W * 0.0074, 10, 11.5))}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      PORTS.forEach((pt, i) => {
+        const p = proj(geo3(pt.lat, pt.lon));
+        if (p[2] < 0.08) return;
+        const [x, y] = p;
+        const ph = (clk * 0.9 + i * 0.27) % 1;
+        ctx.strokeStyle = `rgba(255, 126, 36, ${(0.75 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, 5 + 13 * ph, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#0B0F0E'; ctx.fillRect(x - 5.5, y - 5.5, 11, 11);
+        ctx.fillStyle = '#FF7E24'; ctx.fillRect(x - 4, y - 4, 8, 8);
+        const codeW = ctx.measureText(pt.code).width, nameW = ctx.measureText(pt.name).width;
+        const bx = x + 13, bw = codeW + nameW + 34, bh = 24;
+        ctx.fillStyle = 'rgba(9, 12, 11, 0.92)'; ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(bx + 0.5, y - bh / 2 + 0.5, bw, bh, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FF7E24'; ctx.fillRect(bx + 9, y - 3, 6, 6);
+        ctx.fillStyle = 'rgba(214, 228, 222, 0.58)'; ctx.fillText(pt.code, bx + 21, y + 0.5);
+        ctx.fillStyle = '#F4F8F6'; ctx.fillText(pt.name, bx + 27 + codeW, y + 0.5);
+      });
+    }
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------- loop & input
+  let ready = false, manualSeek = false;
+  let prog = 0, targetProg = 0, clock = 0, lastNow = performance.now();
+  function tick(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now; clock += dt;
+    if (ready && !manualSeek) {
+      const diff = targetProg - prog, step = dt / TL * 1.25;
+      prog += clamp(diff, -step, step);
+      render(prog * TL, clock);
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', () => { if (!ready) return; rebuild(); render(prog * TL, clock); });
+  window.addEventListener('wheel', (e) => {
+    manualSeek = false;
+    targetProg = clamp(targetProg + e.deltaY * 0.0007, 0, 1);
+  }, { passive: true });
+  toggleBtn.addEventListener('click', () => { manualSeek = false; targetProg = targetProg < 0.5 ? 1 : 0; });
+  document.querySelectorAll('[data-jump]').forEach((el) => {
+    el.addEventListener('click', () => { manualSeek = false; targetProg = Number(el.dataset.jump); });
+  });
+
+  // Capture contract: __seek(t) renders the frame for t seconds, a pure function of t.
+  window.__ready = () => ready;
+  window.__seek = (t) => {
+    if (!ready) return;
+    manualSeek = true;
+    render(clamp(t, 0, TL), t);
+  };
+
+  Promise.all([maskReady, fontsReady]).then(() => {
+    rebuild();
+    ready = true;
+    render(0, clock);
+  });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pluvia Sanctuary — Rainwater Apothecary</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230D2438'/%3E%3Cpath d='M16 7C16 7 10 15.2 10 19.6a6 6 0 0 0 12 0C22 15.2 16 7 16 7Z' fill='none' stroke='%23E7EEF2' stroke-width='1.6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Geist:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --serif: 'Cormorant Garamond', 'Cormorant', Georgia, serif;
+      --sans: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0B1C2C;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.is-capture, body.is-capture * { cursor: none !important; }
+
+    .sanctuary-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 52fr 48fr;
+      overflow: hidden;
+    }
+
+    /* ── Top 52%: rain on fogged glass over the twilight conservatory ── */
+    .rain-panel {
+      position: relative;
+      overflow: hidden;
+      background: #0B1C2C;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #rain-gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    #rain-gl.is-on { opacity: 1; }
+    body.is-capture #rain-gl { opacity: 1; transition: none; }
+
+    .legibility {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 34% 62% at 50% 54%, rgba(5, 13, 22, 0.36) 0%, rgba(5, 13, 22, 0.15) 55%, rgba(5, 13, 22, 0) 100%);
+    }
+
+    .newsletter {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 32px 22px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .newsletter > * { pointer-events: auto; }
+
+    .nl-heading {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(26px, 2.25vw, 34px);
+      line-height: 1.1;
+      letter-spacing: 0.16em;
+      margin-right: -0.16em;           /* optical centring of the tracked caps */
+      text-transform: uppercase;
+      color: #F3F6F9;
+      text-shadow: 0 1px 18px rgba(3, 10, 18, 0.45);
+      margin-bottom: 18px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .nl-copy {
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: clamp(13.5px, 1.04vw, 15.5px);
+      line-height: 1.62;
+      letter-spacing: 0.004em;
+      color: rgba(234, 240, 246, 0.86);
+      max-width: 34em;
+      text-wrap: balance;
+      text-shadow: 0 1px 12px rgba(3, 10, 18, 0.5);
+      margin-bottom: 38px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .nl-form {
+      position: relative;
+      width: clamp(300px, 31vw, 452px);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .nl-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 0 11px;
+    }
+
+    /* hairline + focus sweep */
+    .nl-row::before,
+    .nl-row::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      pointer-events: none;
+    }
+    .nl-row::before { background: rgba(255, 255, 255, 0.40); }
+    .nl-row::after {
+      background: #FFFFFF;
+      transform-origin: 0 50%;
+      transform: scaleX(var(--focus, 0));
+      transition: transform 0.6s var(--ease-out);
+    }
+    .nl-row:focus-within { --focus: 1; }
+    body.is-capture .nl-row::after { transition: none; }
+
+    .nl-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-weight: 400;
+      font-size: 14px;
+      letter-spacing: 0.01em;
+      padding: 4px 0;
+      caret-color: #FFFFFF;
+    }
+    .nl-input::placeholder { color: rgba(240, 245, 249, 0.74); opacity: 1; transition: color 0.3s ease; }
+    .nl-row:focus-within .nl-input::placeholder { color: rgba(240, 245, 249, 0.42); }
+
+    .nl-submit {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #FFFFFF;
+      cursor: pointer;
+      width: 32px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      transition: transform 0.45s var(--ease-out), opacity 0.3s ease;
+      opacity: 0.9;
+    }
+    .nl-submit:hover, .nl-submit:focus-visible { transform: translateX(4px); opacity: 1; outline: none; }
+    .nl-submit svg { width: 22px; height: 12px; stroke: currentColor; stroke-width: 1.15; fill: none; }
+
+    .nl-status {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 12px);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: rgba(236, 242, 247, 0.9);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.35s ease, transform 0.45s var(--ease-out);
+      pointer-events: none;
+    }
+    .nl-status.is-visible { opacity: 1; transform: none; }
+
+    /* ── Bottom 48%: white editorial footer + soap stone photograph ── */
+    .lower {
+      display: grid;
+      grid-template-columns: 51% 49%;
+      overflow: hidden;
+    }
+
+    .footer-editorial {
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(56px, 9.4vh, 94px) clamp(40px, 6vw, 110px) clamp(28px, 4.2vh, 42px) clamp(56px, 8.8vw, 130px);
+    }
+
+    .footer-cols {
+      display: grid;
+      grid-template-columns: repeat(3, max-content);
+      column-gap: clamp(48px, 6.6vw, 104px);
+    }
+
+    .footer-col { opacity: 0; will-change: transform, opacity; }
+
+    .footer-col h2 {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.005em;
+      color: #15181C;
+      margin-bottom: 14px;
+    }
+
+    .footer-col ul { list-style: none; }
+    .footer-col li { line-height: 27px; }
+
+    .footer-col a {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: #5A6068;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-col a:hover { color: #0E1013; }
+
+    .footer-legal {
+      display: flex;
+      justify-content: space-between;
+      max-width: 452px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .footer-legal a, .stone-meta a, .stone-meta span {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+    }
+    .footer-legal a { color: #8A9098; transition: color 0.2s ease; }
+    .footer-legal a:hover { color: #15181C; }
+
+    .stone-panel {
+      position: relative;
+      overflow: hidden;
+      background: #14191D;
+    }
+
+    .stone-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 54% 46%;
+      display: block;
+    }
+
+    .stone-meta {
+      position: absolute;
+      left: clamp(28px, 3vw, 48px);
+      right: clamp(28px, 3vw, 48px);
+      bottom: clamp(28px, 4.2vh, 42px);
+      display: flex;
+      justify-content: space-between;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .stone-meta a, .stone-meta span { color: rgba(255, 255, 255, 0.82); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); }
+    .stone-meta a:hover { color: #FFFFFF; }
+
+    .hidden-media {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+      left: 0;
+      top: 0;
+    }
+
+    /* scripted cursor for ?capture=1 */
+    .capture-cursor {
+      display: none;
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 46px;
+      height: 46px;
+      z-index: 90;
+      pointer-events: none;
+      transform-origin: 8px 5px;
+      will-change: transform;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+    }
+    body.is-capture .capture-cursor { display: block; }
+
+    @media (max-width: 760px) {
+      .lower { grid-template-columns: 1fr; }
+      .stone-panel { display: none; }
+      .footer-editorial { padding: 40px 28px 26px; }
+      .footer-cols { column-gap: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="sanctuary-shell">
+    <section class="rain-panel" id="rainPanel" aria-label="Newsletter">
+      <video id="bgVideo" class="hidden-media" src="assets/pluvia_conservatory.mp4" muted playsinline loop preload="auto" aria-hidden="true"></video>
+      <canvas id="rain-gl" aria-hidden="true"></canvas>
+      <div class="legibility" aria-hidden="true"></div>
+
+      <div class="newsletter">
+        <h1 class="nl-heading" id="revHeading">Stay still. Quietly.</h1>
+        <p class="nl-copy" id="revCopy">We never send noise. Only slow letters — rain notes, new botanicals, small-batch soap stones and the quiet rituals worth waiting for.</p>
+        <form class="nl-form" id="revForm" novalidate>
+          <div class="nl-row" id="nlRow">
+            <input id="emailInput" class="nl-input" type="email" name="email" placeholder="Email address" autocomplete="email" aria-label="Email address" />
+            <button class="nl-submit" type="submit" aria-label="Subscribe">
+              <svg viewBox="0 0 22 12" aria-hidden="true"><path d="M0.5 6H21M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
+          <span class="nl-status" id="formStatus" role="status" aria-live="polite"></span>
+        </form>
+      </div>
+    </section>
+
+    <footer class="lower">
+      <div class="footer-editorial">
+        <nav class="footer-cols" aria-label="Footer">
+          <div class="footer-col" id="revCol1">
+            <h2>Sanctuary</h2>
+            <ul>
+              <li><a href="#stones">Soap stones</a></li>
+              <li><a href="#rituals">Rituals</a></li>
+              <li><a href="#rainwater">Rainwater</a></li>
+              <li><a href="#shop">Shop</a></li>
+            </ul>
+          </div>
+          <div class="footer-col" id="revCol2">
+            <h2>Care</h2>
+            <ul>
+              <li><a href="#faq">FAQ</a></li>
+              <li><a href="#shipping">Shipping &amp; returns</a></li>
+              <li><a href="#track">Track an order</a></li>
+            </ul>
+          </div>
+          <div class="footer-col" id="revCol3">
+            <h2>Letters</h2>
+            <ul>
+              <li><a href="#instagram">Instagram</a></li>
+              <li><a href="#journal">Journal</a></li>
+              <li><a href="#stockists">Stockists</a></li>
+            </ul>
+          </div>
+        </nav>
+        <div class="footer-legal" id="revLegal">
+          <a href="#privacy">Privacy policy</a>
+          <a href="#terms">Terms &amp; conditions</a>
+        </div>
+      </div>
+
+      <div class="stone-panel">
+        <img id="stoneAsset" class="stone-photo" src="assets/pluvia_stone.jpg" alt="A hand-carved Pluvia soap stone resting on wet black basalt pebbles" decoding="async" />
+        <div class="stone-meta" id="revMeta">
+          <a href="mailto:hello@pluvia.studio">hello@pluvia.studio</a>
+          <span>© 2026 Pluvia Sanctuary</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <svg class="capture-cursor" id="captureCursor" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+    <path d="M8.5 5.2L8.5 34.4L15.8 27.6L21.3 39.2L26.2 36.9L20.7 25.3L31.4 25.3L8.5 5.2Z" fill="#FFFFFF" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+  </svg>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+    if (isCapture) document.body.classList.add('is-capture');
+
+    const STEP = 1 / 60;
+    const SRC_FPS = 24;
+    const WARMUP = 26;              // seconds of rain simulated before t = 0
+    const SEED = 0x51A7E;
+
+    const $ = (id) => document.getElementById(id);
+    const panel = $('rainPanel');
+    const canvas = $('rain-gl');
+    const video = $('bgVideo');
+    const cursorEl = $('captureCursor');
+    const nlRow = $('nlRow');
+    const emailInput = $('emailInput');
+    const formStatus = $('formStatus');
+
+    /* ───────────────────────── reveal choreography ───────────────────────── */
+    function bezierEase(x1, y1, x2, y2) {
+      return (x) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+          const mt = 1 - t;
+          const bx = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t - x;
+          const dx = 3 * mt * mt * x1 + 6 * mt * t * (x2 - x1) + 3 * t * t * (1 - x2);
+          if (Math.abs(dx) < 1e-6) break;
+          t = Math.min(1, Math.max(0, t - bx / dx));
+        }
+        const mt = 1 - t;
+        return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
+      };
+    }
+    const easeOut = bezierEase(0.16, 1, 0.3, 1);
+    const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+    const REVEAL = [
+      ['revHeading', 0.25, 0.95, 14], ['revCopy', 0.40, 0.95, 14], ['revForm', 0.55, 0.9, 12],
+      ['revCol1', 0.80, 0.85, 12], ['revCol2', 0.92, 0.85, 12], ['revCol3', 1.04, 0.85, 12],
+      ['revLegal', 1.16, 0.85, 10], ['revMeta', 1.24, 0.85, 10],
+    ].map(([id, start, dur, y]) => ({ el: $(id), start, dur, y, last: -1 }));
+
+    function applyReveal(t) {
+      for (const r of REVEAL) {
+        const p = easeOut(clamp01((t - r.start) / r.dur));
+        if (p === r.last) continue;
+        r.last = p;
+        r.el.style.opacity = p.toFixed(4);
+        r.el.style.transform = p >= 1 ? 'none' : `translate3d(0, ${(r.y * (1 - p)).toFixed(2)}px, 0)`;
+      }
+    }
+
+    /* ───────────────────────── deterministic helpers ───────────────────────── */
+    function rnd(S) {                                   // mulberry32, state lives in the sim
+      let a = (S.rs = (S.rs + 0x6D2B79F5) | 0);
+      a = Math.imul(a ^ (a >>> 15), 1 | a);
+      a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a;
+      return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+    }
+    function hash2(ix, iy) {
+      let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) ^ SEED;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function vnoise(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    /* ───────────────────────── droplet simulation ───────────────────────── */
+    // Units are CSS px of the rain panel. Volumes are r^3.
+    const CFG = {
+      rain: 40,            // impacts per second on a 1440×468 pane
+      rMin: 1.15, rMax: 6.4, rPow: 2.6,
+      grow: 0.05,          // static accretion, px/s
+      pin: 6.4, pinVar: 0.65,
+      dynPin: 0.6,         // sliding friction relative to static pinning
+      gv: 26,              // slide speed, px/s per px above the pin radius
+      pick: 0.32,          // condensation collected per px slid
+      shedMin: 9, shedMax: 26,
+      mergeK: 0.84,
+      maxDrops: 2600,
+      evap: 0.075,         // tiny residual beads dry out, px/s
+      wipeR: 40,           // nominal hand-wipe radius; the visible clear edge sits near 0.73R
+      breathR: 48,
+      trailLife: 8.6,
+    };
+
+    function makeSim(W, H) {
+      return {
+        W, H, t: 0, step: 0, rs: SEED, acc: 0,
+        drops: [], ghosts: [],
+        tr: { x: [], y: [], r: [], t: [], k: [], h: 0 },
+        ptr: { has: false, x: 0, y: 0, down: false, lastBreath: -9, dep: 0, ridge: 0, res: 0, vx: 0, vy: 1, stroke: 0, arc: 0, rk: 40 },
+        par: { x: 0, y: 0 },
+      };
+    }
+
+    function cloneSim(S) {
+      const tr = S.tr;
+      return {
+        ...S,
+        drops: S.drops.map((d) => ({ ...d })),
+        ghosts: S.ghosts.map((g) => ({ ...g })),
+        tr: { x: tr.x.slice(tr.h), y: tr.y.slice(tr.h), r: tr.r.slice(tr.h), t: tr.t.slice(tr.h), k: tr.k.slice(tr.h), h: 0 },
+        ptr: { ...S.ptr },
+        par: { ...S.par },
+      };
+    }
+
+    function addDrop(S, x, y, r, rv) {
+      if (S.drops.length >= CFG.maxDrops) return null;
+      const d = {
+        x, y, r, rv: rv === undefined ? 0 : rv, s: 0, v: 0, vx: 0, ox: 0, oy: 0,
+        stall: 0, shed: 0, shedNext: CFG.shedMin + rnd(S) * (CFG.shedMax - CFG.shedMin),
+        tx: x, ty: y, bias: (rnd(S) - 0.5) * 0.18, wo: rnd(S) * 97.0, dead: false,
+      };
+      S.drops.push(d);
+      return d;
+    }
+
+    function pushTrail(S, x, y, r, kind) {
+      const tr = S.tr;
+      tr.x.push(x); tr.y.push(y); tr.r.push(r); tr.t.push(S.t); tr.k.push(kind);
+    }
+
+    function pinAt(x, y) {
+      return CFG.pin * (1 - CFG.pinVar * 0.5 + CFG.pinVar * vnoise(x * 0.024, y * 0.024));
+    }
+
+    function absorbInto(S, d, tx, ty) {
+      S.ghosts.push({ x: d.x + d.ox, y: d.y + d.oy, r: d.rv, tx, ty, life: 0.1, max: 0.1 });
+      d.dead = true;
+    }
+
+    function mergePair(S, a, b) {
+      let sv = a, ot = b;
+      if (b.s === 1 && a.s !== 1) { sv = b; ot = a; }
+      else if (a.s === b.s && b.r > a.r) { sv = b; ot = a; }
+      const Vs = sv.r * sv.r * sv.r, Vo = ot.r * ot.r * ot.r, V = Vs + Vo;
+      const w = (Vo / V) * 0.8;
+      const dx = (ot.x - sv.x) * w;
+      let dy = (ot.y - sv.y) * w;
+      if (sv.s === 1 && dy < 0) dy = 0;                 // a running drop never jumps back up
+      sv.x += dx; sv.y += dy; sv.ox -= dx; sv.oy -= dy; // the visual offset eases the jump out
+      if (sv.s === 1) {
+        sv.v = ot.s === 1 ? (sv.v * Vs + ot.v * Vo) / V : sv.v * (Vs / V);
+      }
+      sv.r = Math.cbrt(V);
+      if (sv.r > 11) sv.r = 11;
+      S.ghosts.push({ x: ot.x + ot.ox, y: ot.y + ot.oy, r: ot.rv, tx: sv.x, ty: sv.y, life: 0.09, max: 0.09 });
+      ot.dead = true;
+    }
+
+    const grid = new Map();
+    function mergePass(S) {
+      grid.clear();
+      const D = S.drops;
+      const C = 16;
+      for (let i = 0; i < D.length; i++) {
+        const d = D[i];
+        const key = Math.floor(d.x / C) + 2048 + (Math.floor(d.y / C) + 2048) * 8192;
+        let cell = grid.get(key);
+        if (!cell) { cell = []; grid.set(key, cell); }
+        cell.push(i);
+      }
+      for (let i = 0; i < D.length; i++) {
+        const a = D[i];
+        if (a.dead) continue;
+        const cx = Math.floor(a.x / C) + 2048, cy = Math.floor(a.y / C) + 2048;
+        for (let gy = cy - 1; gy <= cy + 1 && !a.dead; gy++) {
+          for (let gx = cx - 1; gx <= cx + 1 && !a.dead; gx++) {
+            const cell = grid.get(gx + gy * 8192);
+            if (!cell) continue;
+            for (let n = 0; n < cell.length; n++) {
+              const j = cell[n];
+              if (j <= i) continue;
+              const b = D[j];
+              if (b.dead) continue;
+              const rr = (a.r + b.r) * CFG.mergeK;
+              const ddx = a.x - b.x, ddy = a.y - b.y;
+              if (ddx * ddx + ddy * ddy < rr * rr) {
+                mergePair(S, a, b);
+                if (a.dead) break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function deposit(S, px, py, R, nx, ny, big) {
+      // water pushed by the finger gathers on the lower lip of the stroke
+      const r = big ? Math.cbrt(Math.min(S.ptr.res, 420)) : 2.6 + 3.6 * Math.pow(rnd(S), 1.3);
+      const V = r * r * r;
+      if (S.ptr.res < V * 0.6) return;
+      S.ptr.res = Math.max(0, S.ptr.res - V);
+      const j = (rnd(S) - 0.5) * 5;
+      addDrop(S, px + nx * R * 0.76 + j * ny, py + ny * R * 0.76 + Math.abs(j) * 0.2, r, r * 0.45);
+    }
+
+    function wipeRadius(ptr) {
+      // a hand is not a stamp: the contact width breathes along the stroke
+      return CFG.wipeR * (0.78 + 0.44 * vnoise(ptr.arc / 44 + 3.7, ptr.stroke * 1.93 + 0.4));
+    }
+
+    function handlePointer(S, P) {
+      const ptr = S.ptr;
+      if (!P || !P.inside) {
+        if (ptr.has && ptr.down && ptr.res > 40) deposit(S, ptr.x, ptr.y, CFG.wipeR, 0, 1, true);
+        ptr.has = false; ptr.down = false;
+        return;
+      }
+      if (!ptr.has) { ptr.has = true; ptr.x = P.x; ptr.y = P.y; ptr.down = false; }
+      const lx = ptr.x, ly = ptr.y;
+      const dx = P.x - lx, dy = P.y - ly;
+      const len = Math.hypot(dx, dy);
+      if (len > 0.01) { ptr.vx = dx / len; ptr.vy = dy / len; }
+
+      if (P.down) {
+        if (!ptr.down) {
+          ptr.dep = 0; ptr.ridge = 0; ptr.stroke++; ptr.arc = 0;
+          ptr.rk = wipeRadius(ptr);
+          pushTrail(S, P.x, P.y, ptr.rk, 1);
+        }
+        const rPrev = ptr.rk;
+        ptr.arc += len;
+        const R = (ptr.rk = wipeRadius(ptr));
+        const n = Math.max(1, Math.ceil(len / 3));
+        if (len > 0.01) for (let i = 1; i <= n; i++) pushTrail(S, lx + (dx * i) / n, ly + (dy * i) / n, rPrev + ((R - rPrev) * i) / n, 1);
+
+        // drops under the finger are swept into it
+        const D = S.drops;
+        for (let i = 0; i < D.length; i++) {
+          const d = D[i];
+          if (d.dead) continue;
+          const vx = d.x - lx, vy = d.y - ly;
+          const l2 = len * len;
+          const u = l2 > 0 ? Math.max(0, Math.min(1, (vx * dx + vy * dy) / l2)) : 0;
+          const cx = lx + dx * u, cy = ly + dy * u;
+          const ex = d.x - cx, ey = d.y - cy;
+          const lim = R * 0.78 + d.r * 0.3;
+          if (ex * ex + ey * ey < lim * lim) {
+            ptr.res += d.r * d.r * d.r;
+            absorbInto(S, d, cx, cy);
+          }
+        }
+        ptr.res += 0.11 * R * len;                     // the fog itself is water too
+
+        // perpendicular that points down the glass
+        let nx = -ptr.vy, ny = ptr.vx;
+        if (ny < 0) { nx = -nx; ny = -ny; }
+        ptr.dep += len;
+        while (ptr.dep > 27) {
+          ptr.dep -= 27;
+          if (ny > 0.32) deposit(S, P.x, P.y, R, nx, ny, false);
+          else deposit(S, P.x, P.y, R, rnd(S) < 0.5 ? nx : -nx, ny, false);
+        }
+        // a fine ridge of pushed condensation on both lips
+        ptr.ridge += len;
+        while (ptr.ridge > 4.5) {
+          ptr.ridge -= 4.5;
+          const side = rnd(S) < 0.5 ? -1 : 1;
+          const off = R * (0.70 + rnd(S) * 0.14);
+          const q = addDrop(S, P.x + nx * off * side + (rnd(S) - 0.5) * 3, P.y + ny * off * side + (rnd(S) - 0.5) * 3, 0.8 + rnd(S) * 1.0, 0.3);
+          if (q) q.tiny = true;
+        }
+      } else {
+        if (ptr.down && ptr.res > 40) deposit(S, lx, ly, CFG.wipeR, 0, 1, true);
+        if (len > 6 || S.t - ptr.lastBreath > 0.12) {
+          pushTrail(S, P.x, P.y, CFG.breathR, 2);
+          ptr.lastBreath = S.t;
+        }
+      }
+      ptr.x = P.x; ptr.y = P.y; ptr.down = !!P.down;
+    }
+
+    function stepSim(S, P) {
+      const dt = STEP;
+      S.t += dt; S.step++;
+      const W = S.W, H = S.H;
+
+      // rain impacts
+      S.acc += CFG.rain * (W * H) / (1440 * 468) * dt;
+      while (S.acc >= 1) {
+        S.acc -= 1;
+        const r = CFG.rMin + (CFG.rMax - CFG.rMin) * Math.pow(rnd(S), CFG.rPow);
+        addDrop(S, rnd(S) * W, -H * 0.02 + rnd(S) * H * 1.02, r, 0);
+      }
+
+      handlePointer(S, P);
+
+      // parallax follows the hand a little (glass in front, room behind)
+      const tpx = P && P.inside ? (P.x / W - 0.5) : 0;
+      const tpy = P && P.inside ? (P.y / H - 0.5) : 0;
+      const kp = 1 - Math.exp(-dt * 2.2);
+      S.par.x += (tpx - S.par.x) * kp;
+      S.par.y += (tpy - S.par.y) * kp;
+
+      const hover = S.ptr.has && !S.ptr.down;
+      const hx = S.ptr.x, hy = S.ptr.y;
+      const kr = 1 - Math.exp(-dt * 22);
+      const ko = Math.exp(-dt * 26);
+      const D = S.drops;
+
+      for (let i = 0; i < D.length; i++) {
+        const d = D[i];
+        if (d.dead) continue;
+        d.rv += (d.r - d.rv) * kr;
+        d.ox *= ko; d.oy *= ko;
+        let pin = pinAt(d.x, d.y);
+        if (hover) {
+          const q = Math.hypot(d.x - hx, d.y - hy);
+          if (q < CFG.breathR) pin *= 0.55 + 0.45 * (q / CFG.breathR);   // a warm hand loosens them
+        }
+        if (d.s === 0 && d.tiny) {
+          d.r -= CFG.evap * dt;
+          if (d.r < 0.4) { d.dead = true; continue; }
+        } else if (d.s === 0) {
+          const V = d.r * d.r * d.r + CFG.grow * 3 * d.r * d.r * dt;
+          d.r = Math.cbrt(V);
+          if (d.r > pin) { d.s = 1; d.v = 0; d.stall = 0; d.tx = d.x; d.ty = d.y; }
+        }
+        if (d.s === 1) {
+          const vT = Math.max(0, d.r - pin * CFG.dynPin) * CFG.gv * (0.7 + 0.04 * d.r);
+          d.v += (vT - d.v) * (1 - Math.exp(-dt * (vT > d.v ? 5 : 9)));
+          if (vT === 0 && d.v < 2) {
+            d.stall += dt;
+            if (d.stall > 0.3) { d.s = 0; d.v = 0; continue; }
+          } else d.stall = 0;
+          const dy = d.v * dt;
+          // shared surface defects + the drop's own meander, so neighbours never run in parallel
+          const wan = (vnoise(d.x * 0.011 + 19.1, d.y * 0.0072 - 7.3) - 0.5) * 1.0 + (vnoise(d.wo, d.y * 0.019) - 0.5) * 1.1 + d.bias;
+          d.vx += (wan - d.vx) * (1 - Math.exp(-dt * 2.6));
+          d.x += d.vx * dy;
+          d.y += dy;
+          if (dy > 0) d.r = Math.min(11, Math.cbrt(d.r * d.r * d.r + CFG.pick * d.r * dy));
+          d.shed += dy;
+          d.pearl = (d.pearl || 0) + dy;
+          if (d.pearl > 5 + d.bias * 20) {
+            d.pearl = 0;
+            if (rnd(S) < 0.55) { const q = addDrop(S, d.x + (rnd(S) - 0.5) * d.r * 0.9, d.y - d.r * (1.1 + rnd(S) * 0.6), 0.55 + rnd(S) * 0.85, 0.2); if (q) q.tiny = true; }
+          }
+          if (d.shed > d.shedNext && d.r > 2.5) {
+            const rr = d.r * (0.2 + rnd(S) * 0.13);
+            d.r = Math.cbrt(Math.max(1, d.r * d.r * d.r - rr * rr * rr));
+            addDrop(S, d.x + (rnd(S) - 0.5) * d.r * 0.5, d.y - d.r * 0.9, rr, rr * 0.7);
+            d.shed = 0;
+            d.shedNext = CFG.shedMin + rnd(S) * (CFG.shedMax - CFG.shedMin);
+          }
+          const ex = d.x - d.tx, ey = d.y - d.ty;
+          if (ex * ex + ey * ey > 4.8) {
+            pushTrail(S, d.x, d.y - d.r * 0.2, d.r * 0.82 * (0.74 + 0.5 * vnoise(d.y * 0.045, d.wo)), 0);
+            d.tx = d.x; d.ty = d.y;
+          }
+        }
+        if (d.y - d.r > H + 3 || d.x < -40 || d.x > W + 40) d.dead = true;
+      }
+
+      mergePass(S);
+
+      // compact
+      let w = 0;
+      for (let i = 0; i < D.length; i++) if (!D[i].dead) D[w++] = D[i];
+      D.length = w;
+
+      const G = S.ghosts;
+      const kg = 1 - Math.exp(-dt * 34);
+      let g = 0;
+      for (let i = 0; i < G.length; i++) {
+        const q = G[i];
+        q.life -= dt;
+        if (q.life <= 0) continue;
+        q.x += (q.tx - q.x) * kg; q.y += (q.ty - q.y) * kg;
+        G[g++] = q;
+      }
+      G.length = g;
+
+      const tr = S.tr;
+      while (tr.h < tr.t.length && S.t - tr.t[tr.h] > CFG.trailLife) tr.h++;
+      if (tr.h > 6000) {
+        tr.x.splice(0, tr.h); tr.y.splice(0, tr.h); tr.r.splice(0, tr.h); tr.t.splice(0, tr.h); tr.k.splice(0, tr.h);
+        tr.h = 0;
+      }
+    }
+
+    function rescaleSim(S, W, H) {
+      const sx = W / S.W, sy = H / S.H;
+      if (Math.abs(sx - 1) < 1e-6 && Math.abs(sy - 1) < 1e-6) return;
+      for (const d of S.drops) { d.x *= sx; d.y *= sy; d.tx *= sx; d.ty *= sy; }
+      for (const q of S.ghosts) { q.x *= sx; q.y *= sy; q.tx *= sx; q.ty *= sy; }
+      const tr = S.tr;
+      for (let i = tr.h; i < tr.t.length; i++) { tr.x[i] *= sx; tr.y[i] *= sy; }
+      S.ptr.x *= sx; S.ptr.y *= sy;
+      S.W = W; S.H = H;
+    }
+
+    /* ───────────────────────── scripted demo (capture) ───────────────────────── */
+    // [t0, t1, x0, y0, x1, y1, cx, cy, down]  positions are fractions of the rain panel
+    const PATH = [
+      [0.30, 1.00, -0.05, 0.64, 0.100, 0.300, 0.02, 0.40, 0],
+      [1.00, 1.06, 0.100, 0.300, 0.100, 0.300, null, null, 1],
+      [1.06, 1.33, 0.100, 0.300, 0.290, 0.222, 0.18, 0.208, 1],
+      [1.33, 1.60, 0.290, 0.222, 0.082, 0.392, 0.228, 0.350, 1],
+      [1.60, 1.87, 0.082, 0.392, 0.316, 0.348, 0.19, 0.425, 1],
+      [1.87, 2.13, 0.316, 0.348, 0.118, 0.520, 0.25, 0.470, 1],
+      [2.13, 2.40, 0.118, 0.520, 0.304, 0.548, 0.20, 0.585, 1],
+      [2.40, 2.66, 0.304, 0.548, 0.150, 0.705, 0.26, 0.665, 1],
+      [2.66, 3.75, 0.150, 0.705, 0.505, 0.880, 0.33, 0.90, 0],
+      [3.75, 4.25, 0.505, 0.880, 0.712, 0.520, 0.66, 0.80, 0],
+      [4.25, 4.31, 0.712, 0.520, 0.712, 0.520, null, null, 1],
+      [4.31, 4.61, 0.712, 0.520, 0.930, 0.430, 0.80, 0.420, 1],
+      [4.61, 4.91, 0.930, 0.430, 0.734, 0.632, 0.862, 0.590, 1],
+      [4.91, 5.21, 0.734, 0.632, 0.948, 0.596, 0.84, 0.672, 1],
+      [5.21, 5.51, 0.948, 0.596, 0.704, 0.754, 0.852, 0.722, 1],
+      [5.51, 5.60, 0.704, 0.754, 0.704, 0.754, null, null, 1],
+      [5.60, 6.55, 0.704, 0.754, -1, -1, 0.66, 0.86, 0],      // -1 → the email field
+    ];
+    const CLICK_T = 6.72;
+    let fieldTarget = { x: 0.56, y: 0.66 };
+
+    function measureFieldTarget() {
+      const pr = panel.getBoundingClientRect();
+      const ir = emailInput.getBoundingClientRect();
+      if (pr.width > 0 && ir.width > 0) {
+        fieldTarget = { x: (ir.left + ir.width * 0.36 - pr.left) / pr.width, y: (ir.top + ir.height * 0.55 - pr.top) / pr.height };
+      }
+    }
+
+    function scriptAt(t, W, H) {
+      let seg = null;
+      if (t < PATH[0][0]) return { x: PATH[0][2] * W, y: PATH[0][3] * H, down: false, inside: false };
+      for (const s of PATH) if (t >= s[0] && t < s[1]) { seg = s; break; }
+      let fx, fy, down = false;
+      if (!seg) {
+        const last = PATH[PATH.length - 1];
+        const drift = t - last[1];
+        fx = fieldTarget.x + Math.sin(drift * 1.3) * 0.0015;
+        fy = fieldTarget.y;
+      } else {
+        const p = seg[8] ? easeInOut((t - seg[0]) / (seg[1] - seg[0])) : easeInOut((t - seg[0]) / (seg[1] - seg[0]));
+        const x1 = seg[4] < 0 ? fieldTarget.x : seg[4], y1 = seg[5] < 0 ? fieldTarget.y : seg[5];
+        if (seg[6] !== null) {
+          const u = 1 - p;
+          fx = u * u * seg[2] + 2 * u * p * seg[6] + p * p * x1;
+          fy = u * u * seg[3] + 2 * u * p * seg[7] + p * p * y1;
+        } else {
+          fx = seg[2] + (x1 - seg[2]) * p;
+          fy = seg[3] + (y1 - seg[3]) * p;
+        }
+        down = !!seg[8];
+      }
+      const x = fx * W, y = fy * H;
+      return { x, y, down, inside: x >= 0 && x <= W && y >= 0 && y <= H };
+    }
+
+    function pressAmount(t) {
+      // visual press of the arrow: wipes + the click on the field
+      let p = 0;
+      for (const s of PATH) {
+        if (!s[8]) continue;
+        p = Math.max(p, clamp01((t - s[0]) / 0.08) * clamp01((s[1] + 0.08 - t) / 0.08));
+      }
+      p = Math.max(p, clamp01((t - CLICK_T) / 0.06) * clamp01((CLICK_T + 0.16 - t) / 0.08));
+      return p;
+    }
+
+    function applyCapture(t) {
+      const pr = panel.getBoundingClientRect();
+      const P = scriptAt(t, pr.width, pr.height);
+      const press = pressAmount(t);
+      const sc = 1 - 0.12 * press;
+      cursorEl.style.transform = `translate3d(${(pr.left + P.x - 8).toFixed(2)}px, ${(pr.top + P.y - 5).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+      const f = easeOut(clamp01((t - (CLICK_T + 0.04)) / 0.62));
+      nlRow.style.setProperty('--focus', f.toFixed(4));
+    }
+
+    /* ───────────────────────── live pointer ───────────────────────── */
+    const liveP = { x: 0, y: 0, down: false, inside: false };
+    function toPanel(ev) {
+      const r = panel.getBoundingClientRect();
+      return [ev.clientX - r.left, ev.clientY - r.top, r];
+    }
+    panel.addEventListener('pointermove', (ev) => {
+      if (isCapture) return;
+      const [x, y, r] = toPanel(ev);
+      liveP.x = x; liveP.y = y;
+      liveP.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+    });
+    panel.addEventListener('pointerdown', (ev) => {
+      if (isCapture) return;
+      if (ev.target.closest('form')) return;
+      const [x, y] = toPanel(ev);
+      liveP.x = x; liveP.y = y; liveP.inside = true; liveP.down = true;
+      try { panel.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    });
+    const endPress = () => { liveP.down = false; };
+    panel.addEventListener('pointerup', endPress);
+    panel.addEventListener('pointercancel', endPress);
+    panel.addEventListener('pointerleave', () => { if (!liveP.down) liveP.inside = false; });
+
+    $('revForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const v = emailInput.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+        formStatus.textContent = 'Please leave a valid email address.';
+        formStatus.classList.add('is-visible');
+        emailInput.focus();
+        return;
+      }
+      formStatus.textContent = 'Thank you. We write only when it rains.';
+      formStatus.classList.add('is-visible');
+      emailInput.value = '';
+    });
+
+    /* ───────────────────────── WebGL2 ───────────────────────── */
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+
+    const T_FIELD = Math.pow(1 - 1 / (1.5 * 1.5), 2);   // metaball threshold at r = R (kernel reach 1.5R)
+
+    const VS_FULL = `#version 300 es
+      layout(location = 0) in vec2 aPos;
+      out vec2 vUv;
+      void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+    const VS_DROP = `#version 300 es
+      layout(location = 0) in vec2 aCorner;
+      layout(location = 1) in vec4 aDrop;      // x, y, rx, ry  (css px)
+      uniform vec2 uCss;
+      out vec2 vQ;
+      out float vR;
+      void main() {
+        vQ = aCorner * 1.5;
+        vR = 0.5 * (aDrop.z + aDrop.w);
+        vec2 p = aDrop.xy + aCorner * aDrop.zw * 1.5;
+        vec2 c = p / uCss * 2.0 - 1.0;
+        gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+      }`;
+
+    const FS_DROP = `#version 300 es
+      precision highp float;
+      in vec2 vQ;
+      in float vR;
+      uniform vec2 uOut;
+      out vec4 o;
+      void main() {
+        float d2 = dot(vQ, vQ) / 2.25;
+        if (d2 >= 1.0) discard;
+        float k = 1.0 - d2;
+        k *= k;
+        o = vec4(k * uOut.x, k * vR * uOut.y, 0.0, 0.0);
+      }`;
+
+    const VS_DISC = `#version 300 es
+      layout(location = 0) in vec2 aCorner;
+      layout(location = 1) in vec4 aDisc;      // x, y, radius, amount
+      layout(location = 2) in vec2 aSC;        // softness, channel (0 drop trail, 1 wipe, 2 breath)
+      uniform vec2 uCss;
+      out vec2 vQ;
+      out float vAmt;
+      out float vSoft;
+      out vec3 vCh;
+      void main() {
+        vQ = aCorner;
+        vAmt = aDisc.w;
+        vSoft = aSC.x;
+        vCh = vec3(step(aSC.y, 0.5), step(0.5, aSC.y) * step(aSC.y, 1.5), step(1.5, aSC.y));
+        vec2 p = aDisc.xy + aCorner * aDisc.z;
+        vec2 c = p / uCss * 2.0 - 1.0;
+        gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+      }`;
+
+    const FS_DISC = `#version 300 es
+      precision mediump float;
+      in vec2 vQ;
+      in float vAmt;
+      in float vSoft;
+      in vec3 vCh;
+      out vec4 o;
+      void main() {
+        float d = length(vQ);
+        float v = vAmt * (1.0 - smoothstep(1.0 - vSoft, 1.0, d));
+        o = vec4(v * vCh, 1.0);
+      }`;
+
+    const GLSL_GRADE = `
+      vec3 grade(vec3 c) {
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        // twilight: foliage greens drift toward blue, candlelight stays warm
+        vec3 g = vec3(l) + (c - vec3(l)) * 0.82;
+        g = g * vec3(0.86, 1.0, 1.24) + vec3(0.008, 0.018, 0.036);
+        float warm = smoothstep(0.04, 0.22, c.r - c.b) * smoothstep(0.22, 0.6, l);
+        g = mix(g, c * vec3(1.08, 1.0, 0.9), warm);
+        return g * 1.3;
+      }`;
+
+    const FS_DOWN = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uSrcA;
+      uniform sampler2D uSrcB;
+      uniform float uMix;
+      uniform vec4 uCov;
+      uniform vec2 uStep;
+      out vec4 o;
+      ${GLSL_GRADE}
+      vec3 src(vec2 s) { return mix(texture(uSrcA, s).rgb, texture(uSrcB, s).rgb, uMix); }
+      void main() {
+        vec2 p = vec2(vUv.x, 1.0 - vUv.y);
+        vec2 s = 0.5 + (p - 0.5) * uCov.xy + uCov.zw;
+        vec3 c = src(s + vec2(-uStep.x, -uStep.y)) + src(s + vec2(uStep.x, -uStep.y))
+               + src(s + vec2(-uStep.x, uStep.y)) + src(s + vec2(uStep.x, uStep.y));
+        o = vec4(grade(c * 0.25), 1.0);
+      }`;
+
+    const FS_BLUR = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform vec2 uDir;
+      out vec4 o;
+      void main() {
+        vec3 c = texture(uTex, vUv).rgb * 0.2270270270;
+        c += (texture(uTex, vUv + uDir * 1.3846153846).rgb + texture(uTex, vUv - uDir * 1.3846153846).rgb) * 0.3162162162;
+        c += (texture(uTex, vUv + uDir * 3.2307692308).rgb + texture(uTex, vUv - uDir * 3.2307692308).rgb) * 0.0702702703;
+        o = vec4(c, 1.0);
+      }`;
+
+    const FS_COMP = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uSrcA;
+      uniform sampler2D uSrcB;
+      uniform sampler2D uBlurA;
+      uniform sampler2D uBlurB;
+      uniform sampler2D uWater;
+      uniform sampler2D uClear;
+      uniform sampler2D uVeil;
+      uniform float uMix;
+      uniform vec4 uCov;
+      uniform vec2 uRes;
+      uniform vec2 uCss;
+      uniform float uDpr;
+      uniform vec2 uWS;
+      uniform float uFrame;
+      out vec4 o;
+
+      const float T = ${T_FIELD.toFixed(6)};
+      ${GLSL_GRADE}
+
+      vec3 src(vec2 pcss) {
+        vec2 s = 0.5 + (pcss / uCss - 0.5) * uCov.xy + uCov.zw;
+        return grade(mix(texture(uSrcA, s).rgb, texture(uSrcB, s).rgb, uMix));
+      }
+
+      vec4 hash42(vec2 p) {
+        vec4 p4 = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099));
+        p4 += dot(p4, p4.wzxy + 33.33);
+        return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+      }
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash12(i), b = hash12(i + vec2(1.0, 0.0)), c = hash12(i + vec2(0.0, 1.0)), d = hash12(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float heightOf(float f, float rr) { return rr * sqrt(max(f - T, 0.0) / (1.0 - T)); }
+
+      // one layer of static condensation beads: returns slope.xy and coverage
+      vec3 bead(vec2 p, float cell, float rMin, float rMax, float dens, float ang, vec2 off, float fog, float px) {
+        float ca = cos(ang), sa = sin(ang);
+        mat2 R = mat2(ca, sa, -sa, ca);
+        vec2 q = (R * p) / cell + off;
+        vec2 id = floor(q);
+        vec2 f = fract(q);
+        vec4 h = hash42(id);
+        float on = step(h.w, dens);
+        float thr = h.z * 0.55;
+        float grow = smoothstep(thr, thr + 0.3, fog);
+        float r = mix(rMin, rMax, h.x * h.x) / cell * grow;
+        r = max(r, 1e-4);
+        vec2 c = vec2(r) + (1.0 - 2.0 * vec2(r)) * fract(h.yx * 3.71 + h.wz);
+        vec2 dv = f - c;
+        float d = length(dv) / r;
+        float aaw = px / (r * cell);
+        float m = on * (1.0 - smoothstep(1.0 - aaw, 1.0 + aaw * 0.25, d)) * step(0.18, r * cell);
+        float hz = sqrt(max(1.0 - d * d, 0.06));
+        vec2 sl = -(dv / r) / hz * 0.6;
+        sl = sl * R;
+        return vec3(sl * m, m);
+      }
+
+      void main() {
+        vec2 uvUp = gl_FragCoord.xy / uRes;
+        vec2 pc = vec2(uvUp.x, 1.0 - uvUp.y) * uCss;
+        float px = 1.0 / uDpr;
+
+        /* running and resting drops (metaball water map) */
+        vec2 tx = 1.0 / uRes;
+        vec4 w0 = texture(uWater, uvUp);
+        float f = w0.r * uWS.x;
+        float rr = clamp(w0.g * uWS.y / max(f, 1e-3), 0.4, 20.0);
+        float fR = texture(uWater, uvUp + vec2(tx.x, 0.0)).r * uWS.x;
+        float fL = texture(uWater, uvUp - vec2(tx.x, 0.0)).r * uWS.x;
+        float fU = texture(uWater, uvUp + vec2(0.0, tx.y)).r * uWS.x;
+        float fD = texture(uWater, uvUp - vec2(0.0, tx.y)).r * uWS.x;
+        vec2 gD = vec2(heightOf(fR, rr) - heightOf(fL, rr), heightOf(fD, rr) - heightOf(fU, rr)) * 0.5 * uDpr;
+        float gl = length(gD);
+        if (gl > 3.0) gD *= 3.0 / gl;
+        float aa = max(fwidth(f), 1e-4);
+        float mD = smoothstep(T - aa * 0.75, T + aa * 0.75, f);
+
+        /* fog: thick condensation, cleared where water ran or a hand wiped */
+        vec4 cm = texture(uClear, uvUp);
+        // lanes cut by running drops: a small warp and a noisy cut keep their edges irregular,
+        // and old lanes fog back over in specks rather than as flat bands
+        vec2 wt = (vec2(vnoise(pc / 8.0 + vec2(5.2, 1.1)), vnoise(pc / 8.0 + vec2(2.9, 8.8))) - 0.5) * 5.0;
+        float tv = texture(uClear, uvUp + vec2(wt.x, -wt.y) / uCss).r;
+        float nTt = 0.2 + 0.4 * (0.6 * vnoise(pc / 5.5 + 21.7) + 0.4 * vnoise(pc / 13.0 + 7.7));
+        float clrT = smoothstep(nTt - 0.16, nTt + 0.16, tv) * mix(0.72, 1.0, smoothstep(0.4, 1.0, tv));
+        // hand wipes: the ramp is read through a domain warp, then cut at a noisy threshold,
+        // so no edge of a stroke is ever straight and the fog creeps back in patches
+        vec2 wp = (vec2(vnoise(pc / 84.0 + vec2(1.7, 9.2)), vnoise(pc / 84.0 + vec2(8.3, 2.8))) - 0.5) * 40.0;
+        wp += (vec2(vnoise(pc / 23.0 + vec2(4.1, 0.6)), vnoise(pc / 23.0 + vec2(0.9, 6.6))) - 0.5) * 13.0;
+        wp += (vec2(vnoise(pc / 7.0 + vec2(2.6, 5.3)), vnoise(pc / 7.0 + vec2(7.4, 1.2))) - 0.5) * 3.0;
+        float wv = texture(uClear, uvUp + vec2(wp.x, -wp.y) / uCss).g;
+        float nT = 0.24 + 0.42 * (0.62 * vnoise(pc / 23.0 + 3.3) + 0.38 * vnoise(pc / 6.5 - 1.7));
+        float wEdge = smoothstep(nT - 0.15, nT + 0.15, wv);
+        float wClr = wEdge * mix(0.62, 1.0, smoothstep(0.3, 0.95, wv));
+        // pushed condensation piles up just outside the wiped edge
+        float ridge = smoothstep(nT - 0.34, nT - 0.08, wv) * (1.0 - smoothstep(nT - 0.06, nT + 0.12, wv));
+        ridge *= smoothstep(0.25, 0.6, vnoise(pc / 9.0 + 12.4));          // broken, never a drawn outline
+        float clr = max(max(clrT, wClr), cm.b);
+        float fogBase = 0.80 + 0.20 * vnoise(pc / 190.0 + 3.1) + 0.06 * vnoise(pc / 47.0 - 11.7);
+        fogBase += 0.08 * smoothstep(0.5, 1.0, pc.y / uCss.y);
+        fogBase = clamp(fogBase, 0.0, 1.0);
+        float fogF = fogBase * (1.0 - clr);
+
+        vec3 b1 = bead(pc, 4.4, 0.30, 0.95, 0.82, 0.37, vec2(0.0), fogF, px);
+        vec3 b2 = bead(pc, 8.6, 0.60, 2.05, 0.60, -0.61, vec2(17.3, 5.1), fogF, px);
+        vec3 b3 = bead(pc, 16.5, 1.10, 3.10, 0.42, 1.13, vec2(3.7, 41.9), fogF, px);
+        vec3 b4 = bead(pc, 3.4, 0.42, 1.25, 0.88, 0.83, vec2(9.1, 2.2), ridge * 1.3, px);
+        vec3 B = b1;
+        if (b2.z > B.z) B = b2;
+        if (b3.z > B.z) B = b3;
+        if (b4.z > B.z) B = b4;
+
+        float mB = B.z * (1.0 - mD);
+        float mW = clamp(mD + mB, 0.0, 1.0);
+        vec2 slope = gD * mD + B.xy * (1.0 - mD);
+
+        /* the room behind the glass */
+        vec3 sharp = src(pc);
+        vec3 bA = texture(uBlurA, uvUp).rgb;
+        vec3 bB = texture(uBlurB, uvUp).rgb;
+        vec3 veil = texture(uVeil, uvUp).rgb;
+        // condensation: a heavily diffused image under a veil of scattered light
+        vec3 fogCol = mix(mix(bA, bB, 0.9), veil, 0.38) * (1.0 - 0.26 * fogBase) + (veil * 0.5 + vec3(0.034, 0.048, 0.066)) * (0.4 * fogBase);
+        vec3 midCol = mix(bA, sharp, 0.3);
+        float k = smoothstep(0.0, 1.0, clr);
+        vec3 glass = mix(fogCol, midCol, smoothstep(0.0, 0.62, k));
+        // a wiped pane keeps faint streaks of the finger's film
+        float smear = vnoise(vec2(pc.x / 70.0, pc.y / 2.6)) * vnoise(vec2(pc.x / 23.0 + 5.0, pc.y / 7.0));
+        vec3 cleared = mix(sharp * 0.98, midCol, 0.10 + 0.22 * smear);
+        glass = mix(glass, cleared, smoothstep(0.55, 1.0, k));
+        glass += (veil * 0.3 + vec3(0.016, 0.022, 0.03)) * ridge * 0.16;
+
+        /* water: inverted, minified view of the room + lens shading */
+        vec2 offPx = slope * mix(8.0, 24.0, mD);
+        vec3 refrSharp = src(pc + offPx);
+        vec3 refrSoft = texture(uBlurA, uvUp + vec2(offPx.x, -offPx.y) / uCss).rgb;
+        vec3 water = mix(refrSoft, refrSharp, 0.25 + 0.75 * mD);
+        float sl = length(slope);
+        water *= 1.10;
+        float rimDark = smoothstep(1.15, 2.8, sl);
+        water *= 1.0 - 0.55 * rimDark;
+        float lowSide = clamp(-slope.y, 0.0, 2.0) * (1.0 - rimDark);
+        water += (bB * 0.8 + vec3(0.012, 0.022, 0.034)) * lowSide * 0.24;
+
+        vec3 N = normalize(vec3(-slope, 1.0));
+        vec3 H1 = normalize(normalize(vec3(-0.42, -0.64, 0.64)) + vec3(0.0, 0.0, 1.0));
+        vec3 H2 = normalize(normalize(vec3(0.58, 0.30, 0.76)) + vec3(0.0, 0.0, 1.0));
+        float n1 = max(dot(N, H1), 0.0);
+        float spec = pow(n1, 170.0) * 1.5 + pow(n1, 26.0) * 0.08;
+        float spec2 = pow(max(dot(N, H2), 0.0), 80.0) * 0.30;
+
+        vec3 col = mix(glass, water, mW);
+        col += (vec3(0.90, 0.95, 1.0) * spec + vec3(1.0, 0.76, 0.48) * spec2) * mW * mix(0.5, 1.0, mD);
+
+        /* lens vignette + fine grain */
+        vec2 vg = uvUp - vec2(0.5, 0.52);
+        col *= 1.0 - dot(vg * vec2(0.85, 1.2), vg * vec2(0.85, 1.2)) * 0.42;
+        float gr = hash12(gl_FragCoord.xy + uFrame * 17.0) - 0.5;
+        col += gr * (1.6 / 255.0);
+        o = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }`;
+
+    let glOK = !!gl;
+    let progs = {};
+    let floatTargets = false;
+    const RT = {};
+    let quadBuf, triBuf, vaoDrop, vaoDisc, vaoFull, dropBuf, discBuf;
+    let dropData = new Float32Array(4 * 4096);
+    let discData = new Float32Array(6 * 24000);
+    let texA, texB, texPoster;
+    let curA = -1, curB = -1;
+    let srcW = 1280, srcH = 448;
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    function program(vs, fs, names) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {};
+      for (const n of names) u[n] = gl.getUniformLocation(p, n);
+      return { p, u };
+    }
+    function makeTex(w, h, internal, format, type, filter) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, null);
+      return t;
+    }
+    function makeRT(name, w, h, isFloat) {
+      const old = RT[name];
+      if (old && old.w === w && old.h === h) return;
+      if (old) { gl.deleteTexture(old.tex); gl.deleteFramebuffer(old.fb); }
+      const tex = isFloat && floatTargets
+        ? makeTex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR)
+        : makeTex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      RT[name] = { tex, fb, w, h };
+    }
+    function srcTexture() {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([11, 28, 44, 255]));
+      return t;
+    }
+    function upload(tex, source) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    }
+
+    function initGL() {
+      floatTargets = !!gl.getExtension('EXT_color_buffer_float');
+      gl.getExtension('EXT_float_blend');
+      progs.drop = program(VS_DROP, FS_DROP, ['uCss', 'uOut']);
+      progs.disc = program(VS_DISC, FS_DISC, ['uCss']);
+      progs.down = program(VS_FULL, FS_DOWN, ['uSrcA', 'uSrcB', 'uMix', 'uCov', 'uStep']);
+      progs.blur = program(VS_FULL, FS_BLUR, ['uTex', 'uDir']);
+      progs.comp = program(VS_FULL, FS_COMP, ['uSrcA', 'uSrcB', 'uBlurA', 'uBlurB', 'uWater', 'uClear', 'uVeil', 'uMix', 'uCov', 'uRes', 'uCss', 'uDpr', 'uWS', 'uFrame']);
+
+      quadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      triBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+      vaoFull = gl.createVertexArray();
+      gl.bindVertexArray(vaoFull);
+      gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      dropBuf = gl.createBuffer();
+      vaoDrop = gl.createVertexArray();
+      gl.bindVertexArray(vaoDrop);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, dropData.byteLength, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribDivisor(1, 1);
+
+      discBuf = gl.createBuffer();
+      vaoDisc = gl.createVertexArray();
+      gl.bindVertexArray(vaoDisc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, discBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, discData.byteLength, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 24, 16);
+      gl.vertexAttribDivisor(2, 1);
+      gl.bindVertexArray(null);
+
+      texA = srcTexture();
+      texB = srcTexture();
+    }
+
+    let cssW = 1, cssH = 1, dpr = 1;
+    function resize() {
+      const r = panel.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssW = Math.max(1, r.width);
+      cssH = Math.max(1, r.height);
+      const w = Math.max(1, Math.round(cssW * dpr)), h = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      if (!glOK) return;
+      makeRT('water', w, h, true);
+      makeRT('clear', Math.max(1, Math.round(cssW)), Math.max(1, Math.round(cssH)), false);
+      const aw = Math.max(1, Math.round(cssW / 2)), ah = Math.max(1, Math.round(cssH / 2));
+      const bw = Math.max(1, Math.round(cssW / 4)), bh = Math.max(1, Math.round(cssH / 4));
+      makeRT('a1', aw, ah, true); makeRT('a2', aw, ah, true);
+      makeRT('b1', bw, bh, true); makeRT('b2', bw, bh, true);
+      const cw = Math.max(1, Math.round(cssW / 10)), ch = Math.max(1, Math.round(cssH / 10));
+      makeRT('c1', cw, ch, true); makeRT('c2', cw, ch, true);
+    }
+
+    function coverUniform(S) {
+      const pa = cssW / cssH, sa = srcW / srcH;
+      let sx = 1, sy = 1;
+      if (pa > sa) sy = sa / pa; else sx = pa / sa;
+      const zoom = 1.03;
+      sx /= zoom; sy /= zoom;
+      const mx = (1 - sx) * 0.5, my = (1 - sy) * 0.5;
+      return [sx, sy, -S.par.x * mx * 0.9, -S.par.y * my * 0.9];
+    }
+
+    function fillDrops(S) {
+      let n = 0;
+      const need = (S.drops.length * 5 + S.ghosts.length) * 4;
+      if (need > dropData.length) dropData = new Float32Array(need * 2);
+      const a = dropData;
+      for (const d of S.drops) {
+        if (d.rv < 0.2) continue;
+        const x = d.x + d.ox, y = d.y + d.oy, r = d.rv;
+        if (d.s === 1 && d.v > 6) {
+          const sF = Math.min(1, Math.max(0, (d.v - 6) / 90));
+          const e = sF * sF * (3 - 2 * sF);
+          a[n++] = x; a[n++] = y + r * 0.08 * e; a[n++] = r * (1 - 0.06 * e); a[n++] = r * (1 + 0.14 * e);
+          for (let k = 1; k <= 4; k++) {
+            const oy = r * 0.6 * k, rk = r * (0.6 - 0.11 * k) * e;
+            if (rk < 0.2) break;
+            a[n++] = x - d.vx * oy; a[n++] = y - oy; a[n++] = rk; a[n++] = rk * 1.12;
+          }
+        } else {
+          a[n++] = x; a[n++] = y; a[n++] = r; a[n++] = r;
+        }
+      }
+      for (const g of S.ghosts) {
+        const r = g.r * Math.pow(Math.max(0, g.life / g.max), 0.7);
+        if (r < 0.2) continue;
+        a[n++] = g.x; a[n++] = g.y; a[n++] = r; a[n++] = r;
+      }
+      return n / 4;
+    }
+
+    function fillDiscs(S) {
+      const tr = S.tr;
+      const count = tr.t.length - tr.h + S.drops.length;
+      if (count * 6 > discData.length) discData = new Float32Array(count * 12);
+      const a = discData;
+      let n = 0;
+      const now = S.t;
+      const ss = (e0, e1, x) => { const q = clamp01((x - e0) / (e1 - e0)); return q * q * (3 - 2 * q); };
+      for (let i = tr.h; i < tr.t.length; i++) {
+        const age = now - tr.t[i];
+        const kind = tr.k[i];
+        let amt, rad, soft;
+        if (kind === 0) {
+          amt = 1 - ss(0.8, 6.0, age);
+          rad = tr.r[i] * (1 - 0.25 * ss(0.4, 6.0, age));
+          soft = 0.5;
+        } else if (kind === 1) {
+          amt = 1 - ss(1.7, 8.4, age);
+          rad = tr.r[i] * (1 - 0.2 * ss(1.0, 8.4, age));
+          soft = 0.58;                 // wide ramp: the shader cuts an irregular edge out of it
+        } else {
+          amt = 0.36 * (1 - ss(0.05, 1.5, age)) * ss(0.0, 0.1, age);
+          rad = tr.r[i] * (1 + 0.25 * age);
+          soft = 0.92;
+        }
+        if (amt <= 0.004 || rad < 0.3) continue;
+        a[n++] = tr.x[i]; a[n++] = tr.y[i]; a[n++] = rad; a[n++] = amt; a[n++] = soft; a[n++] = kind;
+      }
+      for (const d of S.drops) {
+        if (d.rv < 1.3) continue;
+        a[n++] = d.x + d.ox; a[n++] = d.y + d.oy; a[n++] = d.rv * 1.6 + 1.2; a[n++] = 0.9; a[n++] = 0.55; a[n++] = 0;
+      }
+      return n / 6;
+    }
+
+    function drawFull() {
+      gl.bindVertexArray(vaoFull);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function bindTex(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); }
+    function blurPass(srcRT, dstRT, dx, dy) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstRT.fb);
+      gl.viewport(0, 0, dstRT.w, dstRT.h);
+      gl.useProgram(progs.blur.p);
+      bindTex(0, srcRT.tex);
+      gl.uniform1i(progs.blur.u.uTex, 0);
+      gl.uniform2f(progs.blur.u.uDir, dx / srcRT.w, dy / srcRT.h);
+      drawFull();
+    }
+
+    let frameNo = 0;
+    function render(S, mix) {
+      if (!glOK || !progs.comp) return;
+      resize();
+      const W = canvas.width, H = canvas.height;
+      const cov = coverUniform(S);
+      gl.disable(gl.DEPTH_TEST);
+
+      // 1. water map (metaballs)
+      const nd = fillDrops(S);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, RT.water.fb);
+      gl.viewport(0, 0, RT.water.w, RT.water.h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (nd > 0) {
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.useProgram(progs.drop.p);
+        gl.uniform2f(progs.drop.u.uCss, cssW, cssH);
+        gl.uniform2f(progs.drop.u.uOut, floatTargets ? 1 : 0.5, floatTargets ? 1 : 1 / 32);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, dropData.subarray(0, nd * 4), gl.DYNAMIC_DRAW);
+        gl.bindVertexArray(vaoDrop);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nd);
+      }
+
+      // 2. clear map (trails, wipes, breath)
+      const nc = fillDiscs(S);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, RT.clear.fb);
+      gl.viewport(0, 0, RT.clear.w, RT.clear.h);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (nc > 0) {
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.MAX);
+        gl.useProgram(progs.disc.p);
+        gl.uniform2f(progs.disc.u.uCss, cssW, cssH);
+        gl.bindBuffer(gl.ARRAY_BUFFER, discBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, discData.subarray(0, nc * 6), gl.DYNAMIC_DRAW);
+        gl.bindVertexArray(vaoDisc);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nc);
+      }
+      gl.disable(gl.BLEND);
+      gl.blendEquation(gl.FUNC_ADD);
+
+      // 3. blurred room for the fog
+      gl.bindFramebuffer(gl.FRAMEBUFFER, RT.a1.fb);
+      gl.viewport(0, 0, RT.a1.w, RT.a1.h);
+      gl.useProgram(progs.down.p);
+      bindTex(0, texA); bindTex(1, texB);
+      gl.uniform1i(progs.down.u.uSrcA, 0);
+      gl.uniform1i(progs.down.u.uSrcB, 1);
+      gl.uniform1f(progs.down.u.uMix, mix);
+      gl.uniform4f(progs.down.u.uCov, cov[0], cov[1], cov[2], cov[3]);
+      gl.uniform2f(progs.down.u.uStep, 0.5 * cov[0] / RT.a1.w, 0.5 * cov[1] / RT.a1.h);
+      drawFull();
+      blurPass(RT.a1, RT.a2, 1, 0);
+      blurPass(RT.a2, RT.a1, 0, 1);
+      blurPass(RT.a1, RT.b1, 0.7, 0.7);
+      blurPass(RT.b1, RT.b2, 1.8, 0);
+      blurPass(RT.b2, RT.b1, 0, 1.8);
+      blurPass(RT.b1, RT.b2, 1.8, 0);
+      blurPass(RT.b2, RT.b1, 0, 1.8);
+      blurPass(RT.b1, RT.c1, 1.2, 1.2);
+      blurPass(RT.c1, RT.c2, 1.6, 0);
+      blurPass(RT.c2, RT.c1, 0, 1.6);
+
+      // 4. composite
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      const c = progs.comp;
+      gl.useProgram(c.p);
+      bindTex(0, texA); bindTex(1, texB); bindTex(2, RT.a1.tex); bindTex(3, RT.b1.tex); bindTex(4, RT.water.tex); bindTex(5, RT.clear.tex); bindTex(6, RT.c1.tex);
+      gl.uniform1i(c.u.uSrcA, 0); gl.uniform1i(c.u.uSrcB, 1); gl.uniform1i(c.u.uBlurA, 2);
+      gl.uniform1i(c.u.uBlurB, 3); gl.uniform1i(c.u.uWater, 4); gl.uniform1i(c.u.uClear, 5); gl.uniform1i(c.u.uVeil, 6);
+      gl.uniform1f(c.u.uMix, mix);
+      gl.uniform4f(c.u.uCov, cov[0], cov[1], cov[2], cov[3]);
+      gl.uniform2f(c.u.uRes, W, H);
+      gl.uniform2f(c.u.uCss, cssW, cssH);
+      gl.uniform1f(c.u.uDpr, W / cssW);
+      gl.uniform2f(c.u.uWS, floatTargets ? 1 : 2, floatTargets ? 1 : 32);
+      gl.uniform1f(c.u.uFrame, isCapture ? S.step % 64 : (frameNo++ % 64));
+      drawFull();
+    }
+
+    /* ───────────────────────── background frames ───────────────────────── */
+    const frames = [];            // capture: decoded ImageBitmaps, one per source frame
+    let framesReady = false;
+    let videoLive = false;
+    let posterReady = false;
+
+    function setSourceFrames(i0, i1) {
+      if (i0 !== curA) { upload(texA, frames[i0]); curA = i0; }
+      if (i1 !== curB) { upload(texB, frames[i1]); curB = i1; }
+    }
+
+    function seekVideo(t) {
+      return new Promise((res) => {
+        const done = () => { video.removeEventListener('seeked', done); res(); };
+        video.addEventListener('seeked', done);
+        video.currentTime = t;
+      });
+    }
+
+    async function decodeFrames() {
+      if (video.readyState < 1) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
+      srcW = video.videoWidth || srcW; srcH = video.videoHeight || srcH;
+      const n = Math.max(1, Math.round(video.duration * SRC_FPS));
+      for (let i = 0; i < n; i++) {
+        await seekVideo((i + 0.5) / SRC_FPS);
+        frames.push(await createImageBitmap(video));
+      }
+      framesReady = true;
+    }
+
+    function loadPoster() {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        if (glOK && !videoLive) { upload(texA, img); upload(texB, img); }
+        srcW = img.naturalWidth; srcH = img.naturalHeight;
+        posterReady = true;
+        canvas.classList.add('is-on');
+      };
+      img.src = 'assets/pluvia_conservatory_poster.jpg';
+    }
+
+    /* ───────────────────────── boot ───────────────────────── */
+    let fontsReady = false;
+    Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 5000))])
+      .then(() => { fontsReady = true; measureFieldTarget(); });
+
+    if (glOK) {
+      try { initGL(); } catch (e) { console.warn('rain shader unavailable', e); glOK = false; }
+    }
+    if (!glOK) {
+      canvas.style.display = 'none';
+      panel.style.background = "#0B1C2C url('assets/pluvia_conservatory_poster.jpg') center / cover no-repeat";
+    }
+
+    resize();
+    let base = makeSim(cssW, cssH);
+    for (let i = 0, n = Math.round(WARMUP / STEP); i < n; i++) stepSim(base, null);
+    base.t = 0; base.step = 0;
+    // trail ages are relative: re-time the warm-up history so t = 0 is "now"
+    { const tr = base.tr; const shift = WARMUP; for (let i = tr.h; i < tr.t.length; i++) tr.t[i] -= shift; }
+    const baseSnap = cloneSim(base);
+    let sim = cloneSim(baseSnap);
+
+    if (isCapture) {
+      video.pause();
+      decodeFrames().catch((e) => { console.warn('frame decode failed', e); framesReady = true; });
+    } else {
+      loadPoster();
+      video.muted = true;
+      const onFrame = () => { videoLive = true; srcW = video.videoWidth; srcH = video.videoHeight; canvas.classList.add('is-on'); };
+      video.addEventListener('playing', onFrame, { once: true });
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+
+    window.addEventListener('resize', () => {
+      resize();
+      measureFieldTarget();
+      if (!isCapture) rescaleSim(sim, cssW, cssH);
+    });
+
+    /* live loop */
+    let manual = false;
+    let t0 = null, last = null, acc = 0, liveT = 0;
+    function loop(now) {
+      if (manual) return;
+      if (t0 === null) { t0 = now; last = now; }
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!isCapture) {
+        liveT = (now - t0) / 1000;
+        applyReveal(liveT);
+        acc += dt;
+        let n = 0;
+        while (acc >= STEP && n < 4) { stepSim(sim, liveP); acc -= STEP; n++; }
+        if (n === 4) acc = 0;
+        if (videoLive && video.readyState >= 2) upload(texA, video);
+        render(sim, 0);
+      }
+      requestAnimationFrame(loop);
+    }
+    applyReveal(0);
+    requestAnimationFrame(loop);
+
+    /* capture contract */
+    window.__ready = function () {
+      const stone = $('stoneAsset');
+      if (!stone.complete || stone.naturalWidth === 0) return false;
+      if (!fontsReady) return false;
+      if (isCapture && !framesReady) return false;
+      return true;
+    };
+
+    window.__seek = function (t) {
+      manual = true;
+      t = Number.isFinite(t) ? Math.max(0, t) : 0;
+      const target = Math.round(t / STEP);
+      if (target < sim.step) sim = cloneSim(baseSnap);
+      if (sim.W !== cssW || sim.H !== cssH) rescaleSim(sim, cssW, cssH);
+      while (sim.step < target) {
+        const ts = (sim.step + 1) * STEP;
+        stepSim(sim, scriptAt(ts, sim.W, sim.H));
+      }
+      applyReveal(t);
+      applyCapture(t);
+      let mix = 0;
+      if (frames.length && glOK) {
+        const ft = t * SRC_FPS;
+        const i = Math.floor(ft);
+        mix = ft - i;
+        setSourceFrames(i % frames.length, (i + 1) % frames.length);
+      }
+      render(sim, mix);
+    };
+  })();
+  </script>
+</body>
+</html>

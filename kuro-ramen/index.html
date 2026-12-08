@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kuro — 18-Hour Craft Ramen Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #181412; --muted: #5A514C; --paper: #FAF6F0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    color: var(--ink); background: var(--paper); overflow-x: hidden;
+  }
+
+  /* ── HERO: KINETIC SPLIT DISPLAY TYPE + TWIN OVERHEAD CERAMIC RAMEN BOWLS ── */
+  .hero {
+    position: relative; width: 100%; height: 100vh; min-height: 760px;
+    overflow: hidden; background: #B82E3A; color: #fff; user-select: none;
+  }
+  .bg-radial {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 48%, rgba(255,238,214,0.24) 0%, rgba(16,8,6,0.14) 100%);
+  }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+    padding: 30px 56px 0; display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .brand-col { max-width: 245px; }
+  .brand-mark {
+    font-family: 'Anton', sans-serif; font-size: 36px; letter-spacing: 0.04em;
+    line-height: 0.92; margin-bottom: 12px; color: #fff; text-decoration: none; display: inline-block;
+  }
+  .brand-blurb { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.88); font-weight: 500; }
+  nav { display: flex; align-items: center; gap: 36px; padding-top: 8px; }
+  nav a { color: rgba(255,255,255,0.92); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .bag-btn {
+    padding: 10px 18px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.52);
+    background: rgba(255,255,255,0.12); color: #fff; font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  .type-top {
+    position: absolute; left: 24%; top: 13%; z-index: 6; pointer-events: none;
+    font-family: 'Anton', sans-serif; font-size: 244px; line-height: 0.86; color: #FFFFFF;
+    will-change: transform, opacity;
+  }
+  .type-bot {
+    position: absolute; left: 52%; top: 47%; z-index: 22; pointer-events: none;
+    font-family: 'Anton', sans-serif; font-size: 244px; line-height: 0.86; color: #FFFFFF;
+    text-shadow: 0 18px 42px rgba(48,10,14,0.22);
+    will-change: transform, opacity;
+  }
+
+  .bowls-stage { position: absolute; inset: 0; pointer-events: none; }
+  .bowl-item {
+    position: absolute; left: 50%; top: 50%; will-change: transform, opacity;
+    filter: brightness(1.04) contrast(1.08) saturate(1.12) drop-shadow(0 38px 48px rgba(36,10,12,0.38));
+  }
+  .bowl-item.front { z-index: 16; }
+  .bowl-item.back  { z-index: 12; }
+  canvas#steam { position: absolute; inset: 0; z-index: 19; pointer-events: none; }
+
+  .buy-bar {
+    position: absolute; left: 56px; bottom: 44px; z-index: 40;
+    display: flex; align-items: center; gap: 22px;
+  }
+  .price { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+  .qty { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+  .qty button {
+    width: 30px; height: 30px; border-radius: 6px;
+    border: 1.5px solid rgba(255,255,255,0.55); background: transparent; color: #fff; cursor: pointer; font-size: 16px;
+  }
+  .buy-btn {
+    padding: 15px 30px; border-radius: 8px; border: none; background: #fff; color: #9E212D;
+    font: 700 15px/1 'DM Sans', sans-serif; cursor: pointer;
+    box-shadow: 0 14px 30px rgba(40,10,12,0.22);
+  }
+
+  .meta-box { position: absolute; right: 56px; bottom: 42px; z-index: 40; width: 290px; }
+  .broth-tabs { display: flex; gap: 14px; margin-bottom: 10px; }
+  .broth-tabs button {
+    background: none; border: none; color: rgba(255,255,255,0.62); cursor: pointer;
+    font: 600 13px/1 'DM Sans', sans-serif; padding-bottom: 4px; border-bottom: 2px solid transparent;
+  }
+  .broth-tabs button.active { color: #fff; border-bottom-color: #fff; }
+  .meta-title { font-size: 28px; font-weight: 700; line-height: 1.12; margin-bottom: 8px; }
+  .meta-ing { font-size: 13.5px; opacity: 0.9; line-height: 1.45; }
+
+  /* ── COMPLETE RESTAURANT SECTIONS BELOW THE FOLD ── */
+  .section { max-width: 1240px; margin: 0 auto; padding: 108px 48px; }
+  .sec-h2 { font-family: 'Anton', sans-serif; font-size: 62px; letter-spacing: 0.01em; line-height: 0.98; margin-bottom: 18px; }
+  .sec-sub { font-size: 17px; color: var(--muted); max-width: 520px; line-height: 1.6; margin-bottom: 52px; }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .bowl-card {
+    background: #fff; border-radius: 16px; padding: 30px; border: 1px solid rgba(24,20,18,0.08);
+    display: flex; flex-direction: column; transition: transform 0.3s;
+  }
+  .bowl-card:hover { transform: translateY(-6px); }
+  .bowl-thumb {
+    height: 250px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 22px;
+  }
+  .bowl-thumb img { width: 225px; height: auto; filter: drop-shadow(0 20px 26px rgba(24,20,18,0.26)); }
+  .bowl-card h3 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .bowl-card p { font-size: 15px; color: var(--muted); line-height: 1.55; flex: 1; margin-bottom: 22px; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; }
+  .card-foot strong { font-size: 20px; }
+  .card-foot button {
+    padding: 11px 20px; border-radius: 8px; border: none; background: var(--ink); color: #fff;
+    font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  .craft-dark { background: #161210; color: #FAF6F0; }
+  .craft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 48px; }
+  .craft-step { padding-top: 24px; border-top: 1px solid rgba(250,246,240,0.16); }
+  .craft-step strong { display: block; font-family: 'Anton', sans-serif; font-size: 40px; color: #E28739; margin-bottom: 10px; }
+  .craft-step h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .craft-step p { font-size: 15px; line-height: 1.6; color: rgba(250,246,240,0.72); }
+
+  .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .visit-card { background: #fff; border-radius: 16px; padding: 36px; border: 1px solid rgba(24,20,18,0.08); }
+  .visit-card h3 { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+  .visit-card p { font-size: 15px; color: var(--muted); line-height: 1.65; margin-bottom: 20px; }
+  .visit-btn {
+    padding: 13px 24px; border-radius: 8px; border: none; background: #B82E3A; color: #fff;
+    font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  footer { background: #100D0C; color: rgba(250,246,240,0.65); padding: 48px; font-size: 14px; }
+  .foot-row { max-width: 1240px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+
+  @media (max-width: 960px) {
+    .menu-grid, .craft-grid, .visit-grid { grid-template-columns: 1fr; }
+    .type-top, .type-bot { font-size: 120px; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<section class="hero" id="stage">
+  <div class="bg-radial"></div>
+
+  <header>
+    <div class="brand-col">
+      <a class="brand-mark" href="#">KURO</a>
+      <div class="brand-blurb">Eighteen-hour simmered broths, alkaline noodles cut each morning, and torched chashu served steaming at our counter.</div>
+    </div>
+    <nav><a href="#menu">Bowls</a><a href="#craft">18-Hour Broth</a><a href="#visit">Counters</a></nav>
+    <button class="bag-btn" id="bagBtn">Order (2)</button>
+  </header>
+
+  <div class="type-top" id="typeTop">RAMEN</div>
+  <div class="bowls-stage">
+    <img class="bowl-item back"  id="bowlBack"  src="./assets/bowl_miso.png"     alt="" />
+    <img class="bowl-item front" id="bowlFront" src="./assets/bowl_tonkotsu.png" alt="" />
+  </div>
+  <canvas id="steam" width="1440" height="900"></canvas>
+  <div class="type-bot" id="typeBot">CRAFT</div>
+
+  <div class="buy-bar">
+    <div class="price" id="price">$19</div>
+    <div class="qty"><button id="qMinus">−</button><span id="qVal">2</span><button id="qPlus">+</button></div>
+    <button class="buy-btn" id="buyBtn">Order Bowl</button>
+  </div>
+
+  <div class="meta-box">
+    <div class="broth-tabs" id="brothTabs">
+      <button data-i="0" class="active">Tonkotsu</button>
+      <button data-i="1">Miso</button>
+      <button data-i="2">Yuzu Shio</button>
+    </div>
+    <div class="meta-title" id="metaTitle">Crimson Chili<br/>Tonkotsu</div>
+    <div class="meta-ing" id="metaIng">18h pork broth, rayu chili oil, torched chashu, jammy ajitama egg</div>
+  </div>
+</section>
+
+<section class="section" id="menu">
+  <h2 class="sec-h2">Three Signature Bowls</h2>
+  <p class="sec-sub">Every bowl is finished to order with house-aged tare, aromatic oil, and springy rye-alkaline noodles.</p>
+  <div class="menu-grid">
+    <article class="bowl-card">
+      <div class="bowl-thumb" style="background:#F3D8DA;"><img src="./assets/bowl_tonkotsu.png" alt="Crimson Chili Tonkotsu" /></div>
+      <h3>Crimson Chili Tonkotsu</h3>
+      <p>Rolling-boil marrow broth finished with roasted garlic rayu, double torched pork belly, wood-ear mushrooms, and marinated egg.</p>
+      <div class="card-foot"><strong>$19</strong><button data-order="0">Add bowl</button></div>
+    </article>
+    <article class="bowl-card">
+      <div class="bowl-thumb" style="background:#F5E2C8;"><img src="./assets/bowl_miso.png" alt="Golden Roasted Miso" /></div>
+      <h3>Golden Roasted Miso</h3>
+      <p>Sapporo red-and-white miso seared in a scorching wok with sweet charred corn, Hokkaido butter, nori, and thick wavy noodles.</p>
+      <div class="card-foot"><strong>$20</strong><button data-order="1">Add bowl</button></div>
+    </article>
+    <article class="bowl-card">
+      <div class="bowl-thumb" style="background:#DAE8DB;"><img src="./assets/bowl_yuzu.png" alt="Emerald Yuzu Shio" /></div>
+      <h3>Emerald Yuzu Shio</h3>
+      <p>Crystal-clear dashi and heritage chicken stock scented with fresh Kochi yuzu peel, emerald scallion oil, and tender chicken breast.</p>
+      <div class="card-foot"><strong>$18</strong><button data-order="2">Add bowl</button></div>
+    </article>
+  </div>
+</section>
+
+<section class="craft-dark" id="craft">
+  <div class="section">
+    <h2 class="sec-h2">Built Before Sunrise</h2>
+    <p class="sec-sub" style="color:rgba(250,246,240,0.7);">Zero shortcuts, zero broth concentrates. Our kettles run through the night.</p>
+    <div class="craft-grid">
+      <div class="craft-step">
+        <strong>18 hrs</strong>
+        <h3>Collagen-rich simmer</h3>
+        <p>Filtered water, roasted bones, and kombu slowly emulsify into silky broth with natural body.</p>
+      </div>
+      <div class="craft-step">
+        <strong>34%</strong>
+        <h3>Low-hydration noodles</h3>
+        <p>Milled wheat blended with kansui mineral water and rested 24 hours for an unmistakable snap.</p>
+      </div>
+      <div class="craft-step">
+        <strong>6m 20s</strong>
+        <h3>Jammy ajitama eggs</h3>
+        <p>Soft-boiled to exact custard yolks, chilled instantly, and cured overnight in smoky soy dashi.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="visit">
+  <h2 class="sec-h2">Sit At The Counter</h2>
+  <p class="sec-sub">Walk-in counter seating every evening, plus chilled DIY ramen kits packed fresh for home.</p>
+  <div class="visit-grid">
+    <div class="visit-card">
+      <h3>Arts District — Los Angeles</h3>
+      <p>714 Mateo Street · Tue–Sun, 11:30 AM – 10:30 PM<br/>16 cedar counter seats facing the noodle boiler.</p>
+      <button class="visit-btn" onclick="this.textContent='Waitlist spot held — 15 min'">Join live waitlist</button>
+    </div>
+    <div class="visit-card">
+      <h3>East Village — New York</h3>
+      <p>108 E 9th Street · Daily, 12:00 PM – 11:00 PM<br/>Late-night yuzu shio and smoky miso service.</p>
+      <button class="visit-btn" onclick="this.textContent='Waitlist spot held — 10 min'">Join live waitlist</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="font-family:'Anton',sans-serif; font-size:24px; color:#fff; letter-spacing:0.04em;">KURO RAMEN</strong>
+    <span>© 2026 Kuro Noodle Bar · Los Angeles &amp; New York</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const A = './assets/';
+  const STATES = [
+    {
+      bg: '#B82E3A', btnColor: '#9E212D',
+      title: 'Crimson Chili<br/>Tonkotsu', ing: '18h pork broth, rayu chili oil, torched chashu, jammy ajitama egg', price: 19,
+      front: A + 'bowl_tonkotsu.png', back: A + 'bowl_miso.png',
+    },
+    {
+      bg: '#D48135', btnColor: '#A95C19',
+      title: 'Golden Roasted<br/>Hokkaido Miso', ing: 'Seared miso tare, sweet charred corn, cultured butter, wavy noodles', price: 20,
+      front: A + 'bowl_miso.png', back: A + 'bowl_yuzu.png',
+    },
+    {
+      bg: '#2D6E55', btnColor: '#1E543F',
+      title: 'Emerald Yuzu<br/>Herb Shio', ing: 'Clear dashi stock, fresh Kochi yuzu peel, herb oil, poached chicken', price: 18,
+      front: A + 'bowl_yuzu.png', back: A + 'bowl_tonkotsu.png',
+    },
+  ];
+
+  const stage = document.getElementById('stage');
+  const bowlFront = document.getElementById('bowlFront');
+  const bowlBack = document.getElementById('bowlBack');
+  const typeTop = document.getElementById('typeTop');
+  const typeBot = document.getElementById('typeBot');
+  const metaTitle = document.getElementById('metaTitle');
+  const metaIng = document.getElementById('metaIng');
+  const priceEl = document.getElementById('price');
+  const buyBtn = document.getElementById('buyBtn');
+  const tabs = [...document.querySelectorAll('#brothTabs button')];
+  const sctx = document.getElementById('steam').getContext('2d');
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+  function mixHex(h1, h2, t) {
+    const a = hexRgb(h1), b = hexRgb(h2);
+    return `rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`;
+  }
+
+  let curKey = '', qty = 2, bagCount = 2;
+  const STEP = 2.6, TRANS = 0.74;
+
+  function renderAt(t) {
+    const intro = ease(clamp(t / 0.55));
+    const total = STEP * STATES.length;
+    const cyc = ((t % total) + total) % total;
+    const idx = Math.floor(cyc / STEP);
+    const next = (idx + 1) % STATES.length;
+    const local = cyc - idx * STEP;
+    const tr = ease(clamp((local - (STEP - TRANS)) / TRANS));
+
+    const sA = STATES[idx], sB = STATES[next];
+    stage.style.backgroundColor = mixHex(sA.bg, sB.bg, tr);
+    const activeIdx = tr > 0.5 ? next : idx;
+    const active = STATES[activeIdx];
+    buyBtn.style.color = active.btnColor;
+    tabs.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+
+    if (curKey !== active.title) {
+      curKey = active.title;
+      metaTitle.innerHTML = active.title;
+      metaIng.textContent = active.ing;
+      priceEl.textContent = '$' + active.price;
+    }
+
+    if (bowlFront.getAttribute('src') !== sA.front) bowlFront.setAttribute('src', sA.front);
+    if (bowlBack.getAttribute('src') !== sA.back)   bowlBack.setAttribute('src', sA.back);
+
+    const floatA = Math.sin(t * 2.0) * 7;
+    const floatB = Math.cos(t * 1.8) * 6;
+
+    const fx = lerp(-96, -248, tr) - (1 - intro) * 280;
+    const fy = lerp(82, 185, tr) + floatA + (1 - intro) * 190;
+    const fSize = lerp(472, 355, tr);
+    const fRot = lerp(-5, -22, tr);
+    const fOp = (1 - clamp(tr * 1.35)) * intro;
+
+    const bx = lerp(114, -96, tr) + (1 - intro) * 260;
+    const by = lerp(-42, 82, tr) + floatB - (1 - intro) * 170;
+    const bSize = lerp(334, 472, tr);
+    const bRot = lerp(9, -5, tr);
+
+    bowlFront.style.width = fSize + 'px';
+    bowlFront.style.transform = `translate(-50%, -50%) translate3d(${fx}px, ${fy}px, 0) rotate(${fRot}deg)`;
+    bowlFront.style.opacity = fOp;
+
+    bowlBack.style.width = bSize + 'px';
+    bowlBack.style.transform = `translate(-50%, -50%) translate3d(${bx}px, ${by}px, 0) rotate(${bRot}deg)`;
+    bowlBack.style.opacity = intro;
+    bowlBack.style.zIndex = tr > 0.45 ? 18 : 12;
+
+    const pulse = 1 + Math.sin(tr * Math.PI) * 0.03;
+    typeTop.style.transform = `translate3d(${-(1 - intro) * 360}px, 0, 0) scale(${pulse})`;
+    typeBot.style.transform = `translate3d(${(1 - intro) * 360}px, 0, 0) scale(${pulse})`;
+
+    // Soft rising aromatic broth steam wisps directly above the front ramen bowl
+    sctx.clearRect(0, 0, 1440, 900);
+    for (let s = 0; s < 5; s++) {
+      const life = (t * 0.34 + s * 0.2) % 1;
+      const sx = 620 + (s - 2) * 36 + Math.sin(life * 5 + t * 2 + s) * 18;
+      const sy = 480 - life * 240;
+      const rad = 26 + life * 58;
+      const alpha = Math.sin(life * Math.PI) * 0.16 * intro;
+      const g = sctx.createRadialGradient(sx, sy, 2, sx, sy, rad);
+      g.addColorStop(0, `rgba(255,252,246,${alpha.toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255,252,246,0)');
+      sctx.fillStyle = g;
+      sctx.beginPath(); sctx.ellipse(sx, sy, rad * 0.7, rad * 1.15, 0, 0, Math.PI * 2); sctx.fill();
+    }
+  }
+
+  let offset = 0, t0 = performance.now();
+  tabs.forEach((b) => b.onclick = () => { offset = Number(b.dataset.i) * STEP + 0.6 - (performance.now() - t0) / 1000; });
+  document.getElementById('qMinus').onclick = () => { qty = Math.max(1, qty - 1); document.getElementById('qVal').textContent = qty; };
+  document.getElementById('qPlus').onclick = () => { qty++; document.getElementById('qVal').textContent = qty; };
+  buyBtn.onclick = () => { bagCount += qty; document.getElementById('bagBtn').textContent = `Order (${bagCount})`; buyBtn.textContent = 'Added to counter order'; setTimeout(() => buyBtn.textContent = 'Order Bowl', 1600); };
+  document.querySelectorAll('[data-order]').forEach((b) => b.onclick = () => { bagCount++; document.getElementById('bagBtn').textContent = `Order (${bagCount})`; b.textContent = 'Added'; setTimeout(() => b.textContent = 'Add bowl', 1200); });
+
+  window.__seek = (t) => renderAt(t);
+  window.__ready = () => [...document.querySelectorAll('img')].every((im) => im.complete && im.naturalWidth > 0);
+  if (CAPTURE) renderAt(0.8);
+  else (function loop(){ renderAt((performance.now() - t0) / 1000 + offset); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

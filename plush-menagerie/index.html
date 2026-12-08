@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lazuli Figures — Turntable</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="preload" as="image" href="./assets/platter.webp" />
+<link rel="preload" as="image" href="./assets/ripple/still.webp" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #B97F3E; color: #FFFFFF;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+  }
+  body { touch-action: none; }
+  body:not(.is-capture) #stage { cursor: grab; }
+  body.dragging:not(.is-capture) #stage { cursor: grabbing; }
+
+  /* seamless studio wall; colours are written by JS, this is the first paint */
+  #wall {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(110% 90% at 50% 34%, rgb(226,170,98) 0%, rgb(190,128,60) 48%, rgb(120,74,30) 100%);
+  }
+  /* key light that follows the pointer */
+  #key {
+    position: fixed; left: 0; top: 0; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; z-index: 1;
+    border-radius: 50%; pointer-events: none; mix-blend-mode: soft-light; will-change: transform;
+    background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,.18) 45%, rgba(255,255,255,0));
+  }
+
+  /* 1440x900 design frame, scaled to cover; holds the giant names behind the turntable */
+  #frame {
+    position: fixed; left: 50%; top: 50%; width: 1440px; height: 900px;
+    margin: -450px 0 0 -720px; z-index: 2; pointer-events: none; transform-origin: 50% 50%;
+  }
+  .word {
+    position: absolute; left: 0; right: 0; top: 96px; text-align: center;
+    font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400;
+    font-size: 318px; line-height: 1; letter-spacing: -0.025em; white-space: nowrap;
+    will-change: transform, opacity; opacity: 0;
+  }
+  #stage { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; display: block; }
+
+  .top {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 10; pointer-events: none;
+    display: flex; align-items: center; justify-content: space-between; padding: 34px 56px;
+  }
+  .mark { font-family: 'Instrument Serif', serif; font-size: 30px; line-height: 1; letter-spacing: -0.01em; }
+  .mark i { font-style: italic; opacity: .78; }
+  nav { display: flex; gap: 34px; pointer-events: auto; }
+  nav a { color: rgba(255,255,255,.9); text-decoration: none; font-size: 13px; font-weight: 500; letter-spacing: .01em; transition: opacity .2s; }
+  nav a:hover { opacity: .6; }
+
+  .spec {
+    position: fixed; left: 56px; bottom: 50px; z-index: 10; pointer-events: none; width: 330px; height: 64px;
+  }
+  .spec .item { position: absolute; left: 0; bottom: 0; opacity: 0; will-change: opacity, transform; }
+  .spec .no { font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .06em; color: rgba(255,255,255,.72); display: flex; align-items: center; gap: 12px; }
+  .spec .no::after { content: ''; width: 36px; height: 1px; background: rgba(255,255,255,.45); }
+  .spec .line { margin-top: 10px; font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.95); }
+
+  .hint {
+    position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 10; pointer-events: none;
+    display: flex; align-items: center; gap: 12px; font-size: 12.5px; letter-spacing: .02em; color: rgba(255,255,255,.78);
+  }
+  .hint svg { width: 18px; height: 10px; stroke: currentColor; fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+
+  .dial {
+    position: fixed; right: 56px; bottom: 46px; z-index: 10; pointer-events: none;
+    display: flex; align-items: center; gap: 14px;
+    font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .06em; color: rgba(255,255,255,.86);
+    font-variant-numeric: tabular-nums;
+  }
+  .dial svg { width: 34px; height: 34px; overflow: visible; }
+
+  .fake-cursor {
+    position: fixed; left: 0; top: 0; z-index: 40; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; background: rgba(255,255,255,.94); box-shadow: 0 4px 14px rgba(0,0,0,.22);
+    display: none; pointer-events: none;
+  }
+  body.is-capture .fake-cursor { display: block; }
+</style>
+</head>
+<body>
+<div id="wall"></div>
+<div id="key"></div>
+<div id="frame">
+  <div class="word" id="w0">Ripple</div>
+  <div class="word" id="w1">Nimbus</div>
+  <div class="word" id="w2">Moss</div>
+</div>
+<canvas id="stage"></canvas>
+
+<header class="top">
+  <div class="mark">Lazuli <i>figures</i></div>
+  <nav><a href="#">Figures</a><a href="#">Studio</a><a href="#">Journal</a><a href="#">Bag (0)</a></nav>
+</header>
+
+<div class="spec">
+  <div class="item" id="s0"><div class="no">No. 01 — Sea otter</div><div class="line">Mint vinyl under a clear coat.<br/>18 cm, edition of 300.</div></div>
+  <div class="item" id="s1"><div class="no">No. 02 — Polar cub</div><div class="line">Hand-groomed white flock.<br/>17 cm, edition of 240.</div></div>
+  <div class="item" id="s2"><div class="no">No. 03 — Tree frog</div><div class="line">Lime resin, high gloss.<br/>14 cm, edition of 300.</div></div>
+</div>
+
+<div class="hint"><svg viewBox="0 0 18 10"><path d="M5 1L1 5l4 4M1 5h16M13 1l4 4-4 4"/></svg>Drag to turn</div>
+
+<div class="dial">
+  <svg viewBox="-17 -17 34 34">
+    <circle r="15.5" stroke="rgba(255,255,255,.5)" stroke-width="1" fill="none"/>
+    <g id="dialTicks"></g>
+    <line id="dialNeedle" x1="0" y1="0" x2="0" y2="-11" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    <circle r="1.8" fill="#fff"/>
+  </svg>
+  <span id="deg">000°</span>
+</div>
+
+<div class="fake-cursor" id="fakeCursor"></div>
+
+<script>
+(() => {
+  'use strict';
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  /* Crop box (in 720x1280 clip pixels) of each figure's turntable frames and the pivot:
+     the x of its spin axis and the ground row, inside that box. Computed offline from the alpha. */
+  const META = /*META*/{"ripple": {"w": 651, "h": 885, "px": 314.8, "py": 853}, "nimbus": {"w": 585, "h": 849, "px": 287.5, "py": 828}, "moss": {"w": 618, "h": 700, "px": 307.5, "py": 684}}/*END*/;
+
+  const N = 48;                    // yaw frames per figure (7.5 deg apart); index 0 = sharp still
+  const STEP = 360 / N;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const CX = 720, CY = 688, R = 540, K = 0.19, THICK = 30, ORBIT = 316;
+  const S0 = 0.56;                 // display px per clip px at the front slot
+
+  const FIG = [
+    { key: 'ripple', phi: 0,   wall: [[226,170,98], [190,128,60], [120,74,30]],  word: [244,196,132], idle: 'glance' },
+    { key: 'nimbus', phi: 120, wall: [[70,80,118], [40,46,74], [18,21,38]],      word: [86,97,140],  idle: 'waddle' },
+    { key: 'moss',   phi: 240, wall: [[190,132,162], [146,88,120], [90,48,72]],   word: [206,156,182], idle: 'hop' },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $('stage'), g = cv.getContext('2d');
+  const wall = $('wall'), key = $('key'), frame = $('frame'), fakeCursor = $('fakeCursor');
+  const words = [0, 1, 2].map((i) => $('w' + i)), specs = [0, 1, 2].map((i) => $('s' + i));
+  const degEl = $('deg'), needle = $('dialNeedle');
+  { // dial ticks
+    let s = ''; for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180, r0 = i % 2 ? 13 : 11.5;
+      s += `<line x1="${(Math.sin(a) * r0).toFixed(2)}" y1="${(-Math.cos(a) * r0).toFixed(2)}" x2="${(Math.sin(a) * 15.5).toFixed(2)}" y2="${(-Math.cos(a) * 15.5).toFixed(2)}" stroke="rgba(255,255,255,${i % 8 ? .35 : .9})" stroke-width="1"/>`; }
+    $('dialTicks').innerHTML = s;
+  }
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+  const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  // damped spring offset from target: x0 offset, v0 velocity (units/s), t seconds
+  const W0 = 8.6, ZETA = 0.6, WD = W0 * Math.sqrt(1 - ZETA * ZETA);
+  const spring = (x0, v0, t) => { if (t <= 0) return x0; const e = Math.exp(-ZETA * W0 * t);
+    return e * (x0 * Math.cos(WD * t) + ((v0 + ZETA * W0 * x0) / WD) * Math.sin(WD * t)); };
+  const springV = (x0, v0, t) => { const h = 1e-3; return (spring(x0, v0, t + h) - spring(x0, v0, t - h)) / (2 * h); };
+
+  /* ---------- assets: sharp stills first, then the rest slots (120/240 deg), then fill in ---------- */
+  const platter = new Image(); platter.src = './assets/platter.webp';
+  const figs = FIG.map((f) => ({ ...f, m: META[f.key], img: new Array(N).fill(null), ok: new Array(N).fill(false),
+    off: document.createElement('canvas'), lastKey: '' }));
+  figs.forEach((f) => { f.octx = f.off.getContext('2d'); });
+  const order = [0, 16, 32, 8, 24, 40, 4, 12, 20, 28, 36, 44];
+  for (let k = 2; k < N; k += 2) if (!order.includes(k)) order.push(k);
+  for (let k = 1; k < N; k += 2) order.push(k);
+  const all = [];
+  let pending = 0;
+  function load(f, k) {
+    const im = new Image();
+    im.src = k === 0 ? `./assets/${f.key}/still.webp` : `./assets/${f.key}/y${String(k).padStart(2, '0')}.webp`;
+    f.img[k] = im; pending++;
+    const p = im.decode().then(() => { f.ok[k] = true; f.lastKey = ''; }).catch(() => {}).finally(() => { pending--; });
+    all.push(p);
+  }
+  // priority: all three stills, then rest views, then progressively finer
+  order.forEach((k) => figs.forEach((f) => load(f, k)));
+  const platterReady = platter.decode().catch(() => {});
+
+  /* ---------- layout ---------- */
+  let ws = 1, ox = 0, oy = 0;
+  function layout() {
+    ws = Math.max(innerWidth / 1440, innerHeight / 900);
+    ox = (innerWidth - 1440 * ws) / 2; oy = (innerHeight - 900 * ws) / 2;
+    cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR);
+    frame.style.transform = `scale(${ws})`;
+    figs.forEach((f) => {
+      const z = ws * DPR * S0 * 1.08;
+      f.off.width = Math.ceil(f.m.w * z); f.off.height = Math.ceil(f.m.h * z); f.lastKey = '';
+    });
+  }
+
+  /* nearest loaded yaw frame to fractional index p */
+  function nearestOk(f, i) {
+    if (f.ok[i]) return i;
+    for (let d = 1; d <= N / 2; d++) { if (f.ok[(i + d) % N]) return (i + d) % N; if (f.ok[(i - d + N) % N]) return (i - d + N) % N; }
+    return -1;
+  }
+
+  /* paint one figure's current view into its offscreen: exact crossfade of two yaw frames,
+     then the backdrop's bounce light and a little depth haze, both clipped to the silhouette */
+  function paintFig(f, yaw, z, col) {
+    const p = (((yaw / STEP) % N) + N) % N;
+    let i0 = Math.floor(p), i1 = (i0 + 1) % N, w = smooth(0.25, 0.75, p - i0);
+    const a = nearestOk(f, i0), b = nearestOk(f, i1);
+    if (a < 0) return false;
+    const haze = 0.30 * (1 - (1 + z) / 2);
+    const keyStr = `${a}|${b}|${w.toFixed(3)}|${haze.toFixed(3)}|${col.map((c) => c | 0).join(',')}|${f.off.width}`;
+    if (keyStr === f.lastKey) return true;
+    f.lastKey = keyStr;
+    const o = f.octx, W = f.off.width, H = f.off.height;
+    o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, W, H);
+    o.imageSmoothingQuality = 'high';
+    if (a === b || w < 0.004) { o.drawImage(f.img[a], 0, 0, W, H); }
+    else if (w > 0.996) { o.drawImage(f.img[b], 0, 0, W, H); }
+    else {
+      o.globalAlpha = 1 - w; o.drawImage(f.img[a], 0, 0, W, H);
+      o.globalCompositeOperation = 'lighter'; o.globalAlpha = w; o.drawImage(f.img[b], 0, 0, W, H);
+    }
+    o.globalCompositeOperation = 'source-atop'; o.globalAlpha = 1;
+    const gr = o.createLinearGradient(0, H, 0, H * 0.35);
+    gr.addColorStop(0, rgb(col, 0.34)); gr.addColorStop(1, rgb(col, 0));
+    o.fillStyle = gr; o.fillRect(0, 0, W, H);
+    if (haze > 0.01) { o.fillStyle = rgb(col, haze); o.fillRect(0, 0, W, H); }
+    o.globalCompositeOperation = 'source-over';
+    return true;
+  }
+
+  /* ---------- idle moves of the figure at the front ---------- */
+  function idlePose(kind, u, env) {
+    const P = { yaw: 0, rot: 0, lift: 0, sx: 1, sy: 1 };
+    if (env <= 0) return P;
+    if (kind === 'glance') {          // looks over one shoulder, then the other
+      P.yaw = 21 * Math.sin(2 * Math.PI * u / 1.6) * env;
+      P.sy = 1 + 0.006 * Math.sin(2 * Math.PI * u / 0.8) * env;
+    } else if (kind === 'waddle') {   // rocks foot to foot
+      const s = Math.sin(2 * Math.PI * u / 0.92);
+      P.rot = 3.4 * s * env; P.lift = 7 * Math.abs(s) * env;
+    } else if (kind === 'hop') {      // crouch, hop, land, settle
+      const c = smooth(0, 0.14, u) * (1 - smooth(0.14, 0.22, u));
+      const air = u > 0.18 && u < 0.62 ? (u - 0.18) / 0.44 : -1;
+      const land = smooth(0.6, 0.66, u) * (1 - smooth(0.66, 0.86, u));
+      P.lift = air >= 0 ? 54 * 4 * air * (1 - air) : 0;
+      const st = air >= 0 ? Math.sin(Math.PI * air) : 0;
+      P.sy = 1 - 0.07 * c - 0.06 * land + 0.05 * st;
+      P.sx = 1 + 0.05 * c + 0.05 * land - 0.03 * st;
+      P.lift *= env; P.sy = lerp(1, P.sy, env); P.sx = lerp(1, P.sx, env);
+    }
+    return P;
+  }
+
+  /* ---------- the frame ---------- */
+  function render(theta, light, idle) {
+    // backdrop mix: weight each figure by how close it is to the front slot
+    const al = figs.map((f) => wrap180(f.phi + theta));
+    const wts = al.map((a) => smooth(0.28, 0.72, 1 - Math.abs(a) / 120));
+    const sw = wts.reduce((s, v) => s + v, 0) || 1;
+    const mixc = (sel) => [0, 1, 2].map((ch) => figs.reduce((s, f, i) => s + f.wall[sel][ch] * wts[i] / sw, 0));
+    const c0 = mixc(0), c1 = mixc(1), c2 = mixc(2);
+    const lx = (light[0] - 720) / 720, ly = (light[1] - 450) / 450;
+    wall.style.background = `radial-gradient(110% 90% at ${(50 + lx * 6).toFixed(2)}% ${(34 + ly * 4).toFixed(2)}%, ${rgb(c0)} 0%, ${rgb(c1)} 48%, ${rgb(c2)} 100%)`;
+    document.body.style.background = rgb(c1);
+    key.style.transform = `translate(${(ox + light[0] * ws).toFixed(1)}px, ${(oy + light[1] * ws).toFixed(1)}px) scale(${ws.toFixed(3)})`;
+
+    // giant names ride the rotation
+    figs.forEach((f, i) => {
+      const r = al[i] / 120;
+      const vis = clamp(1 - Math.abs(r) * 1.35, 0, 1);
+      words[i].style.opacity = (vis * vis).toFixed(3);
+      words[i].style.color = rgb(f.word);
+      words[i].style.transform = `translateX(${(r * 340).toFixed(1)}px)`;
+      const sv = clamp(1 - Math.abs(r) * 2.2, 0, 1);
+      specs[i].style.opacity = sv.toFixed(3);
+      specs[i].style.transform = `translateY(${((1 - sv) * 8).toFixed(1)}px)`;
+    });
+    const deg = Math.round(((-theta % 360) + 360) % 360) % 360;
+    degEl.textContent = String(deg).padStart(3, '0') + '°';
+    needle.setAttribute('transform', `rotate(${(-theta).toFixed(2)})`);
+
+    // ---- canvas ----
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    const Z = ws * DPR;
+    g.setTransform(Z, 0, 0, Z, ox * DPR, oy * DPR);
+
+    // floor shadow of the plinth
+    g.save(); g.translate(CX - lx * 26, CY + THICK + 22); g.scale(1, K * 1.25);
+    let gr = g.createRadialGradient(0, 0, R * 0.55, 0, 0, R * 1.14);
+    gr.addColorStop(0, 'rgba(0,0,0,.30)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.14, 0, Math.PI * 2); g.fill(); g.restore();
+
+    // plinth side: satin graphite band with cylinder shading, brightest under the key light
+    g.save();
+    g.beginPath();
+    g.ellipse(CX, CY, R, R * K, 0, 0, Math.PI, false);
+    g.lineTo(CX - R, CY + THICK);
+    g.ellipse(CX, CY + THICK, R, R * K, 0, Math.PI, 0, true);
+    g.closePath();
+    const lxp = clamp(0.5 + lx * 0.32, 0.12, 0.88);
+    gr = g.createLinearGradient(CX - R, 0, CX + R, 0);
+    gr.addColorStop(0, '#17181B'); gr.addColorStop(Math.max(0.02, lxp - 0.3), '#3A3C41');
+    gr.addColorStop(lxp, '#7B7E85'); gr.addColorStop(Math.min(0.98, lxp + 0.3), '#3A3C41'); gr.addColorStop(1, '#141518');
+    g.fillStyle = gr; g.fill();
+    gr = g.createLinearGradient(0, CY, 0, CY + R * K + THICK);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)');
+    g.fillStyle = gr; g.fill();
+    g.globalCompositeOperation = 'soft-light'; g.fillStyle = rgb(c1, 0.6); g.fill();
+    g.restore();
+
+    // platter top: the stone texture turns with the table
+    g.save(); g.translate(CX, CY); g.scale(1, K);
+    g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
+    if (platter.complete && platter.naturalWidth) {
+      g.rotate(-theta * Math.PI / 180);
+      g.drawImage(platter, -R, -R, R * 2, R * 2);
+      g.rotate(theta * Math.PI / 180);
+    } else { g.fillStyle = '#C9C9C9'; g.fillRect(-R, -R, R * 2, R * 2); }
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = rgb(c0, 0.30); g.fillRect(-R, -R, R * 2, R * 2);
+    g.globalCompositeOperation = 'source-over';
+    gr = g.createRadialGradient(lx * R * 0.55, -R * 0.15 + ly * R * 0.2, 0, lx * R * 0.55, -R * 0.15, R * 1.05);
+    gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(0.55, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
+    gr = g.createRadialGradient(0, 0, R * 0.78, 0, 0, R);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
+    gr = g.createLinearGradient(0, -R, 0, R);
+    gr.addColorStop(0, 'rgba(0,0,0,.18)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
+    g.restore();
+    // chamfer highlight on the front lip
+    g.save(); g.lineWidth = 1.3;
+    gr = g.createLinearGradient(CX - R, 0, CX + R, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(lxp, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = gr; g.beginPath(); g.ellipse(CX, CY + 0.6, R - 0.6, R * K - 0.6, 0, 0.04, Math.PI - 0.04); g.stroke();
+    g.restore();
+
+    // figures: contact shadows first, then bodies back to front
+    const items = figs.map((f, i) => {
+      const a = al[i] * Math.PI / 180, z = Math.cos(a);
+      const front = Math.max(0, 1 - Math.abs(al[i]) / 40);
+      const P = idlePose(f.idle, idle.u[i], idle.env[i] * front);
+      const ds = 0.64 + 0.36 * (1 + z) / 2;
+      return { f, i, z, x: CX + ORBIT * Math.sin(a), y: CY + ORBIT * K * z, s: S0 * ds, P, yaw: -(al[i] + P.yaw) };
+    });
+    items.forEach((it) => {
+      const { f, x, y, s, P } = it;
+      const fw = f.m.w * s * 0.78;
+      const up = clamp(1 - P.lift / 70, 0.3, 1);
+      g.save(); g.translate(x - lx * 10 * s / S0, y + 1); g.scale(1, K * 1.9);
+      let r1 = fw * 0.62 * (0.8 + 0.2 * up);
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, r1);
+      gr.addColorStop(0, `rgba(0,0,0,${(0.30 * up).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r1, 0, Math.PI * 2); g.fill();
+      r1 = fw * 0.36 * (0.6 + 0.4 * up);
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, r1);
+      gr.addColorStop(0, `rgba(0,0,0,${(0.62 * up * up).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r1, 0, Math.PI * 2); g.fill();
+      g.restore();
+    });
+    items.sort((p, q) => p.z - q.z).forEach((it) => {
+      const { f, x, y, s, P, z } = it;
+      if (!paintFig(f, it.yaw, z, c1)) return;
+      const W = f.m.w * s, H = f.m.h * s, px = f.m.px * s, py = f.m.py * s;
+      g.save();
+      g.translate(x, y - P.lift);
+      g.rotate(P.rot * Math.PI / 180);
+      g.scale(P.sx, P.sy);
+      g.drawImage(f.off, -px, -py, W, H);
+      g.restore();
+    });
+    return items;
+  }
+
+  /* ---------- deterministic capture timeline (6.53 s, loops) ---------- */
+  const T = 6.53;
+  const wrapT = (x) => ((x % T) + T) % T;
+  // cursor path in design px: hovers right, grabs the platter and drags left, scrolls, clicks the back-right figure
+  const CUR = [[0, 1180, 610], [0.5, 1060, 740], [0.55, 1060, 740], [1.15, 700, 752], [1.6, 760, 700],
+    [2.9, 820, 560], [3.3, 820, 560], [4.5, 1010, 520], [4.8, 1012, 525], [5.6, 1140, 600], [T, 1180, 610]];
+  function cursorAt(t) {
+    t = wrapT(t);
+    let k = 0; while (k < CUR.length - 2 && t > CUR[k + 1][0]) k++;
+    const [t0, x0, y0] = CUR[k], [t1, x1, y1] = CUR[k + 1];
+    let u = clamp((t - t0) / (t1 - t0), 0, 1);
+    u = (t0 === 0.55) ? 0.45 * u + 0.55 * (u * u * (3 - 2 * u)) : u * u * (3 - 2 * u);
+    return [lerp(x0, x1, u), lerp(y0, y1, u)];
+  }
+  const DRAG_DEG_PER_PX = 0.22;
+  function thetaAt(t) {
+    if (t < 0.55) return 0;
+    if (t < 1.15) return -(1060 - cursorAt(t)[0]) * DRAG_DEG_PER_PX;
+    const rel = -(1060 - 700) * DRAG_DEG_PER_PX;      // release angle
+    const vRel = -(0.45 * 360 / 0.6) * DRAG_DEG_PER_PX; // release velocity (deg/s)
+    if (t < 3.05) return -120 + spring(rel + 120, vRel, t - 1.15);
+    if (t < 4.8) return -240 + spring(120, 0, t - 3.05);
+    return -360 + spring(120, 0, t - 4.8);
+  }
+  function seekCapture(t) {
+    t = wrapT(t);
+    const th = thetaAt(t);
+    const c = cursorAt(t), lc = cursorAt(t - 0.14);
+    const idle = { u: [wrapT(t - 5.62), t - 2.0, t - 3.98], env: [0, 0, 0] };
+    const uo = idle.u[0]; idle.env[0] = smooth(0, 0.3, uo) * (1 - smooth(T - 5.62 + 0.55 - 0.3, T - 5.62 + 0.55, uo));
+    idle.env[1] = smooth(2.0, 2.25, t) * (1 - smooth(2.75, 3.0, t));
+    idle.env[2] = t >= 3.98 && t < 4.8 ? 1 : 0;
+    render(th, lc, idle);
+    const press = (t > 0.55 && t < 1.15) || Math.abs(t - 4.8) < 0.07;
+    fakeCursor.style.transform = `translate(${(ox + c[0] * ws).toFixed(1)}px, ${(oy + c[1] * ws).toFixed(1)}px) scale(${press ? 0.8 : 1})`;
+  }
+
+  /* ---------- live mode ---------- */
+  const live = { el: 0, last: 0, target: 0, t0: -9, x0: 0, v0: 0, drag: null, theta: 0,
+    light: [1080, 560], tl: [1080, 560], settleAt: 0, lastInput: 0, lastItems: null };
+  function thetaLive(now) { return live.drag ? live.drag.theta : live.target + spring(live.x0, live.v0, now - live.t0); }
+  function goTo(target, v0 = null) {
+    const now = live.el, th = thetaLive(now);
+    const v = v0 != null ? v0 : springV(live.x0, live.v0, now - live.t0);
+    live.target = target; live.x0 = th - target; live.v0 = v; live.t0 = now; live.lastInput = now;
+  }
+  const step = (dir) => goTo(Math.round(live.target / 120) * 120 - dir * 120);
+  function frontIndex(th) { let b = 0, bd = 999; figs.forEach((f, i) => { const d = Math.abs(wrap180(f.phi + th)); if (d < bd) { bd = d; b = i; } }); return b; }
+  function liveFrame(ts) {
+    const dt = Math.min(0.05, (ts - (live.last || ts)) / 1000); live.last = ts; live.el += dt;
+    const now = live.el;
+    const k = 1 - Math.exp(-7 * dt);
+    live.light[0] += (live.tl[0] - live.light[0]) * k; live.light[1] += (live.tl[1] - live.light[1]) * k;
+    const th = thetaLive(now); live.theta = th;
+    const moving = live.drag || Math.abs(th - live.target) > 0.4 || Math.abs(springV(live.x0, live.v0, now - live.t0)) > 4;
+    if (moving) live.settleAt = now;
+    const fi = frontIndex(th), u = now - live.settleAt - 0.35;
+    const idle = { u: [0, 0, 0], env: [0, 0, 0] };
+    const per = figs[fi].idle === 'hop' ? 2.6 : figs[fi].idle === 'glance' ? 3.4 : 3.0;
+    const uu = u < 0 ? -1 : u % per;
+    idle.u[fi] = uu;
+    const len = figs[fi].idle === 'hop' ? 0.9 : figs[fi].idle === 'glance' ? 1.6 : 1.84;
+    idle.env[fi] = uu < 0 ? 0 : figs[fi].idle === 'hop' ? 1 : smooth(0, 0.25, uu) * (1 - smooth(len - 0.25, len, uu));
+    live.lastItems = render(th, live.light, idle);
+    if (!live.drag && now - live.lastInput > 6) step(1);
+    requestAnimationFrame(liveFrame);
+  }
+  function toDesign(e) { return [(e.clientX - ox) / ws, (e.clientY - oy) / ws]; }
+  function bindLive() {
+    addEventListener('pointermove', (e) => {
+      const p = toDesign(e); live.tl = p;
+      if (live.drag) {
+        const d = live.drag, dx = p[0] - d.x;
+        d.theta = d.th0 + dx * DRAG_DEG_PER_PX;
+        const now = performance.now() / 1000, dtt = Math.max(1e-3, now - d.lt);
+        d.v = lerp(d.v, (d.theta - d.lastTheta) / dtt, 0.35); d.lastTheta = d.theta; d.lt = now;
+        if (Math.abs(dx) > 4) d.moved = true;
+      }
+    });
+    cv.addEventListener('pointerdown', (e) => {
+      const p = toDesign(e);
+      live.drag = { x: p[0], y: p[1], th0: thetaLive(live.el), theta: thetaLive(live.el), lastTheta: thetaLive(live.el), v: 0, lt: performance.now() / 1000, moved: false };
+      live.lastInput = live.el; document.body.classList.add('dragging');
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    const end = () => {
+      const d = live.drag; if (!d) return;
+      live.drag = null; document.body.classList.remove('dragging');
+      if (!d.moved) {   // a click on a figure brings it to the front
+        const hit = (live.lastItems || []).filter((it) => it.z < 0.9).find((it) => {
+          const W = it.f.m.w * it.s, H = it.f.m.h * it.s;
+          return Math.abs(d.x - it.x) < W * 0.4 && d.y < it.y + 10 && d.y > it.y - H * 0.95;
+        });
+        if (hit) { const tgt = Math.round(live.target / 120) * 120; const a = wrap180(hit.f.phi + tgt); live.x0 = d.theta - tgt; live.v0 = 0; live.t0 = live.el; live.target = tgt; goTo(tgt - a); return; }
+      }
+      const proj = d.theta + clamp(d.v, -900, 900) * 0.16;
+      const tgt = Math.round(proj / 120) * 120;
+      live.target = tgt; live.x0 = d.theta - tgt; live.v0 = clamp(d.v, -900, 900); live.t0 = live.el; live.lastInput = live.el;
+    };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    let wheelLock = 0;
+    addEventListener('wheel', (e) => {
+      const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (performance.now() - wheelLock < 650 || Math.abs(d) < 4) return;
+      wheelLock = performance.now(); step(d > 0 ? 1 : -1);
+    }, { passive: true });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1);
+    });
+  }
+
+  let ready = false;
+  window.__ready = () => ready;
+  window.__seek = (t) => { seekCapture(t); };
+
+  addEventListener('resize', layout);
+  layout();
+  if (IS_CAPTURE) {
+    seekCapture(0);
+    Promise.all([platterReady, document.fonts.ready, ...all]).then(() => { ready = true; seekCapture(0); });
+  } else {
+    // draw right away and keep drawing while the rest streams in
+    bindLive();
+    requestAnimationFrame(liveFrame);
+    Promise.all([platterReady, document.fonts.ready, ...all]).then(() => { ready = true; });
+  }
+})();
+</script>
+</body>
+</html>

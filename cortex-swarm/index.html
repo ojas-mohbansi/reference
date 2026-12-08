@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Corvale — Know your heart by heart</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0F1623;
+    --ink-2: #4A5363;
+    --ink-3: #8A92A0;
+    --crimson: #B8142F;
+    --cobalt: #2A4BD7;
+    --hair: rgba(15,22,35,0.14);
+  }
+  html, body {
+    width: 100%;
+    color: var(--ink);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    background: #ECEFF3;
+  }
+  body {
+    background: radial-gradient(ellipse 70% 80% at 58% 46%, #F8F9FB 0%, #EFF1F5 52%, #E3E7EC 100%) fixed;
+  }
+  body.capture-mode { height: 100vh; overflow: hidden; }
+  #gl, #ov {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    display: block; pointer-events: none;
+  }
+  #gl { z-index: 2; }
+  #ov { z-index: 4; }
+  #shadow {
+    position: fixed; left: 0; top: 0; width: 420px; height: 64px; z-index: 1;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(40,20,30,0.22) 0%, rgba(40,20,30,0.08) 45%, rgba(40,20,30,0) 72%);
+    transform: translate(-1000px, -1000px);
+  }
+
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 76px;
+    padding: 0 6vw;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 20;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 25px; letter-spacing: -0.01em; color: var(--ink); text-decoration: none;
+  }
+  .brand svg { width: 15px; height: 15px; transform: translateY(1px); }
+  .nav-right { display: flex; align-items: center; gap: 36px; }
+  .nav-link {
+    font-size: 13.5px; font-weight: 400; color: var(--ink-2); text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-link:hover { color: var(--ink); }
+  .cta {
+    position: relative; font-size: 13.5px; font-weight: 500; color: var(--ink);
+    text-decoration: none; padding-bottom: 3px;
+  }
+  .cta::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: var(--ink); transform-origin: left; transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+  }
+  .cta:hover::after { transform: scaleX(0.35); }
+  .cta .arr { display: inline-block; margin-left: 6px; transition: transform 0.35s cubic-bezier(.2,.8,.2,1); }
+  .cta:hover .arr { transform: translateX(3px); }
+
+  #scrollTrack { position: relative; width: 100%; height: 260vh; z-index: 0; pointer-events: none; }
+  body.capture-mode #scrollTrack { height: 100vh; }
+
+  .stage-ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .serif {
+    font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+    letter-spacing: -0.022em; line-height: 0.95;
+  }
+  .l1, .l2 { position: absolute; font-size: clamp(64px, 6.9vw, 108px); white-space: nowrap; will-change: transform, opacity; }
+  .l1 { left: 6vw; top: 12.5vh; }
+  .l2 { right: 6vw; bottom: 17vh; color: var(--crimson); font-style: italic; }
+  .lede {
+    position: absolute; left: 6vw; bottom: 17.6vh; width: 300px;
+    will-change: transform, opacity; pointer-events: auto;
+  }
+  .lede p { font-size: 14.5px; line-height: 1.58; color: var(--ink-2); margin-bottom: 20px; }
+  .lede .cta { font-size: 14px; }
+
+  .sec2 {
+    position: absolute; left: 6vw; top: 50%; width: 340px;
+    transform: translateY(-50%); opacity: 0; will-change: transform, opacity;
+  }
+  .sec2 h2 { font-size: clamp(46px, 4.4vw, 66px); margin-bottom: 22px; }
+  .sec2 h2 em { color: var(--crimson); }
+  .sec2 p { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+
+  #bpm {
+    position: fixed; right: 6vw; bottom: 34px; z-index: 12; pointer-events: none;
+    display: flex; align-items: baseline; gap: 7px;
+    font-family: 'Geist Mono', ui-monospace, monospace; color: var(--ink);
+  }
+  #bpmN { font-size: 26px; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  #bpm .u { font-size: 11px; color: var(--ink-3); letter-spacing: 0.02em; }
+
+  #capCursor {
+    position: fixed; left: 0; top: 0; width: 22px; height: 22px;
+    pointer-events: none; z-index: 50; opacity: 0;
+    transform: translate(-100px,-100px);
+    filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.35)) drop-shadow(0 3px 7px rgba(0,0,0,0.18));
+  }
+  body:not(.is-capture) #capCursor { display: none; }
+</style>
+</head>
+<body>
+<div id="shadow"></div>
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+
+<header class="nav">
+  <a href="#" class="brand" onclick="return false;">
+    <svg viewBox="0 0 16 16" fill="none"><path d="M1.5 2.5h13L8 14z" fill="#B8142F"/><path d="M1.5 2.5h13L8 14z" stroke="#0F1623" stroke-width="0.9" stroke-linejoin="round" transform="translate(0.9 -0.9)" fill="none" opacity="0.55"/></svg>
+    <span>Corvale</span>
+  </a>
+  <nav class="nav-right">
+    <a class="nav-link" href="#monitor" data-scroll="0">Monitor</a>
+    <a class="nav-link" href="#chambers" data-scroll="1">Chambers</a>
+    <a class="nav-link" href="#clinicians" data-scroll="1">Clinicians</a>
+    <a class="cta" href="#scan" onclick="return false;">Start a scan<span class="arr">→</span></a>
+  </nav>
+</header>
+
+<div id="scrollTrack"></div>
+
+<div class="stage-ui">
+  <h1 class="serif l1" id="l1">Know your heart</h1>
+  <div class="serif l2" id="l2">by heart.</div>
+  <section class="lede" id="lede">
+    <p>Corvale turns a week of wearable ECG into one living model of your heart: rhythm, chambers and flow, read by a cardiologist within a day.</p>
+    <a class="cta" href="#scan" onclick="return false;">Start a seven-day scan<span class="arr">→</span></a>
+  </section>
+  <section class="sec2" id="sec2">
+    <h2 class="serif">Four chambers,<br/><em>one rhythm.</em></h2>
+    <p>Open the model and every chamber lifts away on its own axis, so you can see where each beat starts, how it travels and what changed since last week.</p>
+  </section>
+</div>
+
+<div id="bpm"><span id="bpmN">62</span><span class="u">bpm</span></div>
+
+<svg id="capCursor" viewBox="0 0 24 24" fill="none">
+  <path d="M4 3L19 11.5L11.8 13.6L8.8 20.5L4 3Z" fill="#0F1623" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('capture-mode', 'is-capture');
+
+  const canvas = document.getElementById('gl');
+  const ov = document.getElementById('ov');
+  const ctx = ov.getContext('2d');
+  const l1 = document.getElementById('l1');
+  const l2 = document.getElementById('l2');
+  const lede = document.getElementById('lede');
+  const sec2 = document.getElementById('sec2');
+  const shadowEl = document.getElementById('shadow');
+  const bpmN = document.getElementById('bpmN');
+  const capCursor = document.getElementById('capCursor');
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: true, antialias: true, depth: false, premultipliedAlpha: true,
+    preserveDrawingBuffer: IS_CAPTURE, powerPreference: 'high-performance',
+  });
+  if (!gl) return;
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(41207);
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeOutBack(x) { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  /* ------------------------------------------------------------------
+     Heart as six parts, each a smooth union of ellipsoids and tapered tubes.
+     Axes (anterior view): +x = viewer's right (patient's left), +y = up, +z = toward viewer.
+     0 left ventricle, 1 right ventricle, 2 left atrium (+ pulmonary veins),
+     3 right atrium (+ venae cavae), 4 aorta (+ arch branches), 5 pulmonary artery.
+     Sub-kind: 0 muscle, 1 blue vessel, 2 red vessel.
+     ------------------------------------------------------------------ */
+  const E = (cx, cy, cz, rx, ry, rz, a, s, tp) => ({ k: 'e', v: [cx, cy, cz, rx, ry, rz, a || 0, tp || 0], s: s || 0 });
+  const T = (ax, ay, az, bx, by, bz, ra, rb, s) => ({ k: 't', v: [ax, ay, az, bx, by, bz, ra, rb], s: s || 0 });
+  const PARTS = [
+    [E(0.22, -0.36, -0.08, 0.54, 0.86, 0.56, 0.55, 0, 0.34)],
+    [E(-0.12, -0.24, 0.24, 0.52, 0.68, 0.40, 0.50, 0, 0.30)],
+    [E(0.38, 0.32, -0.40, 0.44, 0.30, 0.36), E(0.66, 0.28, 0.02, 0.22, 0.12, 0.14, 0.5),
+     T(0.70, 0.38, -0.45, 1.06, 0.46, -0.50, 0.075, 0.068, 2), T(0.70, 0.20, -0.45, 1.06, 0.12, -0.52, 0.075, 0.068, 2)],
+    [E(-0.60, 0.22, 0.02, 0.36, 0.44, 0.40), E(-0.38, 0.42, 0.33, 0.24, 0.13, 0.15, -0.4),
+     T(-0.66, 0.50, -0.04, -0.64, 1.30, -0.06, 0.14, 0.135, 1), T(-0.62, 0.0, -0.12, -0.60, -0.64, -0.18, 0.14, 0.135, 1)],
+    [T(-0.02, 0.0, -0.05, -0.16, 0.78, 0.0, 0.17, 0.17, 2), T(-0.16, 0.78, 0.0, -0.04, 1.08, -0.14, 0.17, 0.165, 2),
+     T(-0.04, 1.08, -0.14, 0.28, 1.08, -0.34, 0.165, 0.155, 2), T(0.28, 1.08, -0.34, 0.42, 0.74, -0.70, 0.155, 0.15, 2),
+     T(0.42, 0.74, -0.70, 0.40, -0.40, -0.80, 0.15, 0.14, 2),
+     T(-0.06, 1.15, -0.12, -0.12, 1.55, -0.10, 0.068, 0.06, 2), T(0.10, 1.18, -0.22, 0.10, 1.55, -0.24, 0.058, 0.052, 2),
+     T(0.26, 1.16, -0.32, 0.34, 1.50, -0.36, 0.055, 0.05, 2)],
+    [T(-0.02, 0.05, 0.34, 0.22, 0.74, 0.16, 0.155, 0.15, 1), T(0.22, 0.74, 0.16, 0.80, 0.66, -0.20, 0.105, 0.095, 1),
+     T(0.22, 0.74, 0.16, -0.50, 0.70, -0.32, 0.10, 0.09, 1)],
+  ];
+  const NPART = PARTS.length;
+
+  function sdEllR(px, py, pz, v) {
+    let x = px - v[0], y = py - v[1], z = pz - v[2];
+    if (v[6]) { const c = Math.cos(-v[6]), s = Math.sin(-v[6]); const nx = x * c - y * s; y = x * s + y * c; x = nx; }
+    if (v[7]) { const f = clamp(1 + v[7] * y / v[4], 0.45, 1.6); x /= f; z /= f; }
+    x /= v[3]; y /= v[4]; z /= v[5];
+    const k0 = Math.sqrt(x * x + y * y + z * z);
+    const x1 = x / v[3], y1 = y / v[4], z1 = z / v[5];
+    const k1 = Math.sqrt(x1 * x1 + y1 * y1 + z1 * z1) + 1e-9;
+    return k0 * (k0 - 1) / k1;
+  }
+  function sdTaper(px, py, pz, v) {
+    const pax = px - v[0], pay = py - v[1], paz = pz - v[2];
+    const bax = v[3] - v[0], bay = v[4] - v[1], baz = v[5] - v[2];
+    const h = clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0, 1);
+    const dx = pax - bax * h, dy = pay - bay * h, dz = paz - baz * h;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (v[6] + (v[7] - v[6]) * h);
+  }
+  function smin(a, b, k) { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); }
+  let G_sub = 0;
+  function partSDF(pi, x, y, z) {
+    const shapes = PARTS[pi];
+    let d = 1e9, best = 1e9;
+    for (let i = 0; i < shapes.length; i++) {
+      const sh = shapes[i];
+      const di = sh.k === 'e' ? sdEllR(x, y, z, sh.v) : sdTaper(x, y, z, sh.v);
+      if (di < best) { best = di; G_sub = sh.s; }
+      d = i === 0 ? di : smin(d, di, 0.06);
+    }
+    return d;
+  }
+  const EPS = 0.003, grad = [0, 0, 0];
+  function partGrad(pi, x, y, z) {
+    const a = partSDF(pi, x + EPS, y - EPS, z - EPS);
+    const b = partSDF(pi, x - EPS, y - EPS, z + EPS);
+    const c = partSDF(pi, x - EPS, y + EPS, z - EPS);
+    const d = partSDF(pi, x + EPS, y + EPS, z + EPS);
+    const gx = a - b - c + d, gy = -a - b + c + d, gz = -a + b - c + d;
+    const l = Math.hypot(gx, gy, gz) + 1e-12;
+    grad[0] = gx / l; grad[1] = gy / l; grad[2] = gz / l;
+    return (a + b + c + d) * 0.25;
+  }
+  function project(pi, p) {
+    let [x, y, z] = p;
+    for (let s = 0; s < 12; s++) {
+      const d = partGrad(pi, x, y, z);
+      const st = clamp(d, -0.4, 0.4);
+      x -= grad[0] * st; y -= grad[1] * st; z -= grad[2] * st;
+    }
+    const d = partGrad(pi, x, y, z);
+    return [x, y, z, d];
+  }
+
+  // Part bounds and rough surface area -> candidate counts.
+  const MIN_DIST = 0.0265, CELL = MIN_DIST;
+  const pts = [];
+  for (let pi = 0; pi < NPART; pi++) {
+    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], area = 0;
+    for (const sh of PARTS[pi]) {
+      const v = sh.v;
+      if (sh.k === 'e') {
+        const r = Math.max(v[3], v[4], v[5]) * (v[7] ? 1.4 : 1);
+        for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], v[a] - r); mx[a] = Math.max(mx[a], v[a] + r); }
+        area += 4 * Math.PI * (v[3] * v[4] + v[4] * v[5] + v[3] * v[5]) / 3;
+      } else {
+        const r = Math.max(v[6], v[7]);
+        for (let a = 0; a < 3; a++) {
+          mn[a] = Math.min(mn[a], v[a] - r, v[a + 3] - r); mx[a] = Math.max(mx[a], v[a] + r, v[a + 3] + r);
+        }
+        area += 2 * Math.PI * (v[6] + v[7]) * 0.5 * Math.hypot(v[3] - v[0], v[4] - v[1], v[5] - v[2]) + 2 * Math.PI * r * r;
+      }
+    }
+    const hash = new Map();
+    const local = [];
+    const cand = Math.round(area * 6400);
+    for (let i = 0; i < cand; i++) {
+      const q = project(pi, [mn[0] + rand() * (mx[0] - mn[0]), mn[1] + rand() * (mx[1] - mn[1]), mn[2] + rand() * (mx[2] - mn[2])]);
+      if (Math.abs(q[3]) > 0.004) continue;
+      const nx = grad[0], ny = grad[1], nz = grad[2];
+      const x = q[0], y = q[1], z = q[2];
+      const ix = Math.floor(x / CELL), iy = Math.floor(y / CELL), iz = Math.floor(z / CELL);
+      let ok = true;
+      for (let ox = -1; ox <= 1 && ok; ox++) for (let oy = -1; oy <= 1 && ok; oy++) for (let oz = -1; oz <= 1 && ok; oz++) {
+        const arr = hash.get((ix + ox + 512) + (iy + oy + 512) * 1024 + (iz + oz + 512) * 1048576);
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) {
+          const p = local[arr[k]];
+          const dx = p[0] - x, dy = p[1] - y, dz = p[2] - z;
+          if (dx * dx + dy * dy + dz * dz < MIN_DIST * MIN_DIST) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+      partSDF(pi, x, y, z);
+      const sub = G_sub;
+      const key = (ix + 512) + (iy + 512) * 1024 + (iz + 512) * 1048576;
+      let arr = hash.get(key); if (!arr) { arr = []; hash.set(key, arr); }
+      arr.push(local.length);
+      // Inner: this point sits inside another part when the heart is closed.
+      let inner = 0;
+      for (let pj = 0; pj < NPART; pj++) { if (pj !== pi && partSDF(pj, x, y, z) < -0.012) { inner = 1; break; } }
+      local.push([x, y, z, nx, ny, nz, pi, inner, sub]);
+    }
+    for (const p of local) pts.push(p);
+  }
+
+  const COUNT = pts.length;
+  window.__count = COUNT;
+  const aPos = new Float32Array(COUNT * 3), aNormal = new Float32Array(COUNT * 3);
+  const aInfo = new Float32Array(COUNT * 4), aColor = new Float32Array(COUNT * 3), aSeed = new Float32Array(COUNT * 4);
+
+  const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const C_CRIM = hex('#B8142F'), C_WINE = hex('#6E0D22'), C_ROSE = hex('#DC4560'), C_BLUSH = hex('#EE8C9B');
+  const C_RED = hex('#C81E3A'), C_COB = hex('#2A4BD7'), C_NAVY = hex('#1A2C8C'), C_PERI = hex('#6F86EE'), C_ICE = hex('#A3B3F4');
+  const C_INNER = hex('#E8788A');
+
+  function dist2Seg(x, y, ax, ay, bx, by) {
+    const px = x - ax, py = y - ay, vx = bx - ax, vy = by - ay;
+    const h = clamp((px * vx + py * vy) / (vx * vx + vy * vy), 0, 1);
+    return Math.hypot(px - vx * h, py - vy * h);
+  }
+  function pickColor(p) {
+    const [x, y, z, , , , part, inner, sub] = p;
+    const r = rand();
+    if (inner) return mix3(C_INNER, C_ROSE, rand() * 0.55);
+    if (sub === 1) return r < 0.55 ? mix3(C_COB, C_NAVY, rand() * 0.8) : r < 0.85 ? C_PERI : C_ICE;
+    if (sub === 2) return r < 0.6 ? mix3(C_RED, C_WINE, rand() * 0.5) : r < 0.88 ? C_ROSE : C_BLUSH;
+    // Coronary vessels traced over the ventricles: anterior descending + a diagonal branch.
+    if (part <= 1 && z > 0.05) {
+      const dc = Math.min(dist2Seg(x, y, 0.02, 0.02, 0.36, -0.55) , dist2Seg(x, y, 0.36, -0.55, 0.62, -1.0),
+                          dist2Seg(x, y, 0.18, -0.26, 0.62, -0.42));
+      if (dc < 0.032) return r < 0.7 ? mix3(C_COB, C_NAVY, rand() * 0.6) : C_PERI;
+    }
+    const atria = part === 2 || part === 3;
+    if (r < (atria ? 0.48 : 0.62)) return mix3(C_CRIM, C_WINE, rand() * 0.8);
+    if (r < 0.88) return mix3(C_CRIM, C_ROSE, rand() * 0.8);
+    if (r < 0.96) return mix3(C_ROSE, C_BLUSH, rand() * 0.6);
+    return C_WINE;
+  }
+
+  for (let i = 0; i < COUNT; i++) {
+    const p = pts[i];
+    aPos.set([p[0], p[1], p[2]], i * 3);
+    aNormal.set([p[3], p[4], p[5]], i * 3);
+    aColor.set(pickColor(p), i * 3);
+    const filled = rand() < 0.26;
+    aSeed[i * 4] = rand() * Math.PI * 2;
+    aSeed[i * 4 + 1] = filled ? (0.0062 + rand() * 0.003) : (0.0106 + rand() * 0.0040);
+    aSeed[i * 4 + 2] = (rand() - 0.5) * 0.8;
+    aSeed[i * 4 + 3] = filled ? 1 : 0;
+    aInfo[i * 4] = p[6]; aInfo[i * 4 + 1] = p[7]; aInfo[i * 4 + 2] = p[8]; aInfo[i * 4 + 3] = rand();
+  }
+
+  const VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec2 aTriVert;
+  layout(location = 1) in vec3 aBary;
+  layout(location = 2) in vec3 aPos;
+  layout(location = 3) in vec3 aNormal;
+  layout(location = 4) in vec4 aInfo;   // part, inner, sub, rnd
+  layout(location = 5) in vec3 aColor;
+  layout(location = 6) in vec4 aSeed;   // phase, size, tilt, filled
+
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  uniform float uTime;
+  uniform vec3 uOffset;
+  uniform float uScale;
+  uniform vec2 uRot;
+  uniform vec3 uPartOff[6];
+  uniform float uExplode;
+  uniform float uTau;
+  uniform float uPeriod;
+  uniform vec4 uTrail[8];
+  uniform float uAspect;
+
+  out vec3 vBary;
+  out vec3 vColor;
+  out float vWire;
+  out float vAlpha;
+
+  const vec3 BG = vec3(0.945, 0.953, 0.965);
+  const vec3 VIVID = vec3(0.90, 0.10, 0.22);
+  const vec3 COBALT = vec3(0.16, 0.29, 0.84);
+
+  vec3 rotB(vec3 p) {
+    float cy = cos(uRot.x), sy = sin(uRot.x);
+    p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    float cx = cos(uRot.y), sx = sin(uRot.y);
+    return vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
+  }
+  // Lub-dub envelopes: a fast rise and a soft decay, and a spring that overshoots and settles.
+  float env(float x) { return x < 0.0 ? 0.0 : (x / 0.07) * exp(1.0 - x / 0.07); }
+  float spring(float x) { return x < 0.0 ? 0.0 : sin(6.2831853 * x / 0.46) * exp(-5.5 * x); }
+  float lubdub(float t) { return env(t) + 0.6 * env(t - 0.30); }
+  float burstOf(float t) { return spring(t) + 0.55 * spring(t - 0.30); }
+
+  void main() {
+    float phase = aSeed.x;
+    float tilt = aSeed.z;
+    bool filled = aSeed.w > 0.5;
+    int part = int(aInfo.x + 0.5);
+    float inner = aInfo.y;
+
+    // The beat travels from the base of the heart down to the apex.
+    float delay = (0.7 - aPos.y) * 0.045;
+    float tv = uTau - delay;
+    float pulse = lubdub(tv) + lubdub(tv + uPeriod);
+    float atr = env(uTau + 0.16) + env(uTau + 0.16 - uPeriod);
+    float burst = burstOf(tv) + burstOf(tv + uPeriod);
+    float beatAmt = part <= 1 ? pulse : (part <= 3 ? atr * 0.85 + pulse * 0.25 : pulse * 0.55);
+
+    vec3 lp = aPos * (1.0 + 0.030 * beatAmt) + uPartOff[part];
+    vec3 bLocal = rotB(lp);
+    vec3 worldPos = bLocal * uScale + uOffset;
+    vec3 nW = normalize(rotB(aNormal));
+
+    vec3 nV = normalize(mat3(uView) * nW);
+    float ndv = nV.z;
+    vec4 viewCenter = uView * vec4(worldPos, 1.0);
+    vec4 clipCenter = uProj * viewCenter;
+    vec2 ndc = clipCenter.xy / max(clipCenter.w, 0.001);
+
+    // Cursor: an 8-sample trail in screen space, front-facing triangles only.
+    float excite = 0.0;
+    vec2 dh = ndc - uTrail[0].xy; dh.x *= uAspect;
+    vec2 pushDir = dh / max(length(dh), 1e-3);
+    pushDir.x /= uAspect;
+    for (int i = 0; i < 8; i++) {
+      vec4 tr = uTrail[i];
+      if (tr.z > 0.001) {
+        vec2 diff = ndc - tr.xy; diff.x *= uAspect;
+        excite = max(excite, smoothstep(tr.w, 0.0, length(diff)) * tr.z);
+      }
+    }
+    excite *= smoothstep(-0.05, 0.35, ndv) * mix(1.0, 0.0, inner * (1.0 - uExplode));
+    float eP = pow(excite, 1.25);
+    float bPos = max(burst, -0.3);
+    if (excite > 0.001) {
+      vec3 jit = vec3(sin(phase * 13.0 + uTime * 2.2), cos(phase * 9.0 - uTime * 1.9), sin(phase * 6.0 + uTime * 1.3));
+      worldPos += (nW * (0.05 + 0.36 * bPos) + jit * 0.03 * (0.4 + max(burst, 0.0))) * eP * uScale;
+      viewCenter = uView * vec4(worldPos, 1.0);
+    }
+
+    float sc = aSeed.y;
+    sc *= 1.0 + 0.32 * pulse;
+    sc *= 1.0 + eP * (0.5 + 1.45 * max(burst, 0.0)) * (filled ? 1.35 : 1.0);
+
+    float spin = tilt * (1.0 - eP * 0.6) + sin(uTime * 0.5 + phase) * 0.10 + eP * burst * 1.4 * sign(tilt);
+    float cs = cos(spin), sn = sin(spin);
+    viewCenter.xy += vec2(aTriVert.x * cs - aTriVert.y * sn, aTriVert.x * sn + aTriVert.y * cs) * sc;
+    gl_Position = uProj * viewCenter;
+    gl_Position.xy += pushDir * eP * (0.008 + 0.05 * max(burst, 0.0)) * gl_Position.w;
+    vBary = aBary;
+
+    // Light paper-white studio: key from the upper left, back faces fade into the paper.
+    float facing = smoothstep(-0.45, 0.55, ndv);
+    float rim = pow(1.0 - abs(ndv), 2.0);
+    float key = clamp(dot(nV, normalize(vec3(-0.45, 0.6, 0.66))), 0.0, 1.0);
+    float centerZ = (uView * vec4(uOffset, 1.0)).z;
+    float depthT = smoothstep(centerZ - 1.3, centerZ + 1.0, viewCenter.z);
+
+    vec3 col = aColor * mix(0.62, 1.10, key);
+    col = mix(col, aColor * 0.55, rim * 0.45 * facing);
+    col = mix(col, min(aColor * 1.22 + 0.04, vec3(1.0)), pulse * 0.45);
+    col = mix(BG, col, mix(0.35, 1.0, facing) * mix(0.72, 1.0, depthT));
+    float alpha = mix(0.07, 0.96, facing) * mix(0.7, 1.0, depthT);
+
+    float cobSel = step(0.80, fract(phase * 2.71));
+    vec3 hot = mix(VIVID, COBALT, cobSel);
+    if (aInfo.z > 0.5 && aInfo.z < 1.5) hot = mix(COBALT, VIVID, step(0.5, fract(phase * 2.71)));
+    col = mix(col, hot, smoothstep(0.08, 0.5, excite));
+    alpha = mix(alpha, 1.0, smoothstep(0.05, 0.4, excite));
+    vWire = filled ? 0.0 : 1.0;
+    if (!filled) vWire = 1.0 - smoothstep(0.35, 0.9, excite) * step(0.45, fract(phase * 1.93));
+
+    alpha *= mix(1.0, smoothstep(0.08, 0.6, uExplode), inner);
+    vColor = col;
+    vAlpha = alpha;
+  }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  in vec3 vBary;
+  in vec3 vColor;
+  in float vWire;
+  in float vAlpha;
+  uniform float uLineW;
+  out vec4 o;
+  void main() {
+    vec3 px = vBary / max(fwidth(vBary), vec3(1e-5));
+    float dmin = min(min(px.x, px.y), px.z);
+    float outer = clamp(dmin + 0.5, 0.0, 1.0);
+    float ring = 1.0 - smoothstep(uLineW - 0.55, uLineW + 0.55, dmin);
+    float mask = outer * mix(1.0, ring, vWire);
+    float a = mask * vAlpha;
+    if (a < 0.004) discard;
+    o = vec4(vColor * a, a);
+  }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  const U = {};
+  for (let i = 0; i < gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i++) {
+    const info = gl.getActiveUniform(prog, i);
+    U[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, info.name);
+  }
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  function bindAttr(loc, data, size, divisor) {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    if (divisor > 0) gl.vertexAttribDivisor(loc, divisor);
+  }
+  bindAttr(0, new Float32Array([0, 1.1547, -1, -0.5774, 1, -0.5774]), 2, 0);
+  bindAttr(1, new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), 3, 0);
+  bindAttr(2, aPos, 3, 1);
+  bindAttr(3, aNormal, 3, 1);
+  bindAttr(4, aInfo, 4, 1);
+  bindAttr(5, aColor, 3, 1);
+  bindAttr(6, aSeed, 4, 1);
+
+  function perspective(fovRad, asp, near, far) {
+    const f = 1.0 / Math.tan(fovRad * 0.5), nf = 1.0 / (near - far);
+    return new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, (2 * far * near) * nf, 0]);
+  }
+  function lookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * eye[0] + xy * eye[1] + xz * eye[2]), -(yx * eye[0] + yy * eye[1] + yz * eye[2]), -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1]);
+  }
+  function mulVec(m, v) {
+    return [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12] * v[3], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13] * v[3],
+            m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14] * v[3], m[3] * v[0] + m[7] * v[1] + m[11] * v[2] + m[15] * v[3]];
+  }
+  function rotJS(p, yaw, pitch) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const x = p[0] * cy + p[2] * sy, z0 = -p[0] * sy + p[2] * cy, y0 = p[1];
+    const cx = Math.cos(pitch), sx = Math.sin(pitch);
+    return [x, y0 * cx - z0 * sx, y0 * sx + z0 * cx];
+  }
+
+  let fbW = 1, fbH = 1, aspect = 1.6, dpr = 1, W = 1, H = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    fbW = Math.max(1, Math.round(W * dpr)); fbH = Math.max(1, Math.round(H * dpr));
+    canvas.width = fbW; canvas.height = fbH; aspect = fbW / fbH;
+    ov.width = fbW; ov.height = fbH;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ---------------- Exploded-diagram offsets and labels ---------------- */
+  const EXPLODE_DIR = [
+    [0.56, -0.30, -0.14], [-0.46, -0.38, 0.44], [0.56, 0.36, -0.30],
+    [-0.56, 0.26, 0.12], [-0.10, 0.56, -0.20], [0.28, 0.42, 0.40],
+  ];
+  const STAGGER = [0.00, 0.04, 0.10, 0.12, 0.18, 0.20];
+  const LABELS = [
+    { part: 4, p: [-0.30, 1.20, 0.10], side: -1, text: 'Aorta' },
+    { part: 3, p: [-1.05, 0.25, 0.15], side: -1, text: 'Right atrium' },
+    { part: 1, p: [-0.60, -0.50, 0.50], side: -1, text: 'Right ventricle' },
+    { part: 5, p: [0.80, 0.80, -0.10], side: 1, text: 'Pulmonary artery' },
+    { part: 2, p: [0.95, 0.30, -0.10], side: 1, text: 'Left atrium' },
+    { part: 0, p: [0.80, -0.70, 0.35], side: 1, text: 'Left ventricle' },
+  ];
+  for (const L of LABELS) { const q = project(L.part, L.p); L.a = [q[0], q[1], q[2]]; }
+
+  /* ---------------- Heart rhythm: bpm drifts up while the cursor rests on the heart ---------------- */
+  const BASE_BPM = 62, HOVER_BPM = 12;
+  function ecg(tau) {
+    const g = (x, m, s) => Math.exp(-((x - m) / s) * ((x - m) / s));
+    return 0.12 * g(tau, -0.17, 0.028) - 0.10 * g(tau, -0.026, 0.009) + 1.0 * g(tau, 0, 0.012)
+         - 0.26 * g(tau, 0.026, 0.010) + 0.26 * g(tau, 0.27, 0.052);
+  }
+  function tauOf(ph, per) { let tau = (ph - Math.floor(ph)) * per; if (tau > per * 0.62) tau -= per; return tau; }
+
+  // History of (time, phase, bpm) used by the ECG trace. Capture mode precomputes it in fixed steps.
+  let histT = [], histP = [], histB = [];
+  function histAt(s) {
+    const n = histT.length;
+    if (n === 0) return [0, BASE_BPM];
+    if (s <= histT[0]) return [histP[0] - (histT[0] - s) * histB[0] / 60, histB[0]];
+    if (s >= histT[n - 1]) return [histP[n - 1] + (s - histT[n - 1]) * histB[n - 1] / 60, histB[n - 1]];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (histT[m] <= s) lo = m; else hi = m; }
+    const u = (s - histT[lo]) / Math.max(1e-6, histT[hi] - histT[lo]);
+    return [lerp(histP[lo], histP[hi], u), lerp(histB[lo], histB[hi], u)];
+  }
+
+  const ECG_SPAN = 5.0;
+  function drawOverlay(now, labelsIn, labelPts) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // ECG hairline trace along the foot of the page.
+    const x0 = W * 0.06, x1 = W - W * 0.06 - 104, base = H - 50, amp = 30;
+    ctx.lineWidth = 1.25; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const gr = ctx.createLinearGradient(x0, 0, x1, 0);
+    gr.addColorStop(0, 'rgba(15,22,35,0)'); gr.addColorStop(0.35, 'rgba(15,22,35,0.42)'); gr.addColorStop(1, 'rgba(15,22,35,0.85)');
+    ctx.strokeStyle = gr;
+    ctx.beginPath();
+    const step = 0.75;
+    let hy = base;
+    for (let x = x0; x <= x1 + 0.01; x += step) {
+      const s = now - ECG_SPAN * (x1 - x) / (x1 - x0);
+      const h = histAt(s);
+      const y = base - ecg(tauOf(h[0], 60 / h[1])) * amp;
+      if (x === x0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      hy = y;
+    }
+    ctx.stroke();
+    // Faint baseline continues to the readout; the head dot carries the beat.
+    ctx.strokeStyle = 'rgba(15,22,35,0.10)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1 + 10, base); ctx.lineTo(x1 + 22, base); ctx.stroke();
+    ctx.fillStyle = 'rgba(184,20,47,0.16)';
+    ctx.beginPath(); ctx.arc(x1, hy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#B8142F';
+    ctx.beginPath(); ctx.arc(x1, hy, 2.6, 0, Math.PI * 2); ctx.fill();
+
+    // Exploded-diagram leader labels.
+    if (labelsIn > 0.001) {
+      ctx.font = '500 12.5px Geist, sans-serif';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < LABELS.length; i++) {
+        const L = LABELS[i], P = labelPts[i];
+        const a = clamp(labelsIn * 1.6 - i * 0.1, 0, 1);
+        if (a <= 0) continue;
+        const len = 46 * a;
+        const ex = P[0] + L.side * len, ey = P[1];
+        ctx.strokeStyle = `rgba(15,22,35,${0.45 * a})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.fillStyle = `rgba(15,22,35,${a})`;
+        ctx.beginPath(); ctx.arc(P[0], P[1], 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = L.side < 0 ? 'right' : 'left';
+        ctx.fillText(L.text, ex + L.side * 9, ey + 0.5);
+      }
+    }
+  }
+
+  function updateDOM(p) {
+    const out = smoothstep(0.02, 0.32, p);
+    l1.style.opacity = (1 - out).toFixed(3);
+    l1.style.transform = `translateY(${(-out * 46).toFixed(1)}px)`;
+    l2.style.opacity = (1 - out).toFixed(3);
+    l2.style.transform = `translateY(${(out * 46).toFixed(1)}px)`;
+    lede.style.opacity = (1 - smoothstep(0.0, 0.22, p)).toFixed(3);
+    lede.style.transform = `translateY(${(out * 30).toFixed(1)}px)`;
+    lede.style.pointerEvents = out < 0.5 ? 'auto' : 'none';
+    const s2 = smoothstep(0.50, 0.86, p);
+    sec2.style.opacity = s2.toFixed(3);
+    sec2.style.transform = `translateY(calc(-50% + ${lerp(26, 0, s2).toFixed(1)}px))`;
+  }
+
+  const partOff = new Float32Array(NPART * 3);
+  let lastBpm = -1;
+  function renderFrame(t, p, trailFlat, phase, bpm) {
+    updateDOM(p);
+    const period = 60 / bpm;
+    const tau = (phase - Math.floor(phase)) * period;
+    const act = smoothstep(0.0, 1.0, p);
+    let explodeAll = 0;
+    for (let k = 0; k < NPART; k++) {
+      const u = clamp((p - 0.06 - STAGGER[k]) / 0.66, 0, 1);
+      const e = u <= 0 ? 0 : easeOutBack(u);
+      explodeAll = Math.max(explodeAll, Math.min(1, u * 1.4));
+      partOff[k * 3] = EXPLODE_DIR[k][0] * e; partOff[k * 3 + 1] = EXPLODE_DIR[k][1] * e; partOff[k * 3 + 2] = EXPLODE_DIR[k][2] * e;
+    }
+    const offX = lerp(0.30, 1.00, act), offY = lerp(-0.24, -0.12, act), scale = lerp(1.0, 0.78, act);
+    const yaw = -0.16 + Math.sin(t * 0.45) * 0.07 + act * 0.42;
+    const pitch = 0.05 + Math.sin(t * 0.37 + 1.0) * 0.02 + act * 0.08;
+
+    const proj = perspective(42 * Math.PI / 180, aspect, 0.1, 40.0);
+    const view = lookAt([0, 0, 5.4], [0, 0, 0], [0, 1, 0]);
+
+    gl.viewport(0, 0, fbW, fbH);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(prog);
+    gl.bindVertexArray(vao);
+    gl.uniformMatrix4fv(U.uProj, false, proj);
+    gl.uniformMatrix4fv(U.uView, false, view);
+    gl.uniform1f(U.uTime, t);
+    gl.uniform3f(U.uOffset, offX, offY, 0);
+    gl.uniform1f(U.uScale, scale);
+    gl.uniform2f(U.uRot, yaw, pitch);
+    gl.uniform3fv(U.uPartOff, partOff);
+    gl.uniform1f(U.uExplode, explodeAll);
+    gl.uniform1f(U.uTau, tau);
+    gl.uniform1f(U.uPeriod, period);
+    gl.uniform4fv(U.uTrail, trailFlat);
+    gl.uniform1f(U.uAspect, aspect);
+    gl.uniform1f(U.uLineW, 0.9 * dpr + 0.3);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, COUNT);
+
+    const toScreen = (lp) => {
+      const r = rotJS(lp, yaw, pitch);
+      const c = mulVec(proj, mulVec(view, [r[0] * scale + offX, r[1] * scale + offY, r[2] * scale, 1]));
+      return [(c[0] / c[3] * 0.5 + 0.5) * W, (0.5 - c[1] / c[3] * 0.5) * H];
+    };
+    // Contact shadow on the floor below the apex, breathing with the beat.
+    const pulse = Math.exp(-Math.pow((tau - 0.07) / 0.09, 2)) + 0.6 * Math.exp(-Math.pow((tau - 0.37) / 0.09, 2));
+    const sp = toScreen([0.15, -1.32, -0.05]);
+    const sw = 330 * scale * (H / 900) * (1 - 0.04 * pulse) * (1 + act * 0.5);
+    shadowEl.style.width = sw.toFixed(1) + 'px';
+    shadowEl.style.height = (sw * 0.15).toFixed(1) + 'px';
+    shadowEl.style.opacity = (1 - act * 0.55).toFixed(3);
+    shadowEl.style.transform = `translate(${(sp[0] - sw / 2).toFixed(1)}px, ${(sp[1] + 18 * (1 + act) - sw * 0.075).toFixed(1)}px)`;
+
+    const labelPts = LABELS.map(L => {
+      const o = L.part * 3;
+      return toScreen([L.a[0] + partOff[o], L.a[1] + partOff[o + 1], L.a[2] + partOff[o + 2]]);
+    });
+    drawOverlay(t, smoothstep(0.62, 0.95, p), labelPts);
+
+    const bi = Math.round(bpm);
+    if (bi !== lastBpm) { bpmN.textContent = String(bi); lastBpm = bi; }
+  }
+
+  const trailData = new Float32Array(8 * 4);
+  const TRAIL_DT = 0.055;
+  function trailPower(i) { return Math.pow(1.0 - i / 8, 1.4); }
+  function trailRadius(i) { return 0.25 - i * 0.011; }
+
+  /* ---------------- Recording timeline (pure function of t) ---------------- */
+  const KEYS = [
+    [0.00, 0.640, 0.620], [0.95, 0.620, 0.450], [1.90, 0.500, 0.620],
+    [2.80, 0.430, 0.420], [3.50, 0.590, 0.360], [4.30, 0.860, 0.250],
+    [5.80, 0.860, 0.250], [6.55, 0.700, 0.700], [7.40, 0.690, 0.720],
+  ];
+  function evalCaptureCursor(t) {
+    let k = 0;
+    while (k < KEYS.length - 2 && t > KEYS[k + 1][0]) k++;
+    const a = KEYS[k], b = KEYS[k + 1];
+    const u = smoothstep(a[0], b[0], t);
+    const bow = Math.sin(u * Math.PI) * 0.03 * (k % 2 ? -1 : 1);
+    const power = (1.0 - smoothstep(3.55, 4.15, t)) + smoothstep(6.0, 6.55, t);
+    return { sx: lerp(a[1], b[1], u) + bow * 0.6, sy: lerp(a[2], b[2], u) + bow, power: Math.min(1, power) };
+  }
+  function evalCaptureScroll(t) { return smoothstep(3.6, 5.7, t); }
+  function captureHover(t) { return smoothstep(0.1, 0.8, t) * (1 - smoothstep(3.5, 4.1, t)) + 0.7 * smoothstep(6.0, 6.6, t); }
+
+  if (IS_CAPTURE) {
+    // Integrate bpm -> phase in fixed 1/240 s steps from t = -6 s, then align a lub to t = 0.12 s.
+    const dt = 1 / 240, T0 = -6, T1 = 7.6;
+    let b = BASE_BPM, ph = 0;
+    for (let s = T0; s <= T1 + 1e-9; s += dt) {
+      histT.push(s); histP.push(ph); histB.push(b);
+      const target = BASE_BPM + HOVER_BPM * (s > 0 ? captureHover(s) : 0);
+      b += (target - b) * (1 - Math.exp(-dt / 0.9));
+      ph += dt * b / 60;
+    }
+    const shift = histAt(0.12)[0] - Math.floor(histAt(0.12)[0]);
+    for (let i = 0; i < histP.length; i++) histP[i] -= shift;
+  }
+
+  window.__seek = function(t) {
+    const p = evalCaptureScroll(t);
+    const cNow = evalCaptureCursor(t);
+    for (let i = 0; i < 8; i++) {
+      const ci = evalCaptureCursor(Math.max(0, t - i * TRAIL_DT));
+      trailData[i * 4] = ci.sx * 2.0 - 1.0;
+      trailData[i * 4 + 1] = 1.0 - ci.sy * 2.0;
+      trailData[i * 4 + 2] = trailPower(i) * ci.power;
+      trailData[i * 4 + 3] = trailRadius(i);
+    }
+    capCursor.style.opacity = '1';
+    capCursor.style.transform = `translate(${(cNow.sx * W - 4).toFixed(1)}px, ${(cNow.sy * H - 3).toFixed(1)}px)`;
+    const h = histAt(t);
+    renderFrame(t, p, trailData, h[0], h[1]);
+  };
+
+  let fontsReady = false;
+  window.__ready = () => fontsReady;
+
+  if (!IS_CAPTURE) {
+    let mx = 0, my = 0, mouseActive = false;
+    let cx = 0.3, cy = -0.1, power = 0, hover = 0, bpm = BASE_BPM, phase = 0.35;
+    let smoothScroll = 0, targetScroll = 0, lastTs = performance.now(), elapsed = 0;
+    const hist = [];
+    window.addEventListener('pointermove', (e) => {
+      mx = (e.clientX / W) * 2.0 - 1.0;
+      my = 1.0 - (e.clientY / H) * 2.0;
+      mouseActive = true;
+    });
+    document.documentElement.addEventListener('pointerleave', () => { mouseActive = false; });
+    window.addEventListener('blur', () => { mouseActive = false; });
+    function updateScrollTarget() {
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      targetScroll = clamp(window.scrollY / maxS, 0, 1);
+    }
+    window.addEventListener('scroll', updateScrollTarget, { passive: true });
+    document.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: parseFloat(a.dataset.scroll || '0') * maxS, behavior: 'smooth' });
+    }));
+    // Seed the ECG history so the trace is full on load.
+    for (let s = -ECG_SPAN - 0.5; s < 0; s += 1 / 60) { histT.push(s); histP.push(phase + s * BASE_BPM / 60); histB.push(BASE_BPM); }
+
+    function sampleHist(time) {
+      for (let k = hist.length - 1; k > 0; k--) {
+        const a = hist[k - 1], b = hist[k];
+        if (a.t <= time) {
+          const u = (time - a.t) / Math.max(1e-4, b.t - a.t);
+          return [lerp(a.x, b.x, clamp(u, 0, 1)), lerp(a.y, b.y, clamp(u, 0, 1))];
+        }
+      }
+      return hist.length ? [hist[0].x, hist[0].y] : [cx, cy];
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now; elapsed += dt;
+      smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-6.5 * dt));
+      const tx = mouseActive ? mx : 0.30 + Math.cos(elapsed * 0.5) * 0.16;
+      const ty = mouseActive ? my : -0.12 + Math.sin(elapsed * 0.7) * 0.22;
+      const tp = mouseActive ? 1.0 : 0.6 * (1 - smoothstep(0.3, 0.6, smoothScroll));
+      const kf = 1 - Math.exp(-16 * dt);
+      cx += (tx - cx) * kf; cy += (ty - cy) * kf;
+      power += (tp - power) * (1 - Math.exp(-5 * dt));
+      // Hovering the heart lifts the rate a little; it eases back when you leave.
+      const hx = (cx - lerp(0.12, 0.30, smoothScroll)) * aspect, hy = cy + 0.08;
+      const onHeart = mouseActive && Math.hypot(hx * 0.9, hy) < 0.62 ? 1 : 0;
+      hover += (onHeart - hover) * (1 - Math.exp(-dt / 0.6));
+      bpm += (BASE_BPM + HOVER_BPM * hover - bpm) * (1 - Math.exp(-dt / 0.9));
+      phase += dt * bpm / 60;
+      histT.push(elapsed); histP.push(phase); histB.push(bpm);
+      while (histT.length > 2 && histT[0] < elapsed - ECG_SPAN - 1) { histT.shift(); histP.shift(); histB.shift(); }
+      hist.push({ t: elapsed, x: cx, y: cy });
+      while (hist.length > 2 && hist[0].t < elapsed - 0.6) hist.shift();
+      for (let i = 0; i < 8; i++) {
+        const s = sampleHist(elapsed - i * TRAIL_DT);
+        trailData[i * 4] = s[0]; trailData[i * 4 + 1] = s[1];
+        trailData[i * 4 + 2] = trailPower(i) * power;
+        trailData[i * 4 + 3] = trailRadius(i);
+      }
+      renderFrame(elapsed, smoothScroll, trailData, phase, bpm);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  Promise.all([
+    document.fonts.load('400 40px "Instrument Serif"'), document.fonts.load('italic 400 40px "Instrument Serif"'),
+    document.fonts.load('500 12.5px Geist'), document.fonts.load('400 14px Geist'), document.fonts.load('400 26px "Geist Mono"'),
+  ]).catch(() => {}).then(() => document.fonts.ready).then(() => { fontsReady = true; if (IS_CAPTURE) window.__seek(0); });
+})();
+</script>
+</body>
+</html>

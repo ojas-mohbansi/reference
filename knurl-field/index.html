@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Knurl Field — Anodized Aluminum Pocket Synthesizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #202124; background: #EAE6DE; overflow-x: hidden;
+  }
+
+  /* ── V4 CINEMA MACRO POCKET SYNTHESIZER HERO (100vh) ── */
+  .stage { position: relative; width: 100%; height: 100vh; min-height: 760px; overflow: hidden; background: #DED8CC; user-select: none; }
+
+  .photo-stage {
+    position: absolute; left: 50%; top: 50%;
+    width: max(100vw, 179.17vh); height: max(100vh, 55.81vw);
+    will-change: transform; transform-origin: center center;
+  }
+  .synth-photo { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+
+  canvas#speakerWaves {
+    position: absolute; left: 22.8%; top: 30.8%; width: 13.5%; height: 24.0%;
+    z-index: 10; pointer-events: none;
+  }
+
+  .oled-slot {
+    position: absolute;
+    left: 34.45%; top: 32.35%; width: 15.65%; height: 15.25%;
+    border-radius: 5px; overflow: hidden; z-index: 12; pointer-events: none;
+  }
+  .oled-slot::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(132deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 44%);
+  }
+  canvas#oled { width: 100%; height: 100%; display: block; }
+
+  canvas.rot-knob {
+    position: absolute; width: 4.55%; height: 8.15%;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    z-index: 15; pointer-events: none; will-change: transform;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+
+  .key-press {
+    position: absolute; width: 4.45%; height: 8.4%;
+    transform: translate(-50%, -50%); border-radius: 4px;
+    z-index: 14; cursor: pointer; opacity: 0; transition: opacity 0.06s;
+    background: linear-gradient(180deg, rgba(20,18,14,0.28) 0%, rgba(20,18,14,0.06) 55%, rgba(255,95,36,0.16) 100%);
+    box-shadow: inset 0 4px 8px rgba(0,0,0,0.34);
+  }
+  .key-press.on { opacity: 1; }
+  .key-led {
+    position: absolute; left: 50%; bottom: 14%; width: 8px; height: 8px; border-radius: 50%;
+    transform: translateX(-50%); background: #FF551E;
+    box-shadow: 0 0 14px 4px rgba(255, 85, 30, 0.92);
+  }
+
+  .hw-cursor {
+    position: absolute; left: 0; top: 0; z-index: 26; pointer-events: none; will-change: transform;
+    width: 26px; height: 26px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.34));
+  }
+
+  .brand { position: absolute; left: 52px; top: 42px; z-index: 40; }
+  .brand-row { display: flex; align-items: center; gap: 16px; }
+  .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: #FF4D1A; flex-shrink: 0; }
+  .brand h1 { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: #202124; }
+  .brand p  { font-size: 20px; font-weight: 400; color: #565654; margin-top: 10px; margin-left: 30px; }
+
+  .top-buy { position: absolute; right: 52px; top: 44px; z-index: 40; display: flex; align-items: center; gap: 22px; }
+  .top-buy span { font-size: 40px; font-weight: 500; letter-spacing: -0.02em; color: #202124; }
+  .order-btn {
+    padding: 17px 30px; border-radius: 8px; border: none; background: #FF4D1A; color: #FFFFFF;
+    font: 600 18px/1 'Inter', sans-serif; cursor: pointer; text-decoration: none;
+  }
+
+  .modes { position: absolute; left: 52px; bottom: 44px; z-index: 40; display: flex; gap: 36px; }
+  .m-btn {
+    background: none; border: none; padding: 0 0 8px; cursor: pointer;
+    font: 500 20px/1 'Inter', sans-serif; color: #636360;
+    border-bottom: 2.5px solid transparent; transition: color 0.25s, border-color 0.25s;
+  }
+  .m-btn.active { color: #1E1F22; border-bottom-color: #FF4D1A; }
+
+  .sound-pill {
+    position: absolute; right: 52px; bottom: 44px; z-index: 40;
+    padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(32,33,36,0.22);
+    background: rgba(255,255,255,0.58); color: #202124; font: 500 14px/1 'Inter', sans-serif;
+    cursor: pointer; backdrop-filter: blur(8px);
+  }
+
+  /* ── COMPLETE INDUSTRIAL HARDWARE SECTIONS BELOW THE FOLD ── */
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 { font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 16px; }
+  .sec-lead { font-size: 17px; color: #565654; max-width: 540px; line-height: 1.6; margin-bottom: 52px; }
+
+  .arch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .arch-card { background: #F5F2EC; border: 1px solid rgba(32,33,36,0.1); border-radius: 14px; padding: 32px; }
+  .arch-card h3 { font-size: 22px; font-weight: 600; margin-bottom: 10px; }
+  .arch-card p { font-size: 15px; color: #565654; line-height: 1.6; }
+
+  .specs-band { background: #1C1D20; color: #F2F0EB; }
+  .spec-list { border-top: 1px solid rgba(255,255,255,0.14); }
+  .spec-row {
+    display: grid; grid-template-columns: 280px 1fr; gap: 32px;
+    padding: 22px 0; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 16px;
+  }
+  .spec-row span { color: #96989E; }
+
+  .order-card {
+    background: #F5F2EC; border-radius: 18px; padding: 48px;
+    display: flex; justify-content: space-between; align-items: center; gap: 36px;
+    border: 1px solid rgba(32,33,36,0.1);
+  }
+  .order-card h3 { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 8px; }
+  .order-card p { font-size: 16px; color: #565654; }
+
+  footer { background: #141518; color: #8A8C92; padding: 48px; font-size: 14px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; }
+
+  @media (max-width: 960px) {
+    .arch-grid, .spec-row { grid-template-columns: 1fr; gap: 8px; }
+    .order-card { flex-direction: column; align-items: flex-start; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<section class="stage" id="hero">
+  <div class="photo-stage" id="photoStage">
+    <img class="synth-photo" id="synthPhoto" src="./assets/knurl_synth_plate.jpg" alt="Knurl Field Pocket Synthesizer" />
+    <canvas id="speakerWaves" width="240" height="240"></canvas>
+
+    <div class="oled-slot">
+      <canvas id="oled" width="480" height="260"></canvas>
+    </div>
+
+    <canvas class="rot-knob" id="kn0" width="120" height="120" style="left:54.1%; top:39.5%;"></canvas>
+    <canvas class="rot-knob" id="kn1" width="120" height="120" style="left:60.0%; top:39.5%;"></canvas>
+    <canvas class="rot-knob" id="kn2" width="120" height="120" style="left:65.8%; top:39.5%;"></canvas>
+    <canvas class="rot-knob" id="kn3" width="120" height="120" style="left:71.7%; top:39.5%;"></canvas>
+
+    <div id="keyLayer"></div>
+
+    <svg class="hw-cursor" id="hwCursor" viewBox="0 0 24 24">
+      <path d="M4 2 L4 20 L9 15.5 L13.2 22 L15.6 20.6 L11.4 14.2 L18.5 14.2 Z" fill="#18191D" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div class="brand" id="brand">
+    <div class="brand-row"><span class="brand-dot"></span><h1>Knurl Field</h1></div>
+    <p>Anodized aluminum pocket synthesizer, 4-track tape loop</p>
+  </div>
+
+  <div class="top-buy">
+    <span>$490</span>
+    <a class="order-btn" href="#preorder">Order unit</a>
+  </div>
+
+  <div class="modes">
+    <button class="m-btn active" data-i="0">Warm saw</button>
+    <button class="m-btn" data-i="1">Glass FM</button>
+    <button class="m-btn" data-i="2">Tape chord</button>
+  </div>
+
+  <button class="sound-pill" id="audioToggle">Tap any key to play live synth</button>
+</section>
+
+<section class="section">
+  <h2 class="sec-h2">CNC-Milled Signal Path</h2>
+  <p class="sec-lead">Carved from a solid billet of bead-blasted 6061 aluminum with four color-anodized Hall-effect encoders and 24-hour USB-C battery life.</p>
+  <div class="arch-grid">
+    <article class="arch-card">
+      <h3>Three synthesis engines</h3>
+      <p>Switch instantly between dual-oscillator Warm Saw, 4-operator Glass FM, and dusty polyphonic Tape Chord memory.</p>
+    </article>
+    <article class="arch-card">
+      <h3>Four-track stereo tape</h3>
+      <p>Overdub loops up to six minutes per track with variable speed pitch-shifting and tactile reverse scrubbing.</p>
+    </article>
+    <article class="arch-card">
+      <h3>Low-profile scissor switches</h3>
+      <p>Custom 1.8 mm travel mechanical keys with warm recessed LEDs and crisp tactile snap across two octaves.</p>
+    </article>
+  </div>
+</section>
+
+<section class="specs-band">
+  <div class="section">
+    <h2 class="sec-h2" style="color:#F2F0EB;">Technical Specifications</h2>
+    <p class="sec-lead" style="color:#96989E;">Engineered in Stockholm for backpacks, flight trays, and desk rigs.</p>
+    <div class="spec-list">
+      <div class="spec-row"><span>Enclosure</span><div>CNC bead-blasted 6061-T6 aluminum unibody, 14 mm thin</div></div>
+      <div class="spec-row"><span>Encoders</span><div>4 diamond-knurled anodized aluminum endless rotary encoders</div></div>
+      <div class="spec-row"><span>Display</span><div>High-contrast 2.1" monochrome + amber/blue OLED oscilloscope</div></div>
+      <div class="spec-row"><span>Audio I/O</span><div>3.5 mm stereo line out, stereo line/mic in, USB-C audio &amp; MIDI</div></div>
+      <div class="spec-row"><span>Battery</span><div>24 hours continuous play via rechargeable Li-Po cell</div></div>
+      <div class="spec-row"><span>Weight</span><div>310 g including woven orange braided 3.5 mm studio cable</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="preorder">
+  <div class="order-card">
+    <div>
+      <h3>Batch 04 Ships In December</h3>
+      <p>Includes Knurl Field unit, braided orange studio cable, molded felt sleeve, and 2-year hardware warranty.</p>
+    </div>
+    <button class="order-btn" id="reserveUnit" style="white-space:nowrap;">Reserve Unit — $490</button>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="color:#F2F0EB;">Knurl Instruments</strong>
+    <span>© 2026 Knurl Audio AB · Stockholm, Sweden</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const photoStage = document.getElementById('photoStage');
+  const synthPhoto = document.getElementById('synthPhoto');
+  const oled = document.getElementById('oled').getContext('2d');
+  const spk = document.getElementById('speakerWaves').getContext('2d');
+  const knobs = [0,1,2,3].map((i) => document.getElementById('kn' + i));
+  const modes = [...document.querySelectorAll('.m-btn')];
+  const keyLayer = document.getElementById('keyLayer');
+  const hwCursor = document.getElementById('hwCursor');
+
+  const KNOB_CENTERS = [[0.541, 0.395], [0.600, 0.395], [0.658, 0.395], [0.717, 0.395]];
+  let knobsBaked = false;
+  function bakePhotographedKnobs() {
+    if (knobsBaked || !synthPhoto.complete || synthPhoto.naturalWidth === 0) return;
+    const nw = synthPhoto.naturalWidth, nh = synthPhoto.naturalHeight;
+    const rad = nw * 0.0225;
+    knobs.forEach((cv, i) => {
+      const ctx = cv.getContext('2d');
+      const [cx, cy] = KNOB_CENTERS[i];
+      ctx.save();
+      ctx.beginPath(); ctx.arc(60, 60, 58, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(synthPhoto, cx * nw - rad, cy * nh - rad, rad * 2, rad * 2, 0, 0, 120, 120);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.fillRect(57, 12, 6, 26);
+      ctx.restore();
+    });
+    knobsBaked = true;
+  }
+  synthPhoto.addEventListener('load', bakePhotographedKnobs);
+  if (synthPhoto.complete) bakePhotographedKnobs();
+
+  // Live optional WebAudio synth when user taps any key!
+  let audioCtx = null;
+  const SCALE_HZ = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25];
+  function playNote(idx, patchIdx) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = patchIdx === 0 ? 'sawtooth' : (patchIdx === 1 ? 'triangle' : 'sine');
+    osc.frequency.setValueAtTime(SCALE_HZ[idx % SCALE_HZ.length], now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.46);
+  }
+
+  let lastPatch = 0;
+  const keys = Array.from({ length: 10 }, (_, i) => {
+    const d = document.createElement('div');
+    d.className = 'key-press';
+    d.style.left = (28.2 + i * 4.86).toFixed(2) + '%';
+    d.style.top = '66.4%';
+    d.innerHTML = '<div class="key-led"></div>';
+    d.onclick = () => {
+      playNote(i, Math.max(0, lastPatch));
+      document.getElementById('audioToggle').textContent = `Played note ${i + 1}`;
+    };
+    keyLayer.appendChild(d);
+    return d;
+  });
+  document.getElementById('audioToggle').onclick = () => playNote(4, Math.max(0, lastPatch));
+  document.getElementById('reserveUnit').onclick = (e) => { e.target.textContent = 'Batch 04 spot reserved'; };
+
+  const PATCHES = [
+    { name: 'WARM SAW',   color: '#FF5B22', freq: 2.3, harm: 5.2, seq: [0, 2, 4, 5, 7, 5, 4, 2] },
+    { name: 'GLASS FM',   color: '#4B95FF', freq: 3.8, harm: 9.0, seq: [3, 6, 8, 9, 6, 4, 7, 5] },
+    { name: 'TAPE CHORD', color: '#F6C038', freq: 1.6, harm: 3.4, seq: [1, 4, 7, 9, 7, 4, 3, 0] },
+  ];
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+
+  const STEP = 3.0;
+  let lastPatchUI = -1;
+
+  function renderAt(t) {
+    bakePhotographedKnobs();
+    const total = STEP * 3;
+    const cyc = ((t % total) + total) % total;
+    const pIdx = Math.floor(cyc / STEP);
+    const patch = PATCHES[pIdx];
+    lastPatch = pIdx;
+
+    if (pIdx !== lastPatchUI) {
+      lastPatchUI = pIdx;
+      modes.forEach((b, i) => b.classList.toggle('active', i === pIdx));
+    }
+
+    const toMacro = ease(clamp((cyc - 2.35) / 0.85));
+    const toKeys  = ease(clamp((cyc - 5.45) / 0.85));
+    const backOut = ease(clamp((cyc - 8.10) / 0.85));
+
+    const camSc = lerp(lerp(lerp(1.01, 1.28, toMacro), 1.22, toKeys), 1.01, backOut);
+    const camX  = lerp(lerp(lerp(0, -82, toMacro), 68, toKeys), 0, backOut);
+    const camY  = lerp(lerp(lerp(0, 16, toMacro), -24, toKeys), 0, backOut);
+    const camR  = lerp(lerp(lerp(0, -1.3, toMacro), 0.9, toKeys), 0, backOut);
+    photoStage.style.transform = `translate(-50%, -50%) translate3d(${camX}px, ${camY}px, 0) scale(${camSc}) rotate(${camR}deg)`;
+
+    const angles = [
+      Math.sin(t * 1.9 + pIdx * 1.8) * 135,
+      Math.cos(t * 2.2 + pIdx * 1.1) * 115 - 20,
+      Math.sin(t * 1.4 + pIdx * 2.4) * 95 + 35,
+      Math.cos(t * 1.1 + pIdx * 1.5) * 110,
+    ];
+    knobs.forEach((k, i) => { k.style.transform = `translate(-50%, -50%) rotate(${angles[i].toFixed(1)}deg)`; });
+
+    const beatF = t * 4.8;
+    const beat = Math.floor(beatF);
+    const beatFrac = beatF - beat;
+    const activeK = patch.seq[beat % patch.seq.length];
+    const activeK2 = patch.seq[(beat + 2) % patch.seq.length];
+    keys.forEach((el, i) => el.classList.toggle('on', i === activeK || (pIdx === 2 && i === activeK2)));
+
+    const rectW = photoStage.offsetWidth || 1612, rectH = photoStage.offsetHeight || 900;
+    const kTargetX = (0.541 + (pIdx === 1 ? 0.059 : 0)) * rectW;
+    const kTargetY = 0.398 * rectH + Math.sin(t * 4) * 14;
+    const keyX = (0.282 + activeK * 0.0486) * rectW;
+    const keyY = 0.675 * rectH;
+    const cx = lerp(keyX, kTargetX, toMacro * (1 - toKeys));
+    const cy = lerp(keyY, kTargetY, toMacro * (1 - toKeys));
+    hwCursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+
+    spk.clearRect(0, 0, 240, 240);
+    for (let r = 0; r < 2; r++) {
+      const rp = (beatFrac + r * 0.5) % 1;
+      spk.beginPath();
+      spk.arc(120, 120, 36 + rp * 76, 0, Math.PI * 2);
+      spk.strokeStyle = patch.color;
+      spk.globalAlpha = (1 - rp) * 0.42;
+      spk.lineWidth = 2.5;
+      spk.stroke();
+    }
+    spk.globalAlpha = 1;
+
+    oled.fillStyle = '#07080A';
+    oled.fillRect(0, 0, 480, 260);
+    oled.fillStyle = 'rgba(255,255,255,0.45)';
+    oled.font = '600 16px "Inter", sans-serif';
+    oled.fillText(patch.name, 22, 34);
+    oled.fillStyle = patch.color;
+    oled.beginPath(); oled.arc(452, 28, 5.5, 0, Math.PI * 2); oled.fill();
+
+    const mod = 0.5 + 0.5 * Math.sin(t * 2.1 + pIdx * 1.8);
+    const noteKick = 0.72 + 0.38 * Math.exp(-beatFrac * 4.0);
+    oled.beginPath();
+    for (let x = 18; x <= 462; x += 2) {
+      const nx = (x - 18) / 444;
+      const env = Math.sin(nx * Math.PI);
+      const carrier = Math.sin(nx * Math.PI * 2 * patch.freq + t * 8.5);
+      const fm = Math.sin(nx * Math.PI * 2 * patch.harm - t * 16.0) * (0.40 + mod * 0.52);
+      const y = 140 + (carrier * 0.55 + fm * 0.65) * 76 * env * noteKick;
+      if (x === 18) oled.moveTo(x, y); else oled.lineTo(x, y);
+    }
+    oled.strokeStyle = patch.color;
+    oled.lineWidth = 3.8;
+    oled.lineCap = 'round';
+    oled.shadowColor = patch.color;
+    oled.shadowBlur = 16;
+    oled.stroke();
+    oled.shadowBlur = 0;
+  }
+
+  let offset = 0, t0 = performance.now();
+  modes.forEach((b) => b.onclick = () => { offset = Number(b.dataset.i) * STEP + 0.4 - (performance.now() - t0)/1000; });
+
+  window.__seek = (t) => renderAt(t);
+  window.__ready = () => synthPhoto.complete && synthPhoto.naturalWidth > 0;
+  if (CAPTURE) renderAt(1.0);
+  else (function loop(){ renderAt((performance.now() - t0)/1000 + offset); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

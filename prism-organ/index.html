@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chroma Synth — Optical Spectral Synthesizer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23000'/><rect x='7' y='9' width='3' height='14' rx='1.5' fill='%23FF3D1F'/><rect x='12' y='6' width='3' height='20' rx='1.5' fill='%237A2BF0'/><rect x='17' y='6' width='3' height='20' rx='1.5' fill='%2300C8FF'/><rect x='22' y='9' width='3' height='14' rx='1.5' fill='%23B8F226'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+
+  #prism-gl {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 1;
+    background: #000;
+    touch-action: none;
+  }
+
+  /* Fallback when WebGL2 is unavailable */
+  body.no-gl #prism-gl {
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 30%, #000 70%),
+      linear-gradient(90deg, #FF4A12, #FF1F7A 20%, #6A2BF0 40%, #1E78FF 60%, #00C8FF 70%, #6BEF3A 86%, #E3E62C);
+  }
+
+  .stage-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* ---------- glass controls shared ---------- */
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.03) 100%);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.10),
+      inset 0 -1px 0 rgba(0,0,0,0.35),
+      0 8px 24px rgba(0,0,0,0.45);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+  }
+
+  /* Social row at the lower-left edge of the curtain */
+  .social-row {
+    position: absolute;
+    left: 3.5%;
+    top: 68.6%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .social-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.84);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+  }
+  .social-btn:hover {
+    color: #fff;
+    border-color: rgba(255,255,255,0.24);
+    background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%);
+    transform: translateY(-2px);
+  }
+  .social-btn svg { width: 16px; height: 16px; display: block; }
+
+  /* Hairlines */
+  .rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.075);
+  }
+  .rule-top { top: 76.2%; }
+  .rule-bot { top: 93.4%; background: rgba(255,255,255,0.06); }
+
+  /* Main footer band */
+  .footer-main {
+    position: absolute;
+    left: 3.5%;
+    right: 3.5%;
+    top: 76.2%;
+    height: 17.2%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 1.6vw, 26px);
+    pointer-events: auto;
+    cursor: pointer;
+    text-decoration: none;
+    color: #F4F4F6;
+  }
+  .brand-mark {
+    width: clamp(48px, 4.3vw, 62px);
+    height: clamp(48px, 4.3vw, 62px);
+    display: block;
+    flex-shrink: 0;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .brand-lockup:hover .brand-mark { transform: rotate(-8deg); }
+  .brand-word {
+    height: clamp(46px, 4.2vw, 61px);
+    width: auto;
+    display: block;
+  }
+
+  .footer-right {
+    display: flex;
+    align-items: center;
+    gap: clamp(40px, 4.6vw, 76px);
+    pointer-events: auto;
+  }
+
+  .footer-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 112px;
+  }
+  .footer-nav a {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.006em;
+    color: #A4A4AF;
+    text-decoration: none;
+    display: inline-block;
+    transition: color 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .footer-nav a:hover { color: #F4F4F6; transform: translateX(2px); }
+
+  /* Back to top glass tile. Hover (--h) and press (--p) are driven per frame from script,
+     so the recorded timeline is frame-exact and live hover eases with the same loop. */
+  .top-card {
+    --h: 0;
+    --p: 0;
+    position: relative;
+    width: clamp(118px, 9.4vw, 136px);
+    height: clamp(94px, 11.6vh, 108px);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    color: rgba(255,255,255,0.88);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.006em;
+    cursor: pointer;
+    border-color: rgba(255,255,255, calc(0.12 + 0.12 * var(--h)));
+    background: linear-gradient(180deg,
+      rgba(255,255,255, calc(0.085 + 0.045 * var(--h))) 0%,
+      rgba(255,255,255, calc(0.03 + 0.015 * var(--h))) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255, calc(0.10 + 0.08 * var(--h))),
+      inset 0 -1px 0 rgba(0,0,0,0.35),
+      0 calc(8px + 4px * var(--h)) calc(24px + 6px * var(--h)) rgba(0,0,0, calc(0.45 + 0.10 * var(--h)));
+    transform: translateY(calc(-2px * var(--h) * (1 - var(--p)))) scale(calc(1 - 0.03 * var(--p)));
+  }
+  .top-card:focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 3px; }
+  .top-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, #F4F4F6 calc(var(--h) * 100%), rgba(255,255,255,0.18));
+    background: color-mix(in srgb, #F4F4F6 calc(var(--h) * 100%), rgba(255,255,255,0.04));
+    color: color-mix(in srgb, #000000 calc(var(--h) * 100%), #F4F4F6);
+    transform: translateY(calc(-2px * var(--h)));
+  }
+  .top-icon svg { width: 14px; height: 14px; display: block; }
+
+  /* Legal baseline */
+  .footer-legal {
+    position: absolute;
+    left: 3.5%;
+    right: 3.5%;
+    top: 93.4%;
+    height: 6.6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 400;
+    color: #7C7C88;
+    letter-spacing: -0.004em;
+    pointer-events: auto;
+  }
+  .legal-links { display: flex; align-items: center; gap: 24px; }
+  .legal-links a { color: #7C7C88; text-decoration: none; transition: color 0.2s ease; }
+  .legal-links a:hover { color: #E6E6EC; }
+
+  /* Capture-only pointer */
+  #capture-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+    z-index: 99999;
+    display: none;
+    transform: translate3d(-120px, -120px, 0);
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.55));
+    will-change: transform;
+  }
+  body.is-capture #capture-cursor { display: block; }
+</style>
+</head>
+<body>
+  <canvas id="prism-gl" aria-label="Rainbow LED dot-matrix wall seen through fluted glass"></canvas>
+
+  <div class="stage-ui">
+    <div class="social-row" aria-label="Social links">
+      <a class="social-btn glass" href="#instagram" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5"></rect>
+          <circle cx="12" cy="12" r="4"></circle>
+          <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </a>
+      <a class="social-btn glass" href="#github" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2.4a9.6 9.6 0 0 0-3.03 18.71c.48.09.66-.21.66-.46v-1.76c-2.67.58-3.23-1.14-3.23-1.14-.44-1.11-1.07-1.41-1.07-1.41-.87-.6.07-.59.07-.59.96.07 1.47.99 1.47.99.86 1.47 2.25 1.04 2.8.8.09-.62.34-1.04.61-1.28-2.13-.24-4.37-1.07-4.37-4.74 0-1.05.38-1.91.99-2.58-.1-.24-.43-1.22.09-2.54 0 0 .81-.26 2.64.99a9.16 9.16 0 0 1 4.82 0c1.83-1.25 2.64-.99 2.64-.99.52 1.32.19 2.3.1 2.54.61.67.99 1.53.99 2.58 0 3.68-2.25 4.5-4.39 4.73.35.3.66.89.66 1.79v2.66c0 .26.17.56.66.46A9.6 9.6 0 0 0 12 2.4Z"/>
+        </svg>
+      </a>
+      <a class="social-btn glass" href="#x" aria-label="X">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.53 3.5h2.98l-6.51 7.44 7.66 10.06h-6.0l-4.7-6.15-5.38 6.15H2.6l6.97-7.96L2.24 3.5h6.15l4.25 5.62 4.89-5.62Zm-1.05 15.72h1.65L7.51 5.19H5.74l10.74 14.03Z"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="rule rule-top" aria-hidden="true"></div>
+
+    <footer class="footer-main">
+      <a class="brand-lockup" href="#top" id="brand-lockup" aria-label="Chroma">
+        <svg class="brand-mark" id="brand-mark" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"></svg>
+        <svg class="brand-word" id="chroma-wordmark" viewBox="0 0 470 90" fill="currentColor" role="img" aria-label="Chroma"></svg>
+      </a>
+
+      <div class="footer-right">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="#hardware">Hardware</a>
+          <a href="#synthesis">Synthesis</a>
+          <a href="#documentation">Documentation</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <button type="button" class="top-card glass" id="back-top-btn" aria-label="Back to top">
+          <span class="top-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5"></path>
+              <path d="M6 11l6-6 6 6"></path>
+            </svg>
+          </span>
+          <span>Back to top</span>
+        </button>
+      </div>
+    </footer>
+
+    <div class="rule rule-bot" aria-hidden="true"></div>
+
+    <div class="footer-legal">
+      <span>© 2026 Chroma Acoustic Labs. All rights reserved.</span>
+      <div class="legal-links">
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#terms">Terms &amp; Conditions</a>
+      </div>
+    </div>
+  </div>
+
+  <svg id="capture-cursor" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+    <g id="cursor-arrow">
+      <path d="M8.5 5.5 L8.5 39.2 L17.3 30.8 L23.4 43.0 L29.4 40.0 L23.3 27.9 L35.8 27.9 Z"
+        fill="#FFFFFF" stroke="#000000" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+    <g id="cursor-hand" style="display: none;">
+      <path d="M15.8 23.8 L15.8 7.4 C15.8 4.8 21.2 4.8 21.2 7.4 L21.2 16.8 C21.8 14.5 26.8 14.4 26.8 17.2 L26.8 18.2 C27.5 16.0 32.3 16.0 32.3 18.8 L32.3 20.0 C33.1 18.1 37.5 18.4 37.5 21.4 L37.5 28.8 C37.5 34.4 34.4 38.0 33.4 40.6 L17.6 40.6 C16.3 37.4 13.4 33.6 10.6 30.0 L7.6 25.4 C5.9 22.8 8.7 19.6 11.4 21.2 L15.8 23.8 Z"
+        fill="#FFFFFF" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M21.2 16.8 L21.2 24.4 M26.8 17.6 L26.8 24.8 M32.3 19.4 L32.3 25.2"
+        fill="none" stroke="#000000" stroke-width="2.1" stroke-linecap="round" />
+    </g>
+  </svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const isCapture = new URLSearchParams(window.location.search).get('capture') === '1';
+  if (isCapture) document.body.classList.add('is-capture');
+
+  // ---------------------------------------------------------------------------
+  // 1. Brand: fluted-lens mark + round-dot matrix wordmark (built as SVG)
+  // ---------------------------------------------------------------------------
+  const NS = 'http://www.w3.org/2000/svg';
+  (function buildMark() {
+    const svg = document.getElementById('brand-mark');
+    const R = 30, cx = 32, cy = 32, step = 8.6, bw = 5.4;
+    for (let k = -3; k <= 3; k++) {
+      const x = cx + k * step;
+      const edge = Math.abs(k) * step + bw / 2;
+      const half = Math.sqrt(Math.max(0, R * R - edge * edge));
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', (x - bw / 2).toFixed(2));
+      r.setAttribute('y', (cy - half).toFixed(2));
+      r.setAttribute('width', bw.toFixed(2));
+      r.setAttribute('height', (half * 2).toFixed(2));
+      r.setAttribute('rx', (bw / 2).toFixed(2));
+      svg.appendChild(r);
+    }
+  })();
+
+  (function buildWordmark() {
+    const svg = document.getElementById('chroma-wordmark');
+    // 9-row diode grid, 2-diode strokes, corners rounded by dropping the corner diode
+    const G = {
+      C: ['..#####.', '.#######', '###...##', '##......', '##......', '##......', '###...##', '.#######', '..#####.'],
+      h: ['##.....', '##.....', '##.###.', '#######', '###..##', '##...##', '##...##', '##...##', '##...##'],
+      r: ['......', '......', '##.###', '######', '###...', '##....', '##....', '##....', '##....'],
+      o: ['.......', '.......', '.#####.', '#######', '##...##', '##...##', '##...##', '#######', '.#####.'],
+      m: ['..........', '..........', '##.##.###.', '##########', '###..##.##', '##..##..##', '##..##..##', '##..##..##', '##..##..##'],
+      a: ['.......', '.......', '.#####.', '.######', '.....##', '.######', '###..##', '#######', '.###.##'],
+    };
+    const P = 10, DOT_R = 4.2, GAP = 1.6;
+    let x0 = 0;
+    const frag = document.createDocumentFragment();
+    for (const ch of 'Chroma') {
+      const rows = G[ch];
+      const cols = rows[0].length;
+      rows.forEach((row, ry) => {
+        for (let c = 0; c < cols; c++) {
+          if (row[c] !== '#') continue;
+          const d = document.createElementNS(NS, 'circle');
+          d.setAttribute('cx', (x0 + c * P + P / 2).toFixed(2));
+          d.setAttribute('cy', (ry * P + P / 2).toFixed(2));
+          d.setAttribute('r', DOT_R.toFixed(2));
+          frag.appendChild(d);
+        }
+      });
+      x0 += (cols + GAP) * P;
+    }
+    const w = x0 - GAP * P;
+    svg.setAttribute('viewBox', `0 0 ${w} ${9 * P}`);
+    svg.appendChild(frag);
+  })();
+
+  // ---------------------------------------------------------------------------
+  // 2. WebGL2 renderer: LED field -> halation blur -> fluted glass (full res)
+  // ---------------------------------------------------------------------------
+  const canvas = document.getElementById('prism-gl');
+  const gl = canvas.getContext('webgl2', {
+    antialias: false, alpha: false, depth: false, stencil: false,
+    powerPreference: 'high-performance', preserveDrawingBuffer: true,
+  });
+
+  let glReady = false;
+  let fontsReady = false;
+  const fontFallback = new Promise((resolve) => setTimeout(resolve, 5000));
+  Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), fontFallback]).then(() => {
+    fontsReady = true;
+    measureCard();
+  });
+
+  const VERT = `#version 300 es
+    in vec2 aPos;
+    void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  const NOISE = `
+    float h12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+    float vn(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h12(i), h12(i + vec2(1.0, 0.0)), u.x),
+                 mix(h12(i + vec2(0.0, 1.0)), h12(i + vec2(1.0, 1.0)), u.x), u.y);
+    }`;
+
+  // Pass 1: the LED wall behind the glass, as a smooth drive field (rgb = linear light, a = dot visibility).
+  const FIELD = `#version 300 es
+    precision highp float;
+    uniform vec2 uView;      // CSS px
+    uniform vec2 uFieldRes;  // texels
+    uniform float uTime;
+    uniform vec3 uMouse;     // spring cursor x,y (CSS px), z = pull activation
+    uniform vec4 uPulse;     // age, origin x, origin y (CSS px), kind (0 sweep up, 1 ring)
+    uniform float uEnc;
+    out vec4 o;
+    ${NOISE}
+
+    vec3 spectrum(float s) {
+      s = clamp(s, 0.0, 1.0);
+      vec3 c = vec3(1.000, 0.290, 0.071);                                   // #FF4A12
+      c = mix(c, vec3(1.000, 0.180, 0.165), smoothstep(0.00, 0.10, s));     // #FF2E2A
+      c = mix(c, vec3(1.000, 0.122, 0.478), smoothstep(0.10, 0.20, s));     // #FF1F7A
+      c = mix(c, vec3(0.710, 0.149, 0.851), smoothstep(0.20, 0.30, s));     // #B526D9
+      c = mix(c, vec3(0.416, 0.169, 0.941), smoothstep(0.30, 0.40, s));     // #6A2BF0
+      c = mix(c, vec3(0.165, 0.235, 0.949), smoothstep(0.40, 0.50, s));     // #2A3CF2
+      c = mix(c, vec3(0.118, 0.471, 1.000), smoothstep(0.50, 0.60, s));     // #1E78FF
+      c = mix(c, vec3(0.000, 0.784, 1.000), smoothstep(0.60, 0.70, s));     // #00C8FF
+      c = mix(c, vec3(0.098, 0.902, 0.784), smoothstep(0.70, 0.78, s));     // #19E6C8
+      c = mix(c, vec3(0.420, 0.937, 0.227), smoothstep(0.78, 0.86, s));     // #6BEF3A
+      c = mix(c, vec3(0.722, 0.949, 0.149), smoothstep(0.86, 0.93, s));     // #B8F226
+      c = mix(c, vec3(0.890, 0.902, 0.173), smoothstep(0.93, 1.00, s));     // #E3E62C
+      return pow(c, vec3(2.2));
+    }
+
+    void main() {
+      // texel row r holds CSS y = r / rows * height (y down), matching the glass pass lookups
+      vec2 p = gl_FragCoord.xy / uFieldRes * uView;
+      float s = p.x / uView.x;
+      float v = p.y / uView.y;
+      float t = uTime;
+
+      // slow colour flow
+      float sf = s + 0.022 * sin(t * 0.33 + v * 2.6 + s * 3.0) + 0.016 * sin(t * 0.21 - s * 7.0 + 1.3);
+      vec3 col = spectrum(sf);
+
+      // hem of the lit curtain: breathing organ harmonics
+      float h = 0.635
+        + 0.045 * sin(s * 5.3 + t * 0.47 + 0.6)
+        + 0.032 * sin(s * 11.7 - t * 0.66 + 2.1)
+        + 0.020 * sin(s * 23.0 + t * 0.91 + 4.0)
+        + 0.100 * (vn(vec2(s * 16.0, t * 0.22)) - 0.5)
+        + 0.050 * exp(-pow((s - 0.07) / 0.10, 2.0))
+        + 0.035 * exp(-pow((s - 0.71) / 0.09, 2.0))
+        + 0.030 * exp(-pow((s - 0.95) / 0.07, 2.0));
+
+      // organ columns on the wall (narrower than the strip each flute sees, so the lens mirrors them into streaks)
+      float cn = vn(vec2(p.x / 44.0, t * 0.35));
+      float cn2 = vn(vec2(p.x / 19.0 + 7.0, t * 0.52 + 3.0));
+      float colLum = 0.40 + 0.80 * cn * (0.72 + 0.28 * cn2);
+      h += 0.10 * (cn - 0.5) + 0.04 * (cn2 - 0.5);
+
+      // cursor: the curtain reaches down toward the pointer and the diodes under it flare
+      float dxm = p.x - uMouse.x;
+      float pool = exp(-dxm * dxm / (2.0 * 150.0 * 150.0)) * uMouse.z;
+      float reach = clamp(uMouse.y / uView.y + 0.14, 0.0, 0.70);
+      h = mix(h, max(h, reach), pool) + 0.03 * pool;
+      h = min(h, 0.705);
+
+      float f = v / h;
+      float I = 1.0 - smoothstep(0.28, 1.0, f);
+      I = pow(I, 1.35) * (1.0 + 0.30 * exp(-v * 7.0));
+
+      // what the matrix is showing: a slow plasma drifting down the wall
+      vec2 q = vec2(p.x / 210.0, p.y / 150.0);
+      float pl = vn(q + vec2(t * 0.05, -t * 0.17)) * 0.65 + vn(q * 2.1 + vec2(-t * 0.08, -t * 0.29) + 5.2) * 0.35;
+      float drive = I * (0.50 + 0.80 * pl) * colLum;
+      float baseI = I;
+
+      // perceptual balance across the spectrum (lift blue/violet, calm cyan)
+      drive *= 1.0 + 0.95 * exp(-pow((sf - 0.47) / 0.12, 2.0)) + 0.10 * exp(-pow((sf - 0.30) / 0.08, 2.0))
+                   - 0.18 * exp(-pow((sf - 0.74) / 0.08, 2.0)) - 0.22 * smoothstep(0.84, 0.97, sf);
+
+      float near = exp(-dxm * dxm / (2.0 * 120.0 * 120.0) - pow((p.y - uMouse.y) / 200.0, 2.0)) * uMouse.z;
+      drive *= 1.0 + 0.6 * pool + 1.25 * near;
+      drive += near * (0.18 + 0.9 * baseI);
+
+      // click pulse
+      float age = uPulse.x;
+      if (age >= 0.0 && age < 1.8) {
+        float fade = 1.0 - smoothstep(0.8, 1.6, age);
+        if (uPulse.w < 0.5) {
+          float vb = 0.74 - age * 0.80;
+          float band = exp(-pow((v - vb) / 0.05, 2.0)) * fade;
+          drive += band * 1.7 * smoothstep(0.76, 0.66, v) * (0.55 + 0.45 * pl);
+        } else {
+          float d = length(p - uPulse.yz);
+          float ring = exp(-pow((d - age * 820.0) / 42.0, 2.0)) * fade;
+          drive += ring * 1.3 * max(I, 0.25) * smoothstep(0.76, 0.66, v);
+        }
+      }
+
+      // nothing lights below the footer hairline (76.2%)
+      drive *= smoothstep(0.755, 0.69, v);
+
+      // where the diodes read crisply (strongest in orange, cyan and lime)
+      float bias = exp(-pow((s - 0.05) / 0.09, 2.0)) + exp(-pow((s - 0.72) / 0.10, 2.0)) + exp(-pow((s - 0.93) / 0.08, 2.0));
+      float a = smoothstep(0.40, 0.78, vn(vec2(p.x / 300.0, p.y / 240.0) + vec2(-t * 0.04, t * 0.05)));
+      a = clamp(0.04 + 0.96 * a + 0.36 * bias - 0.18 + 0.25 * near, 0.03, 1.0);
+
+      o = vec4(col * drive * uEnc, a);
+    }`;
+
+  // Pass 2/3: separable Gaussian for halation (camera-side bloom)
+  const BLUR = `#version 300 es
+    precision highp float;
+    uniform sampler2D uSrc;
+    uniform vec2 uDir;     // texel step in source uv
+    uniform vec2 uDstRes;
+    out vec4 o;
+    void main() {
+      vec2 uv = gl_FragCoord.xy / uDstRes;
+      vec4 c = texture(uSrc, uv) * 0.1964;
+      c += (texture(uSrc, uv + uDir * 1.4118) + texture(uSrc, uv - uDir * 1.4118)) * 0.2969;
+      c += (texture(uSrc, uv + uDir * 3.2941) + texture(uSrc, uv - uDir * 3.2941)) * 0.0945;
+      c += (texture(uSrc, uv + uDir * 5.1765) + texture(uSrc, uv - uDir * 5.1765)) * 0.0104;
+      o = c;
+    }`;
+
+  // Pass 4: 28 cylindrical flutes refracting the LED wall (full resolution)
+  const GLASS = `#version 300 es
+    precision highp float;
+    uniform vec2 uRes;       // device px
+    uniform vec2 uView;      // CSS px
+    uniform float uDpr;
+    uniform float uTime;
+    uniform vec3 uMouse;     // spring cursor x,y (CSS px), z = pull activation
+    uniform float uFlutes;
+    uniform sampler2D uF;
+    uniform sampler2D uH;
+    uniform float uDec;
+    uniform vec4 uCard;      // back-to-top rect (CSS px)
+    uniform float uCardGlow;
+    out vec4 o;
+    ${NOISE}
+
+    const float R = 0.62;                       // flute radius, in flute widths
+    const float DEPTH = 4.8;                    // glass + gap to the LED plane, in flute widths
+    const vec3 IOR = vec3(1.492, 1.513, 1.540); // dispersion
+    const vec2 PITCH = vec2(15.2, 9.5);         // LED pitch on the wall (CSS px)
+    const float SQ = 1.6;                       // lens squeeze at the flute centre
+    const float DOT_R = 2.3;                   // diode radius (apparent CSS px)
+    const float LOUPE = 135.0;                  // cursor loupe radius (CSS px)
+
+    float bend(float u, float n) {
+      float s = clamp(u / R, -0.985, 0.985);
+      float th = asin(s);
+      return DEPTH * tan(th - asin(s / n));
+    }
+
+    // one colour channel's view of the LED wall at wall point (X, Y)
+    void led(float X, float Y, float footX, float footY,
+             out vec4 cell, out vec4 smooth_, out float pr, out float core, out float m) {
+      float gx = X / PITCH.x;
+      float gy = Y / PITCH.y;
+      vec2 ci = floor(vec2(gx, gy));
+      float dxA = (fract(gx) - 0.5) * PITCH.x / SQ;
+      float dyA = (fract(gy) - 0.5) * PITCH.y;
+      float r = length(vec2(dxA, dyA));
+      float gr = length(vec2(dxA * footX / SQ, dyA * footY)) / max(r, 1e-3);
+      gr = max(gr, 0.3 / uDpr);
+      float disc = 1.0 - smoothstep(DOT_R - gr, DOT_R + gr, r);
+      core = exp(-r * r * 1.1);
+      float halo = exp(-r * 0.90) * 0.35;
+      // fade to the cell average once a diode cell spans fewer than ~3 device px (no moire)
+      m = smoothstep(5.0, 2.2, min(PITCH.x / footX, PITCH.y / footY));
+      // every diode has its own slowly flowing level, like a matrix showing a living texture
+      float lv = vn(ci * vec2(0.47, 0.41) + vec2(uTime * 0.22, -uTime * 0.55));
+      float hv = (0.30 + 1.25 * lv * lv) * (0.92 + 0.16 * h12(ci + 0.37));
+      pr = mix((disc * 0.45 + core * 2.6 + halo) * hv, 0.16, m);
+      core *= hv * (1.0 - m);
+      cell = texture(uF, (ci + 0.5) * PITCH / uView);
+      smooth_ = texture(uF, vec2(X, Y) / uView);
+    }
+
+    void main() {
+      vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+      vec2 p = fc / uDpr;
+      float v = p.y / uView.y;
+      float fw = uView.x / uFlutes;
+      float fx = p.x / fw;
+      float fi = floor(fx);
+      float u = fx - fi - 0.5;
+      float cxf = (fi + 0.5) * fw;
+
+      // rolled-glass imperfection: each flute wanders slightly along its length
+      float wob = (vn(vec2(fi * 7.31, p.y * 0.0042)) - 0.5) * 0.034 + sin(p.y * 0.0175 + fi * 2.39) * 0.0045;
+      float uo = u + wob;
+
+      // dispersion rises around the cursor
+      vec2 dm = p - uMouse.xy;
+      float gs = exp(-dot(dm, dm) / (2.0 * 190.0 * 190.0)) * uMouse.z;
+      vec3 ior = IOR.g + (IOR - IOR.g) * (1.0 + 2.0 * gs);
+
+      // cylindrical flute: Snell refraction maps the screen to a mirrored, compressed wall strip
+      vec3 b = vec3(bend(uo, ior.r), bend(uo, ior.g), bend(uo, ior.b));
+      vec3 xs = cxf + (uo - b) * fw;
+
+      // cursor pull: a spring-driven glass loupe in wall space draws the light toward the
+      // pointer, magnifying the diodes under it and bending the rows and columns around it
+      vec2 dw = vec2(xs.g - uMouse.x, p.y - uMouse.y);
+      float G = exp(-dot(dw, dw) / (2.0 * LOUPE * LOUPE)) * uMouse.z;
+      float mag = 1.0 - 0.40 * G;
+      xs = uMouse.x + (xs - uMouse.x) * mag;
+      float Y = uMouse.y + dw.y * mag;
+
+      // analytic lens slope (wall px per screen px) for filtering
+      float sg = clamp(uo / R, -0.985, 0.985);
+      float cth = sqrt(1.0 - sg * sg);
+      float s2 = sg / IOR.g;
+      float ctt = sqrt(1.0 - s2 * s2);
+      float dth = 1.0 / (R * cth);
+      float dtt = cth / (IOR.g * ctt) * dth;
+      float cdl = cos(asin(sg) - asin(s2));
+      float slope = abs(1.0 - DEPTH * (dth - dtt) / (cdl * cdl));
+      float footX = max(slope * mag, 0.05) / uDpr;
+      float footY = mag / uDpr;
+
+      vec4 cR, sR, cG, sG, cB, sB;
+      float pR, pG, pB, kR, kG, kB, mR, mG, mB;
+      led(xs.r, Y, footX, footY, cR, sR, pR, kR, mR);
+      led(xs.g, Y, footX, footY, cG, sG, pG, kG, mG);
+      led(xs.b, Y, footX, footY, cB, sB, pB, kB, mB);
+
+      vec3 drive = vec3(mix(cR.r, sR.r, mR), mix(cG.g, sG.g, mG), mix(cB.b, sB.b, mB)) * uDec;
+      vec3 wash = vec3(sR.r, sG.g, sB.b) * uDec;
+      float vis = mix(cG.a, sG.a, mG);
+
+      // crisp diodes over dark gaps where the matrix reads, a diffuse glow where it doesn't
+      vec3 E = wash * mix(0.90, 0.25, vis) + drive * vec3(pR, pG, pB) * vis * 3.2;
+      float maxD = max(drive.r, max(drive.g, drive.b));
+      E += vec3(kG * maxD * vis * 0.85);
+
+      // transmission: each flute is a light pipe (focused centre, darker flanks),
+      // a dark V seam where flutes meet, drawn-glass streaks
+      float au = abs(u);
+      float edge = smoothstep(0.12, 0.5, au);
+      float T = (1.0 - 0.44 * pow(edge, 1.6)) * (1.0 + 0.16 * exp(-pow(uo / 0.17, 2.0)));
+      float sw = 1.0 / fw;
+      T *= 1.0 - 0.90 * smoothstep(0.5 - 2.4 * sw, 0.5 - 0.15 * sw, au);
+      float streak = vn(vec2(p.x * 0.55, p.y * 0.012 + fi * 13.0));
+      T *= 0.92 + 0.08 * streak;
+      E *= T;
+
+      // reflections on the glass: thin specular line, a rim on the right flank, a broad sheen
+      float lum = dot(wash, vec3(0.2126, 0.7152, 0.0722));
+      float ws = 0.85 * sw;
+      float uS = -0.235 + 0.012 * sin(p.y * 0.0031 + fi * 1.7);
+      float spec = exp(-pow((uo - uS) / ws, 2.0));
+      float rim = exp(-pow((uo - 0.445) / (1.3 * ws), 2.0)) * 0.45;
+      float sheen = exp(-pow((uo + 0.20) / 0.16, 2.0)) * 0.08;
+      float glassVis = smoothstep(0.80, 0.52, v);
+      float sv = 0.70 + 0.60 * vn(vec2(fi * 3.7, p.y * 0.008));
+      E += vec3(1.0, 0.99, 0.97) * (spec + rim + sheen) * (0.0022 + 0.11 * lum) * glassVis * sv;
+
+      // halation (camera side, not refracted)
+      vec3 hal = texture(uH, p / uView).rgb * uDec;
+      E += hal * 0.42 * smoothstep(0.84, 0.70, v);
+
+      // the curtain's light spilling into the back-to-top glass tile
+      vec2 cc = uCard.xy + uCard.zw * 0.5;
+      vec2 dq = (p - cc) / max(uCard.zw * 0.62, vec2(1.0));
+      float cg = exp(-dot(dq, dq) * 3.2);
+      vec3 spill = texture(uH, vec2(cc.x / uView.x, 0.40)).rgb * uDec;
+      spill = mix(vec3(dot(spill, vec3(0.2126, 0.7152, 0.0722))), spill, 0.35);
+      E += spill * cg * (0.018 + 0.05 * uCardGlow);
+
+      // filmic shoulder (ACES fit): saturated mids, hot cores roll to white
+      E *= 0.82;
+      vec3 c = clamp((E * (2.51 * E + 0.03)) / (E * (2.43 * E + 0.59) + 0.14), 0.0, 1.0);
+      c = pow(c, vec3(1.0 / 2.2));
+      float n = h12(fc + 0.5) - 0.5;
+      c += n * (1.6 / 255.0) + c * n * 0.035;
+      o = vec4(c, 1.0);
+    }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader compile error:', gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  }
+  function program(fsSrc, names) {
+    const vs = compile(gl.VERTEX_SHADER, VERT);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.bindAttribLocation(p, 0, 'aPos');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+      return null;
+    }
+    const u = {};
+    names.forEach((n) => { u[n] = gl.getUniformLocation(p, n); });
+    return { p, u };
+  }
+
+  let P = null;
+  let fmt = null;
+  const tex = {};
+  let fieldW = 0, fieldH = 0, blurW = 0, blurH = 0;
+
+  function makeTarget(w, h) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internal, w, h, 0, gl.RGBA, fmt.type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { t, fb, w, h, ok };
+  }
+  function freeTarget(o) {
+    if (!o) return;
+    gl.deleteTexture(o.t);
+    gl.deleteFramebuffer(o.fb);
+  }
+
+  function setupTargets(cssW, cssH) {
+    const fw = Math.max(8, Math.ceil(cssW / 4));
+    const fh = Math.max(8, Math.ceil(cssH / 4));
+    const bw = Math.max(4, Math.ceil(cssW / 8));
+    const bh = Math.max(4, Math.ceil(cssH / 8));
+    if (fw === fieldW && fh === fieldH && tex.F) return;
+    ['F', 'T', 'H'].forEach((k) => freeTarget(tex[k]));
+    fieldW = fw; fieldH = fh; blurW = bw; blurH = bh;
+    tex.F = makeTarget(fw, fh);
+    tex.T = makeTarget(bw, bh);
+    tex.H = makeTarget(bw, bh);
+    if (!tex.F.ok && fmt.internal !== gl.RGBA8) {
+      fmt = { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE, enc: 0.2 };
+      fieldW = 0;
+      setupTargets(cssW, cssH);
+    }
+  }
+
+  if (gl) {
+    const hasFloat = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+    fmt = hasFloat
+      ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT, enc: 1.0 }
+      : { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE, enc: 0.2 };
+    const field = program(FIELD, ['uView', 'uFieldRes', 'uTime', 'uMouse', 'uPulse', 'uEnc']);
+    const blur = program(BLUR, ['uSrc', 'uDir', 'uDstRes']);
+    const glass = program(GLASS, ['uRes', 'uView', 'uDpr', 'uTime', 'uMouse', 'uFlutes', 'uF', 'uH', 'uDec', 'uCard', 'uCardGlow']);
+    if (field && blur && glass) {
+      P = { field, blur, glass };
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      glReady = true;
+    }
+  }
+  if (!glReady) document.body.classList.add('no-gl');
+
+  let cssW = 1, cssH = 1, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = Math.max(1, window.innerWidth);
+    cssH = Math.max(1, window.innerHeight);
+    const w = Math.max(1, Math.floor(cssW * dpr));
+    const h = Math.max(1, Math.floor(cssH * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      measureCard();
+    }
+    if (glReady) setupTargets(cssW, cssH);
+  }
+
+  const backTopBtn = document.getElementById('back-top-btn');
+  let cardRect = [0, 0, 1, 1];
+  function measureCard() {
+    const r = backTopBtn.getBoundingClientRect();
+    cardRect = [r.left, r.top, r.width, r.height];
+  }
+
+  function draw(s) {
+    resize();
+    if (!glReady) return;
+    const flutes = cssW >= 1000 ? 28 : Math.max(10, Math.round(cssW / 40));
+
+    // 1. field
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tex.F.fb);
+    gl.viewport(0, 0, fieldW, fieldH);
+    gl.useProgram(P.field.p);
+    gl.uniform2f(P.field.u.uView, cssW, cssH);
+    gl.uniform2f(P.field.u.uFieldRes, fieldW, fieldH);
+    gl.uniform1f(P.field.u.uTime, s.t);
+    gl.uniform3f(P.field.u.uMouse, s.mx * cssW, s.my * cssH, s.act);
+    gl.uniform4f(P.field.u.uPulse, s.pulseAge, s.pulseX * cssW, s.pulseY * cssH, s.pulseKind);
+    gl.uniform1f(P.field.u.uEnc, fmt.enc);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 2-3. halation blur (F -> T horizontal at 1/8, T -> H vertical)
+    gl.useProgram(P.blur.p);
+    gl.uniform1i(P.blur.u.uSrc, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tex.T.fb);
+    gl.viewport(0, 0, blurW, blurH);
+    gl.bindTexture(gl.TEXTURE_2D, tex.F.t);
+    gl.uniform2f(P.blur.u.uDir, 2.0 / fieldW, 0);
+    gl.uniform2f(P.blur.u.uDstRes, blurW, blurH);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tex.H.fb);
+    gl.bindTexture(gl.TEXTURE_2D, tex.T.t);
+    gl.uniform2f(P.blur.u.uDir, 0, 1.0 / blurH);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 4. glass to screen
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(P.glass.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex.F.t);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, tex.H.t);
+    gl.uniform1i(P.glass.u.uF, 0);
+    gl.uniform1i(P.glass.u.uH, 1);
+    gl.uniform2f(P.glass.u.uRes, canvas.width, canvas.height);
+    gl.uniform2f(P.glass.u.uView, cssW, cssH);
+    gl.uniform1f(P.glass.u.uDpr, canvas.width / cssW);
+    gl.uniform1f(P.glass.u.uTime, s.t);
+    gl.uniform3f(P.glass.u.uMouse, s.mx * cssW, s.my * cssH, s.act);
+    gl.uniform1f(P.glass.u.uFlutes, flutes);
+    gl.uniform1f(P.glass.u.uDec, 1.0 / fmt.enc);
+    gl.uniform4f(P.glass.u.uCard, cardRect[0], cardRect[1], cardRect[2], cardRect[3]);
+    gl.uniform1f(P.glass.u.uCardGlow, s.card);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. Spring-driven cursor pull
+  // ---------------------------------------------------------------------------
+  const POS_K = 64, POS_Z = 0.58;   // position spring: stiffness (1/s^2), damping ratio
+  const ACT_K = 26, ACT_Z = 1.0;    // pull activation spring
+  function springStep(sp, target, k, z, dt) {
+    const c = 2 * z * Math.sqrt(k);
+    sp.v += (k * (target - sp.x) - c * sp.v) * dt;
+    sp.x += sp.v * dt;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Scripted capture timeline (7.4 s), pure function of t
+  // ---------------------------------------------------------------------------
+  const KEYS = [
+    [-0.7, 0.06, 0.30],
+    [0.0, 0.16, 0.30],
+    [1.1, 0.42, 0.26],
+    [2.2, 0.74, 0.32],
+    [3.0, 0.38, 0.50],
+    [3.8, 0.60, 0.35],
+    [4.45, 0.86, 0.70],
+    [4.9, 0.940, 0.875],
+    [5.5, 0.947, 0.888],
+    [7.6, 0.948, 0.889],
+  ];
+  function pathAt(t) {
+    // Catmull-Rom through the keys (continuous velocity, already moving at t = 0)
+    let i = 0;
+    while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
+    const k0 = KEYS[Math.max(0, i - 1)], k1 = KEYS[i], k2 = KEYS[i + 1], k3 = KEYS[Math.min(KEYS.length - 1, i + 2)];
+    const u = Math.max(0, Math.min(1, (t - k1[0]) / (k2[0] - k1[0])));
+    const out = [0, 0];
+    for (let d = 1; d <= 2; d++) {
+      const m1 = (k2[d] - k0[d]) / (k2[0] - k0[0]) * (k2[0] - k1[0]);
+      const m2 = (k3[d] - k1[d]) / (k3[0] - k1[0]) * (k2[0] - k1[0]);
+      const u2 = u * u, u3 = u2 * u;
+      out[d - 1] = (2 * u3 - 3 * u2 + 1) * k1[d] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * k2[d] + (u3 - u2) * m2;
+    }
+    return out;
+  }
+  function smoothstep(a, b, x) {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function actTargetFor(y) { return smoothstep(0.78, 0.68, y); }
+
+  const SIM_DT = 1 / 120;
+  let sim = null;
+  function simReset() {
+    const p0 = pathAt(0), p1 = pathAt(SIM_DT);
+    sim = {
+      n: 0,
+      x: { x: p0[0], v: (p1[0] - p0[0]) / SIM_DT },
+      y: { x: p0[1], v: (p1[1] - p0[1]) / SIM_DT },
+      a: { x: 1, v: 0 },
+    };
+  }
+  function simTo(t) {
+    const N = Math.max(0, Math.round(t / SIM_DT));
+    if (!sim || N < sim.n) simReset();
+    while (sim.n < N) {
+      const tt = (sim.n + 1) * SIM_DT;
+      const p = pathAt(tt);
+      springStep(sim.x, p[0], POS_K, POS_Z, SIM_DT);
+      springStep(sim.y, p[1], POS_K, POS_Z, SIM_DT);
+      springStep(sim.a, actTargetFor(p[1]), ACT_K, ACT_Z, SIM_DT);
+      sim.n++;
+    }
+    return sim;
+  }
+
+  const CLICK_T = 6.0;
+  function timeline(t) {
+    const p = pathAt(t);
+    const st = simTo(t);
+    const card = smoothstep(4.64, 4.92, t);
+    const press = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - CLICK_T) / 0.22)));
+    return {
+      t,
+      px: p[0], py: p[1],
+      mx: st.x.x, my: st.y.x, act: Math.max(0, Math.min(1.2, st.a.x)),
+      card,
+      hand: t >= 4.66,
+      press,
+      pulseAge: t >= CLICK_T + 0.06 ? t - (CLICK_T + 0.06) : -1,
+      pulseX: 0.5, pulseY: 0.74, pulseKind: 0,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. Capture contract + live loop
+  // ---------------------------------------------------------------------------
+  const cursorEl = document.getElementById('capture-cursor');
+  const cursorArrowEl = document.getElementById('cursor-arrow');
+  const cursorHandEl = document.getElementById('cursor-hand');
+  let manualSeek = false;
+
+  window.__seek = function seek(t) {
+    manualSeek = true;
+    const tc = Number.isFinite(t) ? Math.max(0, t) : 0;
+    const s = timeline(tc);
+    draw(s);
+    cursorArrowEl.style.display = s.hand ? 'none' : 'inline';
+    cursorHandEl.style.display = s.hand ? 'inline' : 'none';
+    const hotX = s.hand ? 18.5 : 8.5;
+    const hotY = 5.5;
+    cursorEl.style.transform = `translate3d(${(s.px * cssW - hotX).toFixed(2)}px, ${(s.py * cssH - hotY).toFixed(2)}px, 0)`;
+    backTopBtn.style.setProperty('--h', s.card.toFixed(4));
+    backTopBtn.style.setProperty('--p', s.press.toFixed(4));
+  };
+  window.__ready = function ready() { return Boolean(glReady && fontsReady); };
+
+  const live = {
+    t: 0,
+    tx: 0.5, ty: 0.3, ta: 0,
+    x: { x: 0.5, v: 0 }, y: { x: 0.3, v: 0 }, a: { x: 0, v: 0 },
+    card: 0, cardT: 0, press: 0, pressT: 0,
+    pulseAge: -1, pulseX: 0.5, pulseY: 0.74, pulseKind: 0,
+  };
+
+  function onPointer(e) {
+    if (manualSeek) return;
+    live.tx = Math.max(0, Math.min(1, e.clientX / window.innerWidth));
+    live.ty = Math.max(0, Math.min(1, e.clientY / window.innerHeight));
+    live.ta = actTargetFor(live.ty);
+    if (live.a.x < 0.02) { live.x.x = live.tx; live.y.x = live.ty; live.x.v = live.y.v = 0; }
+  }
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  window.addEventListener('pointerdown', onPointer, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { live.ta = 0; });
+  window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') live.ta = 0; });
+  window.addEventListener('blur', () => { live.ta = 0; });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (manualSeek) return;
+    live.pulseAge = 0;
+    live.pulseKind = 1;
+    live.pulseX = e.clientX / window.innerWidth;
+    live.pulseY = e.clientY / window.innerHeight;
+  });
+  backTopBtn.addEventListener('pointerenter', () => { live.cardT = 1; });
+  backTopBtn.addEventListener('pointerleave', () => { live.cardT = 0; live.pressT = 0; });
+  backTopBtn.addEventListener('pointerdown', () => { live.pressT = 1; });
+  window.addEventListener('pointerup', () => { live.pressT = 0; });
+  backTopBtn.addEventListener('focus', () => { live.cardT = 1; });
+  backTopBtn.addEventListener('blur', () => { live.cardT = 0; });
+  backTopBtn.addEventListener('click', () => {
+    if (manualSeek) return;
+    live.pulseAge = 0;
+    live.pulseKind = 0;
+  });
+  document.querySelectorAll('.stage-ui a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+    last = now;
+    if (!manualSeek) {
+      live.t += dt;
+      const n = Math.max(1, Math.ceil(dt / SIM_DT));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        springStep(live.x, live.tx, POS_K, POS_Z, h);
+        springStep(live.y, live.ty, POS_K, POS_Z, h);
+        springStep(live.a, live.ta, ACT_K, ACT_Z, h);
+      }
+      live.card += (live.cardT - live.card) * (1 - Math.exp(-dt * 9));
+      live.press += (live.pressT - live.press) * (1 - Math.exp(-dt * 22));
+      backTopBtn.style.setProperty('--h', live.card.toFixed(4));
+      backTopBtn.style.setProperty('--p', live.press.toFixed(4));
+      if (live.pulseAge >= 0) { live.pulseAge += dt; if (live.pulseAge > 2) live.pulseAge = -1; }
+      draw({
+        t: live.t,
+        mx: live.x.x, my: live.y.x, act: Math.max(0, Math.min(1.2, live.a.x)),
+        card: live.card,
+        pulseAge: live.pulseAge, pulseX: live.pulseX, pulseY: live.pulseY, pulseKind: live.pulseKind,
+      });
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => { resize(); measureCard(); });
+  resize();
+  measureCard();
+  if (isCapture) window.__seek(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

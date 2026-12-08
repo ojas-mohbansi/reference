@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kohaku Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23FFD23A'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F2F2F2;
+      color: #111111;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      cursor: default;
+    }
+    body.over-jelly #stage { cursor: grab; }
+    body.is-grabbing #stage { cursor: grabbing; }
+    body.tool-knife #stage { cursor: none; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .mark {
+      position: fixed;
+      top: 27px;
+      left: 40px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #1C1C1F;
+      pointer-events: none;
+    }
+    .mark i {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #111111;
+    }
+    .mark i + i {
+      background: transparent;
+      box-shadow: inset 0 0 0 1.5px #111111;
+      margin-right: 4px;
+    }
+
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.74);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      backdrop-filter: blur(20px) saturate(1.5);
+      box-shadow:
+        0 0 0 0.5px rgba(17, 17, 17, 0.12),
+        0 1px 2px rgba(17, 17, 17, 0.05),
+        0 14px 34px -16px rgba(17, 17, 17, 0.30);
+    }
+    .seg { position: relative; display: flex; }
+    .thumb {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 999px;
+      background: #141416;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+      will-change: transform, width;
+    }
+    .thumb-labels {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      will-change: transform;
+    }
+    .thumb-labels .tb { color: #FFFFFF; }
+    .tb {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font: 500 13px/1 'Inter', -apple-system, sans-serif;
+      letter-spacing: -0.005em;
+      color: #505056;
+      padding: 10px 17px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 180ms ease, background-color 180ms ease;
+    }
+    .tb:hover { color: #111111; }
+    .act .tb:hover { background: rgba(17, 17, 17, 0.05); }
+    .tb:focus-visible { outline: 1.5px solid #111111; outline-offset: 2px; }
+    .act { display: flex; gap: 2px; }
+    .sep { width: 1px; height: 16px; background: rgba(17, 17, 17, 0.11); margin: 0 5px; }
+    body.is-capture .tb { transition: none; }
+
+    #capture-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 34px;
+      height: 34px;
+      z-index: 50;
+      pointer-events: none;
+      display: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+      transform-origin: 4px 3px;
+      will-change: transform, opacity;
+    }
+    body.is-capture #capture-cursor { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Translucent fruit jellies on a white table. Drag to wobble, switch to the knife to slice."></canvas>
+  <h1 class="sr-only">Kohaku Lab</h1>
+
+  <div class="mark" aria-hidden="true"><i></i><i></i>kohaku / lab</div>
+
+  <div class="dock">
+    <div class="bar" role="toolbar" aria-label="Lab tools">
+      <div class="seg" role="radiogroup" aria-label="Tool">
+        <button class="tb" id="tool-play" type="button" role="radio" aria-checked="true" title="Drag a jelly to wobble it. Click the table to drop one.">Play</button>
+        <button class="tb" id="tool-knife" type="button" role="radio" aria-checked="false" title="Drag across jellies to slice them (K)">Knife</button>
+        <span class="thumb" id="thumb" aria-hidden="true"><span class="thumb-labels" id="thumb-labels"><span class="tb">Play</span><span class="tb">Knife</span></span></span>
+      </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="act">
+        <button class="tb" id="btn-shake" type="button">Shake</button>
+        <button class="tb" id="btn-reset" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <svg id="capture-cursor" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M5 3.5L5 32.5L12.6 25.2L17.9 36.2L22.5 34L17.2 23.1L27.8 23.1L5 3.5Z"
+          fill="#0B0B0D" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+  </svg>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const params = new URLSearchParams(location.search);
+    const isCapture = params.get('capture') === '1';
+    if (isCapture) document.body.classList.add('is-capture');
+
+    const canvas = document.getElementById('stage');
+    const cursorEl = document.getElementById('capture-cursor');
+    const thumbEl = document.getElementById('thumb');
+    const thumbLabels = document.getElementById('thumb-labels');
+    const btnPlay = document.getElementById('tool-play');
+    const btnKnife = document.getElementById('tool-knife');
+    const btnShake = document.getElementById('btn-shake');
+    const btnReset = document.getElementById('btn-reset');
+    const barEl = document.querySelector('.bar');
+
+    /* ---------------- constants ---------------- */
+    const VW = 1440, VH = 900;          // virtual table, fitted (contain) to the window
+    const FPS = 60, DT = 1 / FPS;
+    const DUR = 7.4;
+    const GRAV = 2400;                  // px/s^2 for drops and hops
+    const LEAN_K = 640, LEAN_C = 10.5, LEAN_A = 2.1;   // top-surface lean spring (~4 Hz, zeta 0.21)
+    const SQ_K = 900, SQ_C = 12;        // squash spring (~4.8 Hz, zeta 0.2)
+    const WALL = 8;                     // visible jelly thickness at a cut, px
+    const FLOOR_REF = 0.962;            // floor brightness the photos are normalised against
+    const MAX_CUTS = 4;
+
+    const KINDS = {
+      yuzu:   { src: 'assets/yuzu.webp',   size: 236, trans: 0.30 },
+      jade:   { src: 'assets/jade.webp',   size: 284, trans: 0.38 },
+      plum:   { src: 'assets/plum.webp',   size: 212, trans: 0.30 },
+      bloom:  { src: 'assets/bloom.webp',  size: 236, trans: 0.40 },
+      bloom2: { src: 'assets/bloom2.webp', size: 218, trans: 0.40 },
+      melon:  { src: 'assets/melon.webp',  size: 292, trans: 0.36 },
+    };
+    const KNIFE = { src: 'assets/knife.webp', length: 404, contactU: 0.70 };
+    const DROP_ORDER = ['melon', 'yuzu', 'plum', 'bloom', 'jade', 'bloom2'];
+
+    const LAYOUT = [
+      { kind: 'yuzu',   x: 446,  y: 208, ang: -0.10, sc: 1.00 },
+      { kind: 'jade',   x: 226,  y: 566, ang:  0.16, sc: 1.00 },
+      { kind: 'plum',   x: 652,  y: 336, ang:  0.20, sc: 1.00 },
+      { kind: 'plum',   x: 774,  y: 606, ang: -0.28, sc: 0.92 },
+      { kind: 'bloom',  x: 1008, y: 300, ang:  0.10, sc: 1.00 },
+      { kind: 'bloom2', x: 1040, y: 572, ang: -0.18, sc: 1.00 },
+      { kind: 'bloom',  x: 1272, y: 512, ang:  0.42, sc: 0.84 },
+    ];
+
+    /* ---------------- math ---------------- */
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const easeIO = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    const easeSine = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(t, 0, 1));
+    const lerpAngle = (a, b, t) => {
+      let d = (b - a) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return a + d * t;
+    };
+    function rand(st) {                // mulberry32 on the state, deterministic
+      st.rng = (st.rng + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(st.rng ^ (st.rng >>> 15), 1 | st.rng);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+
+    /* ---------------- polygons ---------------- */
+    function polyMetrics(pts) {
+      let a2 = 0, cx = 0, cy = 0;
+      for (let i = 0, n = pts.length; i < n; i++) {
+        const p = pts[i], q = pts[(i + 1) % n];
+        const cr = p.x * q.y - q.x * p.y;
+        a2 += cr; cx += (p.x + q.x) * cr; cy += (p.y + q.y) * cr;
+      }
+      if (Math.abs(a2) < 1e-6) return { area: 0, cx: 0, cy: 0, radius: 1 };
+      cx /= 3 * a2; cy /= 3 * a2;
+      let r = 0;
+      for (const p of pts) r = Math.max(r, Math.hypot(p.x - cx, p.y - cy));
+      return { area: Math.abs(a2) / 2, cx, cy, radius: r };
+    }
+
+    function clipHalf(pts, p0, n, sign) {
+      const out = [];
+      for (let i = 0, len = pts.length; i < len; i++) {
+        const a = pts[i], b = pts[(i + 1) % len];
+        const da = ((a.x - p0.x) * n.x + (a.y - p0.y) * n.y) * sign;
+        const db = ((b.x - p0.x) * n.x + (b.y - p0.y) * n.y) * sign;
+        if (da >= 0) out.push({ x: a.x, y: a.y });
+        if ((da >= 0) !== (db >= 0)) {
+          const t = da / (da - db);
+          out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+      }
+      return out;
+    }
+
+    function inPoly(x, y, pts) {
+      let ins = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const a = pts[i], b = pts[j];
+        if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y + 1e-12) + a.x) ins = !ins;
+      }
+      return ins;
+    }
+
+    function segHits(A, B, pts) {   // parameters t in (0,1] where segment AB crosses the outline
+      const hits = [];
+      const rx = B.x - A.x, ry = B.y - A.y;
+      for (let i = 0, n = pts.length; i < n; i++) {
+        const p = pts[i], q = pts[(i + 1) % n];
+        const sx = q.x - p.x, sy = q.y - p.y;
+        const den = rx * sy - ry * sx;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((p.x - A.x) * sy - (p.y - A.y) * sx) / den;
+        const u = ((p.x - A.x) * ry - (p.y - A.y) * rx) / den;
+        if (t > 1e-7 && t <= 1 && u >= 0 && u < 1) hits.push(t);
+      }
+      return hits.sort((a, b) => a - b);
+    }
+
+    function distToEdges(x, y, pts) {
+      let m = Infinity;
+      for (let i = 0, n = pts.length; i < n; i++) {
+        const p = pts[i], q = pts[(i + 1) % n];
+        const ex = q.x - p.x, ey = q.y - p.y;
+        const t = clamp(((x - p.x) * ex + (y - p.y) * ey) / (ex * ex + ey * ey + 1e-9), 0, 1);
+        m = Math.min(m, Math.hypot(x - p.x - ex * t, y - p.y - ey * t));
+      }
+      return m;
+    }
+
+    // Collision proxy: 1-5 inscribed circles along the outline's long axis.
+    function makeCircles(pts, area) {
+      let mxx = 0, myy = 0, mxy = 0;
+      for (const p of pts) { mxx += p.x * p.x; myy += p.y * p.y; mxy += p.x * p.y; }
+      const th = 0.5 * Math.atan2(2 * mxy, mxx - myy);
+      const ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux;
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for (const p of pts) {
+        const a = p.x * ux + p.y * uy, b = p.x * vx + p.y * vy;
+        a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b);
+      }
+      const len = a1 - a0, wid = Math.max(b1 - b0, 1);
+      const k = clamp(Math.round((len / wid) * 1.6), 1, 5);
+      const out = [];
+      for (let i = 0; i < k; i++) {
+        const a = k === 1 ? (a0 + a1) / 2 : lerp(a0 + wid * 0.32, a1 - wid * 0.32, i / (k - 1));
+        let lo = Infinity, hi = -Infinity;
+        for (let j = 0, n = pts.length; j < n; j++) {
+          const p = pts[j], q = pts[(j + 1) % n];
+          const pa = p.x * ux + p.y * uy, qa = q.x * ux + q.y * uy;
+          if ((pa - a) * (qa - a) > 0 || pa === qa) continue;
+          const t = (a - pa) / (qa - pa);
+          const b = lerp(p.x * vx + p.y * vy, q.x * vx + q.y * vy, t);
+          lo = Math.min(lo, b); hi = Math.max(hi, b);
+        }
+        if (!isFinite(lo)) continue;
+        const bm = (lo + hi) / 2;
+        const cx = ux * a + vx * bm, cy = uy * a + vy * bm;
+        if (!inPoly(cx, cy, pts)) continue;
+        const r = distToEdges(cx, cy, pts) * 1.04;
+        if (r > 7) out.push({ x: cx, y: cy, r });
+      }
+      return out.length ? out : [{ x: 0, y: 0, r: Math.sqrt(area / Math.PI) * 0.85 }];
+    }
+
+    /* ---------------- assets ---------------- */
+    const kinds = {};
+    let knifeAsset = null;
+
+    function loadImage(src) {
+      return new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('image failed: ' + src));
+        im.src = src;
+      });
+    }
+
+    function alphaOf(img, w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, w, h);
+      return x.getImageData(0, 0, w, h).data;
+    }
+
+    // Separable 3-pass box blur (close to a Gaussian of the given sigma), zeros outside.
+    function blurField(src, W, H, sigma) {
+      if (sigma < 0.5) return src.slice();
+      const n = 3;
+      const wIdeal = Math.sqrt((12 * sigma * sigma) / n + 1);
+      let wl = Math.floor(wIdeal); if (wl % 2 === 0) wl--;
+      const m = Math.round((12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4));
+      let a = src.slice(), b = new Float32Array(W * H);
+      for (let i = 0; i < n; i++) {
+        const r = ((i < m ? wl : wl + 2) - 1) / 2;
+        const inv = 1 / (2 * r + 1);
+        for (let y = 0; y < H; y++) {
+          const row = y * W; let acc = 0;
+          for (let x = 0; x < r; x++) acc += x < W ? a[row + x] : 0;
+          for (let x = 0; x < W; x++) {
+            if (x + r < W) acc += a[row + x + r];
+            if (x - r - 1 >= 0) acc -= a[row + x - r - 1];
+            b[row + x] = acc * inv;
+          }
+        }
+        for (let x = 0; x < W; x++) {
+          let acc = 0;
+          for (let y = 0; y < r; y++) acc += y < H ? b[y * W + x] : 0;
+          for (let y = 0; y < H; y++) {
+            if (y + r < H) acc += b[(y + r) * W + x];
+            if (y - r - 1 >= 0) acc -= b[(y - r - 1) * W + x];
+            a[y * W + x] = acc * inv;
+          }
+        }
+      }
+      return a;
+    }
+
+    // Shadow field: R = contact (tight), G = soft, B = wide; covers the image plus padding.
+    function buildShadow(img, worldPerPx, sigmasWorld) {
+      const down = 3;
+      const w = img.width / down, h = img.height / down;
+      const sig = sigmasWorld.map((s) => s / worldPerPx / down);
+      const pad = Math.ceil(sig[2] * 2.8) + 2;
+      const W = Math.ceil(w + pad * 2), H = Math.ceil(h + pad * 2);
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, pad, pad, w, h);
+      const d = x.getImageData(0, 0, W, H).data;
+      const a = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) a[i] = d[i * 4 + 3] / 255;
+      const f = sig.map((s) => blurField(a, W, H, s));
+      const out = new Uint8Array(W * H * 4);
+      for (let i = 0; i < W * H; i++) {
+        out[i * 4] = clamp(f[0][i] * 255, 0, 255);
+        out[i * 4 + 1] = clamp(f[1][i] * 255, 0, 255);
+        out[i * 4 + 2] = clamp(f[2][i] * 255, 0, 255);
+        out[i * 4 + 3] = 255;
+      }
+      return { data: out, W, H, padPx: pad * down, spanPx: W * down, spanPy: H * down };
+    }
+
+    function analyseKind(name, img) {
+      const def = KINDS[name];
+      const w = img.width, h = img.height;
+      const d = alphaOf(img, w, h);
+      const A = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
+      let sx = 0, sy = 0, sn = 0, minX = w, maxX = 0, minY = h, maxY = 0;
+      let cr = 0, cg = 0, cb = 0, cn = 0;
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const i = (y * w + x) * 4;
+          if (d[i + 3] > 128) {
+            sx += x; sy += y; sn++;
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+            if (d[i + 3] > 250) { cr += d[i]; cg += d[i + 1]; cb += d[i + 2]; cn++; }
+          }
+        }
+      }
+      const acx = sx / sn, acy = sy / sn;
+      const rMax = Math.hypot(w, h) * 0.5;
+      const poly = [];
+      const N = 96;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        let r = rMax;
+        for (; r > 2; r -= 1) {
+          if (A(Math.round(acx + ca * r), Math.round(acy + sa * r)) > 128) break;
+        }
+        poly.push({ x: ca * r, y: sa * r });
+      }
+      const worldPerPx = def.size / Math.max(maxX - minX, maxY - minY);
+      // transmitted light colour for the coloured part of the shadow
+      const avg = [cr / cn / 255, cg / cn / 255, cb / cn / 255];
+      const tint = avg.map((v) => clamp(Math.pow(v, 1.5) * 0.92, 0.12, 1));
+      return {
+        img, w, h, acx, acy, poly, worldPerPx, tint, trans: def.trans,
+        shadow: buildShadow(img, worldPerPx, [2.6, 11, 26]),
+      };
+    }
+
+    function analyseKnife(img) {
+      const w = img.width, h = img.height;
+      const d = alphaOf(img, w, h);
+      const col = Math.round(w * KNIFE.contactU);
+      let edgeY = h - 1;
+      for (; edgeY > 0; edgeY--) if (d[(edgeY * w + col) * 4 + 3] > 140) break;
+      const worldPerPx = KNIFE.length / w;
+      return {
+        img, w, h, worldPerPx, cx: col, cy: edgeY - 1.5,
+        shadow: buildShadow(img, worldPerPx, [2, 7, 16]),
+      };
+    }
+
+    /* ---------------- bodies ---------------- */
+    function createBody(st, kind, x, y, ang, sc = 1) {
+      const K = kinds[kind];
+      const s = K.worldPerPx * sc;
+      let pts = K.poly.map((p) => ({ x: p.x * s, y: p.y * s }));
+      const m = polyMetrics(pts);
+      pts = pts.map((p) => ({ x: p.x - m.cx, y: p.y - m.cy }));
+      const c = Math.cos(ang), sn = Math.sin(ang);
+      return {
+        id: ++st.nextId, kind, sc, gen: 0,
+        x: x + c * m.cx - sn * m.cy, y: y + sn * m.cx + c * m.cy,
+        vx: 0, vy: 0, ang, av: 0, z: 0, vz: 0,
+        pts, area: m.area, radius: m.radius, circles: makeCircles(pts, m.area),
+        mass: m.area / 1000,
+        img: { ox: -K.acx * s - m.cx, oy: -K.acy * s - m.cy, w: K.w * s, h: K.h * s },
+        cuts: [],
+        lx: 0, ly: 0, lvx: 0, lvy: 0, sq: 0, sqv: 0, rip: 0, ripT: -10,
+        born: -10, entry: null, score: null,
+      };
+    }
+
+    function newState() {
+      const st = {
+        frame: 0, time: 0, rng: 2654435761 >>> 0, nextId: 0,
+        bodies: [], ghosts: [],
+        tool: 'play', toolPrev: 'play', toolT: -10,
+        shakeT: -10, resetT: -10, dropIdx: 0,
+        grab: null, hoverId: 0,
+        ptr: { x: VW * 0.9, y: VH * 0.8, down: false, over: false },
+        knife: { x: VW * 0.9, y: VH * 0.8, ang: -0.6, flip: false, alpha: 0, lift: 1 },
+      };
+      for (const L of LAYOUT) st.bodies.push(createBody(st, L.kind, L.x, L.y, L.ang, L.sc));
+      // frame 0 is already alive: a gentle settle wobble on every jelly
+      st.bodies.forEach((b, i) => {
+        b.lvx = (i % 2 ? 1 : -1) * 42; b.lvy = (i % 3 ? -1 : 1) * 34; b.sqv = 0.5 + 0.12 * (i % 3);
+      });
+      return st;
+    }
+
+    function cloneState(st) {
+      return {
+        ...st,
+        bodies: st.bodies.map((b) => ({ ...b })),
+        ghosts: st.ghosts.map((b) => ({ ...b })),
+        grab: st.grab ? { ...st.grab } : null,
+        ptr: { ...st.ptr },
+        knife: { ...st.knife },
+      };
+    }
+
+    const toLocal = (b, x, y) => {
+      const c = Math.cos(b.ang), s = Math.sin(b.ang), dx = x - b.x, dy = y - b.y;
+      return { x: c * dx + s * dy, y: -s * dx + c * dy };
+    };
+    const toWorld = (b, lx, ly) => {
+      const c = Math.cos(b.ang), s = Math.sin(b.ang);
+      return { x: b.x + c * lx - s * ly, y: b.y + s * lx + c * ly };
+    };
+
+    function bodyAt(st, x, y) {
+      const order = drawOrder(st.bodies);
+      for (let i = order.length - 1; i >= 0; i--) {
+        const b = order[i];
+        if (st.time < b.born) continue;
+        if ((x - b.x) ** 2 + (y - b.y) ** 2 > (b.radius * 1.05) ** 2) continue;
+        const p = toLocal(b, x, y);
+        if (inPoly(p.x, p.y, b.pts)) return b;
+      }
+      return null;
+    }
+
+    function drawOrder(list) {
+      return [...list].sort((a, b) => (a.z > 0.5 ? a.z : 0) - (b.z > 0.5 ? b.z : 0) || a.id - b.id);
+    }
+
+    /* ---------------- actions ---------------- */
+    function poke(b, dx, dy, amt) {
+      const l = Math.hypot(dx, dy) || 1;
+      b.lvx += (dx / l) * 120 * amt; b.lvy += (dy / l) * 120 * amt;
+      b.sqv += 0.8 * amt;
+    }
+
+    function land(st, b, impact) {
+      b.sqv += clamp(impact * 0.0058, 0.3, 3.4);
+      b.rip = clamp(impact * 0.00005, 0.006, 0.028); b.ripT = st.time;
+      if (impact < 450) return;
+      for (const o of st.bodies) {
+        if (o === b || o.z > 1 || st.time < o.born) continue;
+        const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy);
+        if (d < 1 || d > 400) continue;
+        const f = 1 - d / 400, nx = dx / d, ny = dy / d;
+        o.vx += nx * 160 * f; o.vy += ny * 160 * f;
+        o.lvx += nx * 150 * f; o.lvy += ny * 150 * f; o.sqv += 1.1 * f;
+      }
+    }
+
+    function dropJelly(st, kind, x, y, height) {
+      const b = createBody(st, kind, x, y, (rand(st) - 0.5) * 0.5, 1);
+      b.z = height; b.vz = 0; b.born = st.time;
+      b.av = (rand(st) - 0.5) * 0.4;
+      st.bodies.push(b);
+      return b;
+    }
+
+    function shake(st) {
+      st.shakeT = st.time;
+      for (const b of st.bodies) {
+        if (st.time < b.born) continue;
+        const a = rand(st) * Math.PI * 2, m = 120 + rand(st) * 120;
+        b.vz = 240 + rand(st) * 110;
+        b.vx += Math.cos(a) * m; b.vy += Math.sin(a) * m;
+        b.av += (rand(st) - 0.5) * 1.5;
+        b.sqv -= 1.5;
+        b.lvx += Math.cos(a + 1.7) * 90; b.lvy += Math.sin(a + 1.7) * 90;
+        b.entry = null; b.score = null;
+      }
+    }
+
+    function reset(st) {
+      st.resetT = st.time;
+      st.grab = null;
+      st.ghosts = st.bodies.filter((b) => st.time >= b.born).map((b) => ({ ...b, fadeT: st.time }));
+      st.bodies = [];
+      st.nextId = 0;
+      LAYOUT.forEach((L, i) => {
+        const b = createBody(st, L.kind, L.x, L.y, L.ang, L.sc);
+        b.born = st.time + 0.12 + i * 0.045;
+        b.z = 64 + i * 6; b.vz = 0;
+        st.bodies.push(b);
+      });
+    }
+
+    function setTool(st, tool) {
+      if (st.tool === tool) return;
+      st.toolPrev = st.tool; st.tool = tool; st.toolT = st.time;
+      st.grab = null;
+      for (const b of st.bodies) { b.entry = null; b.score = null; }
+    }
+
+    function slice(st, b, A, B, dirW) {
+      if (b.cuts.length >= MAX_CUTS) return false;
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
+      if (L < 16) return false;
+      const n = { x: -dy / L, y: dx / L };
+      const P = clipHalf(b.pts, A, n, 1), Q = clipHalf(b.pts, A, n, -1);
+      if (P.length < 3 || Q.length < 3) return false;
+      const mP = polyMetrics(P), mQ = polyMetrics(Q);
+      if (Math.min(mP.area, mQ.area) < Math.max(700, b.area * 0.06)) return false;
+      const c = Math.cos(b.ang), s = Math.sin(b.ang);
+      const nW = { x: c * n.x - s * n.y, y: s * n.x + c * n.y };
+      const halves = [[P, mP, 1], [Q, mQ, -1]].map(([poly, m, sign]) => {
+        const h = { ...b };
+        h.id = sign > 0 ? b.id : ++st.nextId;
+        h.pts = poly.map((p) => ({ x: p.x - m.cx, y: p.y - m.cy }));
+        h.area = m.area; h.radius = m.radius; h.mass = m.area / 1000;
+        h.circles = makeCircles(h.pts, m.area);
+        h.img = { ...b.img, ox: b.img.ox - m.cx, oy: b.img.oy - m.cy };
+        h.cuts = b.cuts.map((q) => ({ px: q.px - m.cx, py: q.py - m.cy, nx: q.nx, ny: q.ny }));
+        h.cuts.push({ px: A.x - m.cx, py: A.y - m.cy, nx: n.x * sign, ny: n.y * sign });
+        h.x = b.x + c * m.cx - s * m.cy + nW.x * sign * 1.5;
+        h.y = b.y + s * m.cx + c * m.cy + nW.y * sign * 1.5;
+        const sep = 62 + rand(st) * 22;
+        h.vx = b.vx + nW.x * sign * sep + dirW.x * 34;
+        h.vy = b.vy + nW.y * sign * sep + dirW.y * 34;
+        h.av = b.av + sign * (0.35 + rand(st) * 0.4);
+        h.lvx = b.lvx + nW.x * sign * 150; h.lvy = b.lvy + nW.y * sign * 150;
+        h.sqv = b.sqv + 1.6; h.rip = 0.02; h.ripT = st.time;
+        h.gen = b.gen + 1; h.entry = null; h.score = null;
+        return h;
+      });
+      const i = st.bodies.indexOf(b);
+      st.bodies.splice(i, 1, halves[0], halves[1]);
+      return true;
+    }
+
+    // Blade contact moved from P0 to P1 (world): enter, score and split the jellies it crosses.
+    function knifeMove(st, P0, P1) {
+      const mx = P1.x - P0.x, my = P1.y - P0.y, ml = Math.hypot(mx, my);
+      if (ml < 0.01) return;
+      const dirW = { x: mx / ml, y: my / ml };
+      for (const b of [...st.bodies]) {
+        if (st.time < b.born || b.z > 6) continue;
+        const near = b.radius + ml + 4;
+        const ex = clamp(((b.x - P0.x) * mx + (b.y - P0.y) * my) / (ml * ml), 0, 1);
+        if (Math.hypot(P0.x + mx * ex - b.x, P0.y + my * ex - b.y) > near) continue;
+        const A = toLocal(b, P0.x, P0.y), B = toLocal(b, P1.x, P1.y);
+        let inside = !!b.entry, entry = b.entry, done = false;
+        for (const t of segHits(A, B, b.pts)) {
+          const P = { x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t) };
+          if (!inside) { inside = true; entry = P; continue; }
+          inside = false;
+          if (slice(st, b, entry, P, dirW)) { done = true; break; }
+          entry = null;
+        }
+        if (done) continue;
+        b.entry = inside ? entry : null;
+        b.score = inside ? { ax: entry.x, ay: entry.y, bx: B.x, by: B.y } : null;
+        if (inside) {                    // the blade drags the jelly a little as it scores it
+          b.vx += dirW.x * 7; b.vy += dirW.y * 7;
+          b.lvx += dirW.x * 28; b.lvy += dirW.y * 28;
+        }
+      }
+    }
+
+    /* ---------------- pointer handling (shared by live input and the capture script) ---------------- */
+    function handlePointer(st, ptr) {
+      const prev = st.ptr;
+      st.ptr = { ...ptr };
+      const k = st.knife;
+      const knifeVisible = st.tool === 'knife' && ptr.over;
+      k.alpha += ((knifeVisible ? 1 : 0) - k.alpha) * 0.24;
+      if (k.alpha < 0.002) k.alpha = 0;
+      k.lift += ((ptr.down && st.tool === 'knife' ? 0 : 1) - k.lift) * 0.3;
+      k.x = ptr.x; k.y = ptr.y;
+      if (ptr.ang !== undefined && ptr.ang !== null) {
+        k.ang = ptr.ang;
+      } else {
+        const vx = ptr.x - prev.x, vy = ptr.y - prev.y;
+        if (Math.hypot(vx, vy) > 1.2) k.ang = lerpAngle(k.ang, Math.atan2(vy, vx), ptr.down ? 0.32 : 0.12);
+      }
+      const ca = Math.cos(k.ang);
+      if (k.flip && ca > 0.22) k.flip = false;
+      else if (!k.flip && ca < -0.22) k.flip = true;
+
+      if (st.tool === 'knife') {
+        if (ptr.down && !prev.down) {
+          for (const b of st.bodies) {
+            if (st.time < b.born) continue;
+            const p = toLocal(b, ptr.x, ptr.y);
+            b.entry = inPoly(p.x, p.y, b.pts) ? p : null;
+          }
+        } else if (ptr.down && prev.down) {
+          knifeMove(st, prev, ptr);
+        } else if (!ptr.down && prev.down) {
+          for (const b of st.bodies) { b.entry = null; b.score = null; }
+        }
+        st.hoverId = 0;
+        return;
+      }
+      if (ptr.down && !prev.down) {
+        const hit = bodyAt(st, ptr.x, ptr.y);
+        if (hit) {
+          const p = toLocal(hit, ptr.x, ptr.y);
+          st.grab = { id: hit.id, lx: p.x, ly: p.y };
+          hit.sqv += 1.1;
+        }
+      }
+      if (!ptr.down) st.grab = null;
+      if (!ptr.down && ptr.over) {
+        const h = bodyAt(st, ptr.x, ptr.y);
+        if (h && h.id !== st.hoverId) poke(h, ptr.x - prev.x, ptr.y - prev.y, 0.75);
+        st.hoverId = h ? h.id : 0;
+      }
+    }
+
+    /* ---------------- fixed-step simulation ---------------- */
+    const BOUND = { l: 22, r: VW - 22, t: 74, b: VH - 34 };
+
+    function step(st, ptr, script) {
+      st.frame++;
+      st.time = st.frame * DT;
+      const t = st.time;
+      if (script) script(st);
+      handlePointer(st, ptr);
+
+      st.ghosts = st.ghosts.filter((g) => t - g.fadeT < 0.2);
+      for (const g of st.ghosts) {
+        g.x += g.vx * DT * 0.5; g.y += g.vy * DT * 0.5;
+        g.lvx += (-LEAN_K * g.lx - LEAN_C * g.lvx) * DT; g.lvy += (-LEAN_K * g.ly - LEAN_C * g.lvy) * DT;
+        g.lx += g.lvx * DT; g.ly += g.lvy * DT;
+      }
+
+      const live = st.bodies.filter((b) => t >= b.born);
+      for (const b of live) {
+        b.vx0 = b.vx; b.vy0 = b.vy;
+        const grabbed = st.grab && st.grab.id === b.id;
+        if (grabbed) {
+          const p = toWorld(b, st.grab.lx, st.grab.ly);
+          const tx = b.x + (st.ptr.x - p.x), ty = b.y + (st.ptr.y - p.y);
+          b.vx += ((tx - b.x) * 22 - b.vx) * 0.36;
+          b.vy += ((ty - b.y) * 22 - b.vy) * 0.36;
+          b.z += (12 - b.z) * 0.22; b.vz = 0;
+          b.av *= 0.9;
+        } else {
+          if (b.z > 0 || b.vz > 0) {
+            b.vz -= GRAV * DT; b.z += b.vz * DT;
+            if (b.z <= 0) { const imp = -b.vz; b.z = 0; b.vz = 0; land(st, b, imp); }
+          }
+          if (b.z <= 0.5) {
+            const f = Math.exp(-4.2 * DT);
+            b.vx *= f; b.vy *= f; b.av *= Math.exp(-5.5 * DT);
+          }
+        }
+        b.av = clamp(b.av, -3, 3);
+        b.x += b.vx * DT; b.y += b.vy * DT; b.ang += b.av * DT;
+      }
+
+      // circle-proxy collisions (soft: jelly may squeeze a little before it pushes back)
+      for (const b of live) {
+        const c = Math.cos(b.ang), s = Math.sin(b.ang);
+        b.wc = b.circles.map((q) => ({ x: b.x + c * q.x - s * q.y, y: b.y + s * q.x + c * q.y, r: q.r }));
+      }
+      for (let i = 0; i < live.length; i++) {
+        const A = live[i];
+        for (let j = i + 1; j < live.length; j++) {
+          const B = live[j];
+          if (Math.abs(A.z - B.z) > 10) continue;
+          if ((B.x - A.x) ** 2 + (B.y - A.y) ** 2 > (A.radius + B.radius) ** 2) continue;
+          const iA = 1 / A.mass, iB = 1 / B.mass;
+          const iIA = iA / (A.radius * A.radius * 0.45), iIB = iB / (B.radius * B.radius * 0.45);
+          for (const ca of A.wc) {
+            for (const cb of B.wc) {
+              const dx = cb.x - ca.x, dy = cb.y - ca.y, d = Math.hypot(dx, dy);
+              const pen = ca.r + cb.r - d;
+              if (pen <= 0 || d < 1e-4) continue;
+              const nx = dx / d, ny = dy / d;
+              const corr = (pen * 0.3) / (iA + iB);
+              A.x -= nx * corr * iA; A.y -= ny * corr * iA;
+              B.x += nx * corr * iB; B.y += ny * corr * iB;
+              const px = ca.x + nx * (ca.r - pen / 2), py = ca.y + ny * (ca.r - pen / 2);
+              const rax = px - A.x, ray = py - A.y, rbx = px - B.x, rby = py - B.y;
+              const vax = A.vx - A.av * ray, vay = A.vy + A.av * rax;
+              const vbx = B.vx - B.av * rby, vby = B.vy + B.av * rbx;
+              const vn = (vbx - vax) * nx + (vby - vay) * ny;
+              if (vn < 0) {
+                const ran = rax * ny - ray * nx, rbn = rbx * ny - rby * nx;
+                const jn = (-1.25 * vn) / (iA + iB + ran * ran * iIA + rbn * rbn * iIB);
+                A.vx -= nx * jn * iA; A.vy -= ny * jn * iA; A.av -= ran * jn * iIA * 0.5;
+                B.vx += nx * jn * iB; B.vy += ny * jn * iB; B.av += rbn * jn * iIB * 0.5;
+                const kick = clamp(jn * 0.02, 0, 1.2);
+                A.sqv += kick * 0.5; B.sqv += kick * 0.5;
+              }
+            }
+          }
+        }
+      }
+
+      for (const b of live) {
+        for (const q of b.wc) {
+          if (q.x - q.r < BOUND.l) { b.x += BOUND.l - (q.x - q.r); if (b.vx < 0) { b.vx *= -0.3; b.lvx += 60; } }
+          if (q.x + q.r > BOUND.r) { b.x -= q.x + q.r - BOUND.r; if (b.vx > 0) { b.vx *= -0.3; b.lvx -= 60; } }
+          if (q.y - q.r < BOUND.t) { b.y += BOUND.t - (q.y - q.r); if (b.vy < 0) { b.vy *= -0.3; b.lvy += 60; } }
+          if (q.y + q.r > BOUND.b) { b.y -= q.y + q.r - BOUND.b; if (b.vy > 0) { b.vy *= -0.3; b.lvy -= 60; } }
+        }
+        // jelly springs: the top surface lags behind acceleration, the slab squashes and recovers
+        const ax = clamp((b.vx - b.vx0) / DT, -9000, 9000), ay = clamp((b.vy - b.vy0) / DT, -9000, 9000);
+        b.lvx += (-LEAN_K * b.lx - LEAN_C * b.lvx - LEAN_A * ax) * DT;
+        b.lvy += (-LEAN_K * b.ly - LEAN_C * b.lvy - LEAN_A * ay) * DT;
+        b.lx += b.lvx * DT; b.ly += b.lvy * DT;
+        const lm = Math.hypot(b.lx, b.ly), lmax = b.radius * 0.14;
+        if (lm > lmax) { b.lx *= lmax / lm; b.ly *= lmax / lm; }
+        b.sqv += (-SQ_K * b.sq - SQ_C * b.sqv) * DT;
+        b.sq = clamp(b.sq + b.sqv * DT, -0.12, 0.16);
+      }
+    }
+
+    /* ---------------- capture script (7.4 s) ---------------- */
+    let UI = null;     // toolbar button centres in table coordinates, measured once
+
+    function measureUI() {
+      const c = (el) => {
+        const r = el.getBoundingClientRect();
+        return screenToWorld(r.left + r.width / 2, r.top + r.height / 2);
+      };
+      const br = barEl.getBoundingClientRect();
+      const tl = screenToWorld(br.left, br.top), brc = screenToWorld(br.right, br.bottom);
+      UI = { play: c(btnPlay), knife: c(btnKnife), shake: c(btnShake), reset: c(btnReset),
+             bar: { l: tl.x - 8, t: tl.y - 8, r: brc.x + 8, b: brc.y + 8 } };
+      buildScript();
+    }
+
+    let KEYS = [], DOWNS = [], EVENTS = [], CLICKS = [];
+    function buildScript() {
+      const u = UI;
+      // [time, x, y, ease]  ease: io (hand move), cut (knife stroke, pointer down), drag (play drag, pointer down)
+      KEYS = [
+        [0.00, 1338, 752],
+        [0.46, 1046, 574, 'io'],
+        [0.80, 560, 660, 'io'],
+        [0.92, 560, 660],
+        [1.20, u.knife.x, u.knife.y, 'io'],
+        [1.30, u.knife.x, u.knife.y],
+        [1.54, 470, 866, 'io'],
+        [2.10, 752, 112, 'cut'],
+        [2.36, 430, 700, 'io'],
+        [2.96, 1420, 500, 'cut'],
+        [3.22, 984, 146, 'io'],
+        [3.56, 1046, 476, 'cut'],
+        [3.84, u.play.x, u.play.y, 'io'],
+        [3.94, u.play.x, u.play.y],
+        [4.18, 226, 566, 'io'],
+        [4.50, 372, 512, 'drag'],
+        [4.80, 262, 600, 'drag'],
+        [5.10, u.shake.x, u.shake.y, 'io'],
+        [5.30, u.shake.x, u.shake.y],
+        [5.86, u.reset.x, u.reset.y, 'io'],
+        [7.40, u.reset.x + 36, u.reset.y - 64, 'io'],
+      ];
+      DOWNS = [];
+      for (let i = 1; i < KEYS.length; i++) {
+        if (KEYS[i][3] === 'cut' || KEYS[i][3] === 'drag') DOWNS.push([KEYS[i - 1][0], KEYS[i][0], i]);
+      }
+      EVENTS = [
+        [0.84, (st) => { dropJelly(st, 'melon', 560, 660, 240); st.dropIdx = 1; }],
+        [1.24, (st) => setTool(st, 'knife')],
+        [3.88, (st) => setTool(st, 'play')],
+        [5.14, (st) => shake(st)],
+        [5.90, (st) => reset(st)],
+      ].map(([tt, fn]) => [Math.round(tt * FPS), fn]);
+      CLICKS = [0.84, 1.24, 3.88, 5.14, 5.90];
+    }
+
+    function strokeAngle(i) {
+      const a = KEYS[i - 1], b = KEYS[i];
+      return Math.atan2(b[2] - a[2], b[1] - a[1]);
+    }
+
+    function scriptPointer(t) {
+      let x = KEYS[KEYS.length - 1][1], y = KEYS[KEYS.length - 1][2], seg = KEYS.length - 1, u = 1;
+      for (let i = 1; i < KEYS.length; i++) {
+        if (t <= KEYS[i][0]) {
+          const a = KEYS[i - 1], b = KEYS[i];
+          u = (t - a[0]) / Math.max(b[0] - a[0], 1e-6);
+          const e = b[3] === 'cut' ? easeSine(u) : b[3] === 'drag' ? easeIO(u) : b[3] === 'io' ? easeIO(u) : 1;
+          x = lerp(a[1], b[1], e); y = lerp(a[2], b[2], e); seg = i;
+          break;
+        }
+      }
+      let down = false;
+      for (const [t0, t1] of DOWNS) if (t > t0 + 1e-6 && t <= t1 + 1e-6) down = true;
+      // knife heading: along the current stroke, or turning from the last stroke to the next one
+      const cuts = [];
+      for (let i = 1; i < KEYS.length; i++) if (KEYS[i][3] === 'cut') cuts.push(i);
+      let ang = strokeAngle(cuts[0]);
+      for (let c = 0; c < cuts.length; c++) {
+        const i = cuts[c];
+        if (seg === i) { ang = strokeAngle(i); break; }
+        if (seg < i) {
+          const prevA = c > 0 ? strokeAngle(cuts[c - 1]) : strokeAngle(i);
+          const t0 = c > 0 ? KEYS[cuts[c - 1]][0] : 0, t1 = KEYS[i - 1][0];
+          ang = lerpAngle(prevA, strokeAngle(i), easeIO((t - t0) / Math.max(t1 - t0, 1e-6)));
+          break;
+        }
+        ang = strokeAngle(i);
+      }
+      const b = UI.bar;
+      const over = !(x > b.l && x < b.r && y > b.t && y < b.b);
+      return { x, y, down, over, ang };
+    }
+
+    function runScript(st) {
+      for (const [f, fn] of EVENTS) if (st.frame === f) fn(st);
+    }
+
+    /* ---------------- deterministic seek cache ---------------- */
+    const SNAP = 15;
+    const snaps = new Map();
+    let simCursor = null;
+    function stateAt(frame) {
+      frame = clamp(Math.round(frame), 0, Math.round(DUR * FPS));
+      if (!snaps.has(0)) {
+        const s0 = newState();
+        s0.ptr = scriptPointer(0);
+        s0.knife.x = s0.ptr.x; s0.knife.y = s0.ptr.y;
+        snaps.set(0, cloneState(s0));
+      }
+      let sim;
+      if (simCursor && simCursor.frame <= frame && frame - simCursor.frame < SNAP) {
+        sim = simCursor;
+      } else {
+        let f0 = Math.floor(frame / SNAP) * SNAP;
+        while (f0 > 0 && !snaps.has(f0)) f0 -= SNAP;
+        sim = cloneState(snaps.get(f0));
+      }
+      while (sim.frame < frame) {
+        step(sim, scriptPointer((sim.frame + 1) * DT), runScript);
+        if (sim.frame % SNAP === 0 && !snaps.has(sim.frame)) snaps.set(sim.frame, cloneState(sim));
+      }
+      simCursor = sim;
+      return cloneState(sim);
+    }
+
+    /* ---------------- view ---------------- */
+    let cssW = innerWidth, cssH = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    let W = 1, H = 1, viewScale = 1, viewOffX = 0, viewOffY = 0;
+    function screenToWorld(sx, sy) { return { x: (sx - viewOffX) / viewScale, y: (sy - viewOffY) / viewScale }; }
+    function worldToScreen(wx, wy) { return { x: wx * viewScale + viewOffX, y: wy * viewScale + viewOffY }; }
+
+    /* ---------------- WebGL ---------------- */
+    const gl = canvas.getContext('webgl2', {
+      antialias: false, alpha: false, depth: false, stencil: false,
+      premultipliedAlpha: true, preserveDrawingBuffer: isCapture, powerPreference: 'high-performance',
+    });
+
+    const VS_FULL = `#version 300 es
+    out vec2 vUV;
+    void main() {
+      vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+      vUV = p * 0.5 + 0.5;
+      gl_Position = vec4(p, 0.0, 1.0);
+    }`;
+    const FS_FLOOR = `#version 300 es
+    precision highp float;
+    uniform sampler2D uTex; uniform float uFlip;
+    in vec2 vUV; out vec4 o;
+    void main() { o = vec4(texture(uTex, vec2(vUV.x, mix(vUV.y, 1.0 - vUV.y, uFlip))).rgb, 1.0); }`;
+
+    // Jelly mesh: a grid over the photo; the top surface leans (dome-weighted), squashes and ripples.
+    const VS_PIECE = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec2 aGrid;
+    uniform vec3 uView;  uniform vec2 uRes;
+    uniform vec4 uImg;   uniform vec4 uXf;
+    uniform vec2 uLean;  uniform vec4 uDef;
+    uniform vec2 uOff;   uniform float uFlipV;
+    out vec2 vUV; out vec2 vLocal; out vec2 vRefr;
+    void main() {
+      vec2 local = uImg.xy + aGrid * uImg.zw;
+      vUV = vec2(aGrid.x, mix(aGrid.y, 1.0 - aGrid.y, uFlipV));
+      vLocal = local;
+      float r = length(local) / uDef.y;
+      float dome = clamp(1.0 - r * r, 0.0, 1.0);
+      vec2 p = local * (1.0 + uDef.x * (0.6 + 0.4 * dome));
+      p += uLean * (0.1 + 0.9 * dome);
+      p *= 1.0 + uDef.z * sin(r * 7.5 - uDef.w) * min(r, 1.2);
+      float c = cos(uXf.z), s = sin(uXf.z);
+      vec2 rp = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * uXf.w;
+      vec2 dev = (uXf.xy + rp + uOff) * uView.x + uView.yz;
+      vRefr = -rp * uView.x * 0.09 * dome;
+      gl_Position = vec4(dev.x / uRes.x * 2.0 - 1.0, 1.0 - dev.y / uRes.y * 2.0, 0.0, 1.0);
+    }`;
+
+    const FS_PIECE = `#version 300 es
+    precision highp float;
+    uniform sampler2D uTex; uniform sampler2D uScene;
+    uniform vec2 uRes; uniform vec4 uImg;
+    uniform vec4 uCut[4]; uniform int uNCut;
+    uniform vec4 uScore; uniform float uScoreOn;
+    uniform vec2 uDown; uniform float uWall;
+    uniform float uPx; uniform float uCss;
+    uniform float uAlpha; uniform float uTrans; uniform float uLod; uniform float uBlur;
+    in vec2 vUV; in vec2 vLocal; in vec2 vRefr;
+    out vec4 o;
+    vec2 uvOf(vec2 q) { return (q - uImg.xy) / uImg.zw; }
+    float cutD(int i, vec2 q) { return dot(q - uCut[i].xy, uCut[i].zw); }
+    vec3 unpm(vec4 t) { return t.a > 0.002 ? t.rgb / t.a : vec3(0.0); }
+    void main() {
+      vec4 tex = texture(uTex, vUV);
+      float keep = 1.0, near = 1e5;
+      for (int i = 0; i < 4; i++) {
+        if (i >= uNCut) break;
+        float d = cutD(i, vLocal);
+        keep *= clamp(d / uPx + 0.5, 0.0, 1.0);
+        near = min(near, d);
+      }
+      vec3 col = unpm(tex);
+      // light through the jelly: the table, shadows and type behind it, slightly magnified
+      vec2 bp = gl_FragCoord.xy + vec2(vRefr.x, -vRefr.y);
+      vec3 behind = texture(uScene, bp / uRes).rgb * 0.28;
+      for (int k = 0; k < 6; k++) {          // kohakutou is faintly frosted: soften what shows through
+        float a = float(k) * 1.0472 + 0.4;
+        behind += texture(uScene, (bp + vec2(cos(a), sin(a)) * uBlur) / uRes).rgb * 0.12;
+      }
+      vec3 ratio = clamp(behind / ${FLOOR_REF.toFixed(3)}, 0.0, 1.12);
+      float hl = smoothstep(0.80, 0.97, min(min(col.r, col.g), col.b));
+      col *= mix(vec3(1.0), ratio, uTrans * (1.0 - hl));
+      if (uNCut > 0) {
+        float dn = max(near, 0.0) / uCss;
+        col *= 1.0 - 0.18 * exp(-dn / 6.0);                 // denser band beside the flat cut face
+        col = mix(col, vec3(1.0), 0.66 * exp(-dn / 0.85));  // wet glossy lip on the new edge
+      }
+      if (uScoreOn > 0.5) {
+        vec2 pa = vLocal - uScore.xy, ba = uScore.zw - uScore.xy;
+        float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+        float dd = length(pa - ba * h) / uCss;
+        col = mix(col, col * 0.5, exp(-dd * dd / 0.45));
+        col = mix(col, vec3(1.0), 0.5 * exp(-(dd - 1.4) * (dd - 1.4) / 0.5));
+      }
+      float aTop = tex.a * keep;
+
+      // the cut face: a short wall below every cut edge that faces the camera
+      vec3 wc = vec3(0.0); float wa = 0.0;
+      for (int i = 0; i < 4; i++) {
+        if (i >= uNCut) break;
+        vec2 n = uCut[i].zw;
+        float f = -dot(uDown, n);
+        if (f < 0.04) continue;
+        float d = cutD(i, vLocal);
+        if (d >= 0.0) continue;
+        float s = -d / f;
+        float h = s / uWall;
+        if (h > 1.0 + uPx / uWall) continue;
+        vec2 q = vLocal - uDown * s;
+        vec2 qi = q + n * (1.6 * uCss);
+        float ok = 1.0;
+        for (int j = 0; j < 4; j++) {
+          if (j >= uNCut) break;
+          if (j == i) continue;
+          ok *= clamp(cutD(j, qi) / uPx + 0.5, 0.0, 1.0);
+        }
+        vec4 src = textureLod(uTex, uvOf(qi), uLod);
+        float m = smoothstep(0.3, 0.8, src.a) * ok * clamp((1.0 - h) * uWall / uPx + 0.5, 0.0, 1.0);
+        if (m <= wa) continue;
+        vec4 deep = textureLod(uTex, uvOf(q + n * (9.0 * uCss)), uLod);
+        vec3 base = mix(unpm(src), deep.a > 0.05 ? unpm(deep) : unpm(src), 0.5);
+        base = pow(base, vec3(1.45)) * 1.04;
+        vec3 c = base * mix(1.0, 0.7, smoothstep(0.0, 1.0, h));
+        c += 0.30 * exp(-pow((h - 0.3) / 0.13, 2.0));               // softbox sheen on the wet face
+        c = mix(c, vec3(1.0), 0.55 * exp(-s / (0.7 * uCss)));       // bright top edge
+        c *= mix(vec3(1.0), ratio, uTrans * 0.5);
+        wc = c; wa = m;
+      }
+      vec3 rgb = col * aTop + wc * wa * (1.0 - aTop);
+      float a = aTop + wa * (1.0 - aTop);
+      o = vec4(rgb, a) * uAlpha;
+    }`;
+
+    // Shadow: multiplied onto the table; tight neutral contact + soft shadow tinted by light through the jelly.
+    const FS_SHADOW = `#version 300 es
+    precision highp float;
+    uniform sampler2D uSh;
+    uniform vec4 uCut[4]; uniform int uNCut;
+    uniform vec4 uShP;     // contact strength, soft strength, wide mix, soft cut feather
+    uniform vec3 uTint; uniform float uAlpha; uniform float uMode;
+    in vec2 vUV; in vec2 vLocal; in vec2 vRefr;
+    out vec4 o;
+    void main() {
+      vec3 b = texture(uSh, vUV).rgb;
+      float kh = 1.0, ks = 1.0;
+      for (int i = 0; i < 4; i++) {
+        if (i >= uNCut) break;
+        float d = dot(vLocal - uCut[i].xy, uCut[i].zw);
+        kh *= smoothstep(-2.0, 2.0, d);
+        ks *= smoothstep(-uShP.w, uShP.w, d);
+      }
+      vec3 t;
+      if (uMode < 0.5) t = vec3(1.0 - b.r * kh * uShP.x);
+      else t = mix(vec3(1.0), uTint, mix(b.g, b.b, uShP.z) * ks * uShP.y);
+      o = vec4(mix(vec3(1.0), t, uAlpha), 1.0);
+    }`;
+
+    function compile(vs, fs) {
+      const mk = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      const p = gl.createProgram();
+      gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {};
+      const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) {
+        const info = gl.getActiveUniform(p, i);
+        u[info.name.replace('[0]', '')] = gl.getUniformLocation(p, info.name);
+      }
+      return { p, u };
+    }
+
+    const progFloor = compile(VS_FULL, FS_FLOOR);
+    const progPiece = compile(VS_PIECE, FS_PIECE);
+    const progShadow = compile(VS_PIECE, FS_SHADOW);
+
+    // shared grid mesh
+    const GRID = 28;
+    const meshVAO = gl.createVertexArray();
+    let meshCount = 0;
+    {
+      gl.bindVertexArray(meshVAO);
+      const v = [], idx = [];
+      for (let y = 0; y <= GRID; y++) for (let x = 0; x <= GRID; x++) v.push(x / GRID, y / GRID);
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const a = y * (GRID + 1) + x, b = a + 1, c = a + GRID + 1, d = c + 1;
+          idx.push(a, b, c, b, d, c);
+        }
+      }
+      const vb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+      meshCount = idx.length;
+      gl.bindVertexArray(null);
+    }
+    const emptyVAO = gl.createVertexArray();
+
+    function texFromImage(img) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+      if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      return t;
+    }
+    function texFromData(data, w, h) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+
+    let floorTex = null, sceneTex = null, sceneFBO = null;
+    const floorCanvas = document.createElement('canvas');
+
+    function noisePattern(ctx) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 192;
+      const x = c.getContext('2d');
+      const im = x.createImageData(192, 192);
+      let s = 1234567;
+      for (let i = 0; i < 192 * 192; i++) {
+        s = (Math.imul(s, 1103515245) + 12345) >>> 0;
+        const v = (s >>> 16) & 255;
+        im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v;
+        im.data[i * 4 + 3] = 255;
+      }
+      x.putImageData(im, 0, 0);
+      return ctx.createPattern(c, 'repeat');
+    }
+
+    // The table: soft studio sweep, fine paper grain and the wordmark the jellies sit on.
+    function drawFloor() {
+      floorCanvas.width = W; floorCanvas.height = H;
+      const x = floorCanvas.getContext('2d');
+      const g = x.createRadialGradient(W * 0.40, H * 0.34, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62);
+      g.addColorStop(0.00, '#FAFAFA');
+      g.addColorStop(0.55, '#F3F3F3');
+      g.addColorStop(1.00, '#E3E4E5');
+      x.fillStyle = g;
+      x.fillRect(0, 0, W, H);
+      x.globalAlpha = 0.028;
+      x.globalCompositeOperation = 'overlay';
+      x.fillStyle = noisePattern(x);
+      x.fillRect(0, 0, W, H);
+      x.globalAlpha = 1;
+      x.globalCompositeOperation = 'source-over';
+
+      const fs = clamp(cssW * 0.076, 64, 112) * dpr;
+      x.font = `900 ${fs}px Inter, -apple-system, sans-serif`;
+      x.fillStyle = '#111111';
+      x.textBaseline = 'alphabetic';
+      if ('letterSpacing' in x) x.letterSpacing = `${(-0.045 * fs).toFixed(2)}px`;
+      const mK = x.measureText('KOHAKU');
+      const left = 40 * dpr + mK.actualBoundingBoxLeft;
+      const top = 58 * dpr;
+      const base1 = top + 0.74 * fs;
+      x.fillText('KOHAKU', left, base1);
+      x.fillText('LAB', left, base1 + 0.86 * fs);
+
+      if (!floorTex) floorTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, floorTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, floorCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+
+    function resize() {
+      cssW = innerWidth; cssH = innerHeight;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = Math.max(1, Math.round(cssW * dpr));
+      H = Math.max(1, Math.round(cssH * dpr));
+      canvas.width = W; canvas.height = H;
+      gl.clearColor(0.949, 0.949, 0.949, 1);      // never flash black before the first frame
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      viewScale = Math.min(cssW / VW, cssH / VH);
+      viewOffX = (cssW - VW * viewScale) * 0.5;
+      viewOffY = (cssH - VH * viewScale) * 0.5;
+      if (sceneTex) gl.deleteTexture(sceneTex);
+      sceneTex = texFromData(null, W, H);
+      if (!sceneFBO) sceneFBO = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (fontsReady) drawFloor();
+      if (UI) measureUI();
+    }
+
+    /* ---------------- drawing ---------------- */
+    function setCommon(P) {
+      gl.uniform3f(P.u.uView, viewScale * dpr, viewOffX * dpr, viewOffY * dpr);
+      gl.uniform2f(P.u.uRes, W, H);
+      gl.uniform1f(P.u.uBlur, 2.2 * viewScale * dpr);
+    }
+
+    function bodyVisual(b, st, ghost) {
+      const t = st.time;
+      let alpha = 1, scale = 1 + b.z * 0.0012;
+      if (ghost) {
+        const u = clamp((t - b.fadeT) / 0.18, 0, 1);   // sliced pieces shrink away quickly
+        alpha = 1 - u * u;
+        scale *= 1 - 0.3 * u * u;
+      } else if (b.born > -5) {
+        alpha = smoothstep(b.born, b.born + 0.05, t);
+        scale *= 0.9 + 0.1 * smoothstep(b.born, b.born + 0.14, t);
+      }
+      const c = Math.cos(-b.ang), s = Math.sin(-b.ang);
+      const ripAge = t - b.ripT;
+      return {
+        alpha, scale,
+        lean: { x: (c * b.lx - s * b.ly) / scale, y: (s * b.lx + c * b.ly) / scale },
+        down: { x: -s, y: c },
+        rip: ripAge >= 0 && ripAge < 1.5 ? b.rip * Math.exp(-ripAge * 4.5) : 0,
+        ripPhase: ripAge * 26,
+      };
+    }
+
+    function setCuts(P, cuts) {
+      const arr = new Float32Array(16);
+      cuts.forEach((c, i) => { arr[i * 4] = c.px; arr[i * 4 + 1] = c.py; arr[i * 4 + 2] = c.nx; arr[i * 4 + 3] = c.ny; });
+      gl.uniform4fv(P.u.uCut, arr);
+      gl.uniform1i(P.u.uNCut, cuts.length);
+    }
+
+    function drawShadows(b, st, ghost) {
+      const K = kinds[b.kind];
+      const v = bodyVisual(b, st, ghost);
+      if (v.alpha <= 0.001) return;
+      const P = progShadow;
+      const s = K.worldPerPx * b.sc, sh = K.shadow;
+      gl.uniform4f(P.u.uImg, b.img.ox - sh.padPx * s, b.img.oy - sh.padPx * s, sh.spanPx * s, sh.spanPy * s);
+      gl.uniform4f(P.u.uXf, b.x, b.y, b.ang, v.scale);
+      gl.uniform2f(P.u.uLean, v.lean.x * 0.25, v.lean.y * 0.25);
+      gl.uniform4f(P.u.uDef, b.sq, b.radius, 0, 0);
+      gl.uniform1f(P.u.uFlipV, 0);
+      setCuts(P, b.cuts);
+      gl.uniform3f(P.u.uTint, K.tint[0], K.tint[1], K.tint[2]);
+      gl.uniform1f(P.u.uAlpha, v.alpha);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, K.shTex);
+      gl.uniform1i(P.u.uSh, 0);
+      const z = b.z;
+      const zf = clamp(z / 120, 0, 1);
+      // contact
+      gl.uniform1f(P.u.uMode, 0);
+      gl.uniform4f(P.u.uShP, 0.34 * (1 - smoothstep(0, 22, z)), 0, 0, 6);
+      gl.uniform2f(P.u.uOff, 1.5 + z * 0.3, 2.5 + z * 0.4);
+      if (z < 22) gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+      // soft, tinted by the light that passes through the jelly
+      gl.uniform1f(P.u.uMode, 1);
+      gl.uniform4f(P.u.uShP, 0, 0.62 * (1 - zf * 0.45), zf, 10 + zf * 14);
+      gl.uniform2f(P.u.uOff, 9 + z * 0.26, 13 + z * 0.36);
+      gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function drawPiece(b, st, ghost) {
+      const K = kinds[b.kind];
+      const v = bodyVisual(b, st, ghost);
+      if (v.alpha <= 0.001) return;
+      const P = progPiece;
+      gl.uniform4f(P.u.uImg, b.img.ox, b.img.oy, b.img.w, b.img.h);
+      gl.uniform4f(P.u.uXf, b.x, b.y, b.ang, v.scale);
+      gl.uniform2f(P.u.uLean, v.lean.x, v.lean.y);
+      gl.uniform4f(P.u.uDef, b.sq, b.radius, v.rip, v.ripPhase);
+      gl.uniform2f(P.u.uOff, 0, 0);
+      gl.uniform1f(P.u.uFlipV, 0);
+      setCuts(P, b.cuts);
+      if (b.score && !ghost) {
+        gl.uniform4f(P.u.uScore, b.score.ax, b.score.ay, b.score.bx, b.score.by);
+        gl.uniform1f(P.u.uScoreOn, 1);
+      } else gl.uniform1f(P.u.uScoreOn, 0);
+      gl.uniform2f(P.u.uDown, v.down.x, v.down.y);
+      gl.uniform1f(P.u.uWall, WALL);
+      const css = 1 / (v.scale * viewScale);
+      gl.uniform1f(P.u.uCss, css);
+      gl.uniform1f(P.u.uPx, css / dpr);
+      gl.uniform1f(P.u.uAlpha, v.alpha);
+      gl.uniform1f(P.u.uTrans, K.trans);
+      gl.uniform1f(P.u.uLod, Math.max(0, Math.log2(css / dpr / (K.worldPerPx * b.sc))));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, K.tex);
+      gl.uniform1i(P.u.uTex, 0);
+      gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function knifeUniforms(P, st, shadow) {
+      const k = st.knife, A = knifeAsset, s = A.worldPerPx;
+      const cy = k.flip ? A.h - A.cy : A.cy;
+      const pad = shadow ? A.shadow.padPx : 0;
+      const spanX = shadow ? A.shadow.spanPx : A.w, spanY = shadow ? A.shadow.spanPy : A.h;
+      gl.uniform4f(P.u.uImg, (-A.cx - pad) * s, (-cy - pad) * s, spanX * s, spanY * s);
+      gl.uniform4f(P.u.uXf, k.x, k.y, k.ang, 1 + k.lift * 0.035);
+      gl.uniform2f(P.u.uLean, 0, 0);
+      gl.uniform4f(P.u.uDef, 0, 1e4, 0, 0);
+      gl.uniform1f(P.u.uFlipV, k.flip ? 1 : 0);
+      setCuts(P, []);
+    }
+
+    function drawKnife(st) {
+      const k = st.knife;
+      if (!knifeAsset || k.alpha <= 0.003) return;
+      // shadow (falls on the table and on the jellies alike)
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      let P = progShadow;
+      gl.useProgram(P.p); setCommon(P);
+      knifeUniforms(P, st, true);
+      gl.uniform1f(P.u.uAlpha, k.alpha);
+      gl.uniform3f(P.u.uTint, 0.62, 0.64, 0.68);
+      gl.uniform1f(P.u.uMode, 1);
+      gl.uniform4f(P.u.uShP, 0, 0.5 - k.lift * 0.12, clamp(k.lift, 0, 1), 1);
+      gl.uniform2f(P.u.uOff, 6 + k.lift * 26, 9 + k.lift * 36);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, knifeAsset.shTex);
+      gl.uniform1i(P.u.uSh, 0);
+      gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+      // blade
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      P = progPiece;
+      gl.useProgram(P.p); setCommon(P);
+      knifeUniforms(P, st, false);
+      gl.uniform2f(P.u.uOff, 0, 0);
+      gl.uniform1f(P.u.uScoreOn, 0);
+      gl.uniform2f(P.u.uDown, 0, 1);
+      gl.uniform1f(P.u.uWall, WALL);
+      gl.uniform1f(P.u.uCss, 1 / viewScale);
+      gl.uniform1f(P.u.uPx, 1 / (viewScale * dpr));
+      gl.uniform1f(P.u.uAlpha, k.alpha);
+      gl.uniform1f(P.u.uTrans, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, knifeAsset.tex);
+      gl.uniform1i(P.u.uTex, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+      gl.uniform1i(P.u.uScene, 1);
+      gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function render(st) {
+      syncUI(st);
+      if (!assetsReady) return;
+      // 1. table + shadows into the scene buffer
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.BLEND);
+      gl.useProgram(progFloor.p);
+      gl.bindVertexArray(emptyVAO);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, floorTex);
+      gl.uniform1i(progFloor.u.uTex, 0);
+      gl.uniform1f(progFloor.u.uFlip, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      const order = drawOrder(st.bodies.filter((b) => st.time >= b.born));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      gl.useProgram(progShadow.p);
+      setCommon(progShadow);
+      gl.bindVertexArray(meshVAO);
+      for (const g of st.ghosts) drawShadows(g, st, true);
+      for (const b of order) drawShadows(b, st, false);
+
+      // 2. scene to screen
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.BLEND);
+      gl.useProgram(progFloor.p);
+      gl.bindVertexArray(emptyVAO);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+      gl.uniform1f(progFloor.u.uFlip, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // 3. jellies, refracting the scene buffer
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(progPiece.p);
+      setCommon(progPiece);
+      gl.bindVertexArray(meshVAO);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+      gl.uniform1i(progPiece.u.uScene, 1);
+      for (const g of st.ghosts) drawPiece(g, st, true);
+      for (const b of order) drawPiece(b, st, false);
+
+      // 4. knife
+      drawKnife(st);
+      gl.bindVertexArray(null);
+    }
+
+    /* ---------------- toolbar ---------------- */
+    let segGeo = null;
+    function measureSeg() {
+      const pr = btnPlay.parentElement.getBoundingClientRect();
+      const a = btnPlay.getBoundingClientRect(), b = btnKnife.getBoundingClientRect();
+      segGeo = { play: { x: a.left - pr.left, w: a.width }, knife: { x: b.left - pr.left, w: b.width } };
+    }
+
+    function pressCurve(dt) {
+      if (dt < 0 || dt > 0.36) return 0;
+      return dt < 0.08 ? dt / 0.08 : Math.exp(-(dt - 0.08) * 14) * Math.cos((dt - 0.08) * 18);
+    }
+
+    function syncUI(st) {
+      if (!segGeo) measureSeg();
+      const u = clamp((st.time - st.toolT) / 0.42, 0, 1);
+      // critically damped glide with a touch of overshoot
+      const e = u >= 1 ? 1 : 1 - Math.exp(-7.5 * u) * (1 + 7.5 * u * 0.82);
+      const from = segGeo[st.toolPrev], to = segGeo[st.tool];
+      const x = lerp(from.x, to.x, e), w = lerp(from.w, to.w, e);
+      thumbEl.style.transform = `translateX(${x.toFixed(2)}px)`;
+      thumbEl.style.width = `${w.toFixed(2)}px`;
+      thumbLabels.style.transform = `translateX(${(-x).toFixed(2)}px)`;   // white labels stay put inside the moving thumb
+      btnKnife.setAttribute('aria-checked', String(st.tool === 'knife'));
+      btnPlay.setAttribute('aria-checked', String(st.tool === 'play'));
+      const ps = pressCurve(st.time - st.shakeT), pr = pressCurve(st.time - st.resetT);
+      btnShake.style.transform = `scale(${(1 - 0.06 * ps).toFixed(4)})`;
+      btnShake.style.backgroundColor = `rgba(17,17,17,${(0.07 * Math.max(ps, 0)).toFixed(3)})`;
+      btnReset.style.transform = `scale(${(1 - 0.06 * pr).toFixed(4)})`;
+      btnReset.style.backgroundColor = `rgba(17,17,17,${(0.07 * Math.max(pr, 0)).toFixed(3)})`;
+      document.body.classList.toggle('tool-knife', st.tool === 'knife');
+    }
+
+    /* ---------------- live mode ---------------- */
+    let live = null;
+    let seeking = false;
+    const livePtr = { x: VW * 0.9, y: VH * 0.8, down: false, over: false };
+    let pressInfo = null;
+
+    function updatePtr(e) {
+      const w = screenToWorld(e.clientX, e.clientY);
+      livePtr.x = w.x; livePtr.y = w.y;
+    }
+    canvas.addEventListener('pointerenter', (e) => { updatePtr(e); livePtr.over = true; });
+    canvas.addEventListener('pointerleave', () => { livePtr.over = false; document.body.classList.remove('over-jelly'); });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (seeking) return;
+      canvas.setPointerCapture(e.pointerId);
+      updatePtr(e);
+      livePtr.over = true;
+      livePtr.down = true;
+      pressInfo = { x: livePtr.x, y: livePtr.y, t: performance.now(), hit: !!bodyAt(live, livePtr.x, livePtr.y) };
+      if (live.tool === 'play' && pressInfo.hit) document.body.classList.add('is-grabbing');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      updatePtr(e);
+      if (e.pointerType !== 'mouse') livePtr.over = true;
+      if (live && live.tool === 'play' && !livePtr.down) {
+        document.body.classList.toggle('over-jelly', !!bodyAt(live, livePtr.x, livePtr.y));
+      }
+    });
+    const release = (e) => {
+      if (!livePtr.down) return;
+      updatePtr(e);
+      livePtr.down = false;
+      document.body.classList.remove('is-grabbing');
+      if (e.pointerType !== 'mouse') livePtr.over = false;
+      // a click on bare table drops the next jelly there
+      if (pressInfo && live.tool === 'play' && !pressInfo.hit &&
+          Math.hypot(livePtr.x - pressInfo.x, livePtr.y - pressInfo.y) < 6 &&
+          performance.now() - pressInfo.t < 450 && live.bodies.length < 36) {
+        const kind = DROP_ORDER[live.dropIdx % DROP_ORDER.length];
+        live.dropIdx++;
+        dropJelly(live, kind, clamp(livePtr.x, 160, VW - 160), clamp(livePtr.y, 170, VH - 150), 260);
+      }
+      pressInfo = null;
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+
+    const goLive = () => { if (seeking) { seeking = false; } };
+    btnPlay.addEventListener('click', () => { goLive(); setTool(live, 'play'); });
+    btnKnife.addEventListener('click', () => { goLive(); setTool(live, live.tool === 'knife' ? 'play' : 'knife'); });
+    btnShake.addEventListener('click', () => { goLive(); shake(live); });
+    btnReset.addEventListener('click', () => { goLive(); reset(live); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'k' || e.key === 'K') setTool(live, live.tool === 'knife' ? 'play' : 'knife');
+    });
+
+    let last = performance.now(), acc = 0;
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (!seeking && assetsReady) {
+        acc += dt;
+        let n = 0;
+        while (acc >= DT && n < 5) { step(live, livePtr, null); acc -= DT; n++; }
+        if (n === 5) acc = 0;
+        render(live);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    /* ---------------- capture contract ---------------- */
+    let assetsReady = false, fontsReady = false;
+
+    function placeCursor(st, t) {
+      if (!isCapture) return;
+      const p = scriptPointer(t);
+      const s = worldToScreen(p.x, p.y);
+      let press = 0;
+      for (const c of CLICKS) press = Math.max(press, pressCurve(t - c));
+      for (const [t0] of DOWNS) press = Math.max(press, pressCurve(t - t0));
+      const sc = 1 - 0.12 * press;
+      cursorEl.style.transform = `translate3d(${(s.x - 4).toFixed(2)}px, ${(s.y - 3).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+      cursorEl.style.opacity = (1 - st.knife.alpha).toFixed(3);
+    }
+
+    window.__ready = () => assetsReady && fontsReady && !!UI;
+    window.__seek = (t) => {
+      seeking = true;
+      t = clamp(Number(t) || 0, 0, DUR);
+      const st = stateAt(Math.round(t * FPS));
+      placeCursor(st, t);
+      render(st);
+    };
+
+    async function boot() {
+      try { await document.fonts.load('900 100px Inter'); await document.fonts.load('500 13px Inter'); } catch (e) { /* system font fallback */ }
+      fontsReady = true;
+      resize();
+      const names = Object.keys(KINDS);
+      const imgs = await Promise.all([...names.map((n) => loadImage(KINDS[n].src)), loadImage(KNIFE.src)]);
+      names.forEach((n, i) => {
+        const K = analyseKind(n, imgs[i]);
+        K.tex = texFromImage(imgs[i]);
+        K.shTex = texFromData(K.shadow.data, K.shadow.W, K.shadow.H);
+        kinds[n] = K;
+      });
+      knifeAsset = analyseKnife(imgs[imgs.length - 1]);
+      knifeAsset.tex = texFromImage(knifeAsset.img);
+      knifeAsset.shTex = texFromData(knifeAsset.shadow.data, knifeAsset.shadow.W, knifeAsset.shadow.H);
+      drawFloor();
+      measureUI();
+      measureSeg();
+      live = newState();
+      // live visitors see the jellies plop onto the table one by one
+      live.bodies.forEach((b, i) => { b.born = 0.18 + i * 0.06; b.z = 70 + i * 6; b.lvx = b.lvy = b.sqv = 0; });
+      assetsReady = true;
+      if (isCapture) window.__seek(0);
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => { resize(); if (live && !seeking) render(live); });
+    boot();
+  })();
+  </script>
+</body>
+</html>

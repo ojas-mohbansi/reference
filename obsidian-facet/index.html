@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Teselle | Iridescent glass tiles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #F2F4F6; color: #0E141A;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  .page { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+  .top {
+    height: 68px; flex: none; padding: 0 56px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  }
+  .mark { font-family: 'Instrument Serif', serif; font-size: 27px; letter-spacing: -0.01em; color: #0E141A; text-decoration: none; }
+  .nav { display: flex; gap: 34px; }
+  .nav a, .contact { font-size: 13px; color: #56616B; text-decoration: none; letter-spacing: 0.005em; }
+  .nav a:hover, .contact:hover { color: #0E141A; }
+  .contact { justify-self: end; }
+
+  .pond { position: relative; flex: 1; min-height: 360px; overflow: hidden; cursor: crosshair; background: #2C4A50; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .foot {
+    height: 236px; flex: none; padding: 34px 56px 40px;
+    display: grid; grid-template-columns: 1fr 300px 220px; column-gap: 56px; align-items: end;
+  }
+  .headline {
+    font-family: 'Instrument Serif', serif; font-weight: 400;
+    font-size: clamp(64px, 7.2vw, 108px); line-height: 0.92; letter-spacing: -0.018em; color: #0E141A;
+    white-space: nowrap;
+  }
+  .headline em { font-style: italic; }
+  .headline .ch { display: inline-block; will-change: transform; }
+  .copy { font-size: 14px; line-height: 1.6; color: #5A6570; padding-bottom: 8px; }
+  .actions { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; padding-bottom: 8px; }
+  .btn {
+    height: 44px; padding: 0 24px; border-radius: 22px; border: none; cursor: pointer;
+    background: #0E141A; color: #F4F6F8; font-family: inherit; font-size: 13.5px; font-weight: 500;
+    transition: background 200ms ease;
+  }
+  .btn:hover { background: #24313C; }
+  .link { font-size: 13px; color: #36414B; text-decoration: none; border-bottom: 1px solid rgba(14,20,26,0.22); padding-bottom: 2px; }
+
+  .cap-cursor {
+    display: none; position: fixed; left: 0; top: 0;
+    width: 26px; height: 30px; z-index: 50; pointer-events: none;
+    transform: translate(-100px, -100px); transform-origin: 4px 3px;
+    filter: drop-shadow(0 3px 6px rgba(10,20,30,0.28));
+  }
+  body.is-capture .cap-cursor { display: block; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="mark" href="#" onclick="return false;">Teselle</a>
+    <nav class="nav">
+      <a href="#" onclick="return false;">Surfaces</a>
+      <a href="#" onclick="return false;">Pools</a>
+      <a href="#" onclick="return false;">Studio</a>
+      <a href="#" onclick="return false;">Journal</a>
+    </nav>
+    <a class="contact" href="#" onclick="return false;">Contact</a>
+  </header>
+
+  <section class="pond" id="pond">
+    <canvas id="gl"></canvas>
+  </section>
+
+  <footer class="foot">
+    <h1 class="headline" id="headline">Light, <em>laid flat.</em></h1>
+    <p class="copy">Thick-cut glass tiles with a thin film of colour, for floors, pools and quiet rooms. Each one leans into the light on its own.</p>
+    <div class="actions">
+      <button type="button" class="btn">Order a sample set</button>
+      <a class="link" href="#" onclick="return false;">See the range</a>
+    </div>
+  </footer>
+</div>
+
+<svg class="cap-cursor" id="capCursor" viewBox="0 0 26 30" fill="none">
+  <path d="M4 3L22 15.6L13.4 17.2L9.9 25.6L4 3Z" fill="#0E141A" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  const pond = document.getElementById('pond');
+  const canvas = document.getElementById('gl');
+  const capCursor = document.getElementById('capCursor');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+
+  // ---------- world: a floor of glass blocks seen by a tilted camera (world units = px at screen centre) ----------
+  const TILE = 104, GAP = 10, PITCH = TILE + GAP, TH = 24;        // block size, joint, block thickness
+  const ANG = 0.80, SA = Math.sin(ANG), CA = Math.cos(ANG);       // camera pitch below the horizon
+  let PW = 1440, PH = 600, DPR = 2, FOC = 690, HC = 495;
+  let G0 = [0, 0], GMIN = [0, 0], GC = 1, GR = 1;
+  let state = new Float32Array(4);
+
+  function screenToWorld(sx, sy) {
+    const u = (sx - PW / 2) / FOC, v = (PH / 2 - sy) / FOC;
+    const dx = u, dy = CA + v * SA, dz = Math.min(-0.05, -SA + v * CA);
+    const t = HC / -dz;
+    return [dx * t, dy * t];
+  }
+
+  // ---------- headline letters (the ring keeps travelling into the type) ----------
+  const headline = document.getElementById('headline');
+  const letters = [];
+  (function split(node) {
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const c of n.textContent) {
+          if (c === ' ') { frag.appendChild(document.createTextNode(' ')); continue; }
+          const s = document.createElement('span'); s.className = 'ch'; s.textContent = c;
+          frag.appendChild(s); letters.push({ el: s, x: 0, y: 0 });
+        }
+        n.replaceWith(frag);
+      } else split(n);
+    });
+  })(headline);
+
+  function measure() {
+    const pr = pond.getBoundingClientRect();
+    letters.forEach((L) => {
+      L.el.style.transform = 'none';
+      const r = L.el.getBoundingClientRect();
+      const w = screenToWorld(r.left + r.width / 2 - pr.left, r.top + r.height * 0.55 - pr.top);
+      L.x = w[0]; L.y = w[1];
+    });
+  }
+
+  // ---------- shaders ----------
+  const VS = `#version 300 es
+  in vec2 a_pos;
+  void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  out vec4 fragColor;
+  uniform vec2 u_size;      // pond, CSS px
+  uniform float u_dpr;
+  uniform float u_foc;
+  uniform float u_hc;
+  uniform vec2 u_g0;        // world position of grid cell (0,0) corner
+  uniform ivec2 u_gmin;     // first cell stored in the state texture
+  uniform ivec2 u_gsize;
+  uniform vec3 u_light;     // cursor lamp: world x, y, strength
+  uniform float u_time;
+  uniform highp sampler2D u_state;
+
+  const float TILE = ${TILE.toFixed(1)};
+  const float PITCH = ${PITCH.toFixed(1)};
+  const float TH = ${TH.toFixed(1)};
+  const float SA = ${SA.toFixed(6)};
+  const float CA = ${CA.toFixed(6)};
+  const float RAD = 10.0;
+  const float BEVEL = 6.0;
+  const vec3 SUN = normalize(vec3(-0.30, 0.80, 0.40));
+
+  float sdBox(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
+
+  ivec2 cellOf(vec2 w) { return ivec2(floor((w - u_g0) / PITCH)); }
+  vec2 centreOf(ivec2 id) { return u_g0 + (vec2(id) + 0.5) * PITCH; }
+  vec4 st(ivec2 id) {
+    ivec2 k = id - u_gmin;
+    if (k.x < 0 || k.y < 0 || k.x >= u_gsize.x || k.y >= u_gsize.y) return vec4(0.0);
+    return texelFetch(u_state, k, 0);
+  }
+  float tileSd(vec2 w) { ivec2 id = cellOf(w); return sdBox(w - centreOf(id), vec2(TILE * 0.5), RAD); }
+
+  // classic tileable water caustic (sum of warped sines)
+  float caustic(vec2 uv, float time) {
+    vec2 p = mod(uv * 6.28318, 6.28318) - 250.0;
+    vec2 i = p;
+    float c = 1.0, inten = 0.005;
+    for (int n = 0; n < 5; n++) {
+      float t = time * (1.0 - (3.5 / float(n + 1)));
+      i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+      c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten)));
+    }
+    c /= 5.0;
+    c = 1.17 - pow(c, 1.4);
+    return pow(abs(c), 8.0);
+  }
+
+  // the pool floor under the glass: pale aqua plaster with moving light
+  vec3 poolFloor(vec2 w) {
+    float c = caustic(w / 430.0, u_time * 0.32 + 23.0);
+    vec3 base = vec3(0.25, 0.53, 0.59);
+    return base + vec3(0.55, 0.52, 0.42) * min(c, 1.4) * 0.55;
+  }
+
+  vec3 sky(vec3 r) {
+    if (r.z < 0.0) return vec3(0.22, 0.32, 0.35);
+    vec3 col = mix(vec3(0.90, 0.94, 0.96), vec3(0.36, 0.53, 0.64), pow(r.z, 0.55));
+    float sd = max(dot(r, SUN), 0.0);
+    col += vec3(1.0, 0.95, 0.86) * (pow(sd, 900.0) * 9.0 + pow(sd, 60.0) * 0.45 + pow(sd, 8.0) * 0.10);
+    return col;
+  }
+
+  vec3 thinFilm(float cosT, float thick) {
+    float opd = 2.0 * 1.38 * thick * cosT;
+    vec3 lam = vec3(650.0, 532.0, 450.0);
+    return 0.5 + 0.5 * cos(6.2831853 * opd / lam);
+  }
+
+  vec3 shadeTop(vec3 P, vec3 d, ivec2 id, float dT) {
+    vec4 s = st(id);
+    vec2 c = centreOf(id);
+    vec2 q = P.xy - c;
+    float rnd = hash(vec2(id) + 3.7), rnd2 = hash(vec2(id) * 1.91 + 11.3);
+    vec2 tilt = s.yz + (vec2(rnd, rnd2) - 0.5) * 0.010;
+    float h = s.x;
+
+    vec2 e = vec2(0.5, 0.0);
+    vec2 gq = vec2(sdBox(q + e.xy, vec2(TILE * 0.5), RAD) - sdBox(q - e.xy, vec2(TILE * 0.5), RAD),
+                   sdBox(q + e.yx, vec2(TILE * 0.5), RAD) - sdBox(q - e.yx, vec2(TILE * 0.5), RAD));
+    gq /= max(length(gq), 1e-4);
+    float roll = 1.0 - clamp(-dT / BEVEL, 0.0, 1.0);
+    roll *= roll;
+    vec2 pillow = q / (TILE * 0.5) * 0.045;
+    vec3 N = normalize(vec3(gq * roll * 1.4 + tilt + pillow * 0.12, 1.0));
+    vec3 Ng = normalize(vec3(tilt + pillow, 1.0));
+    vec3 V = -d;
+    float cv = max(dot(N, V), 0.0);
+    float F = 0.04 + 0.96 * pow(1.0 - cv, 5.0);
+
+    // transmission: refract through the block to the floor, light shifted by the tilt
+    vec3 rd = refract(d, N, 1.0 / 1.5);
+    float tf = TH / max(-rd.z, 0.1);
+    vec2 fp = P.xy + rd.xy * tf;
+    vec3 fl = poolFloor(fp + tilt * 140.0);
+    float path = tf / TH;
+    vec3 trans = fl * pow(vec3(0.86, 0.97, 0.95), vec3(path * 1.4 + roll * 3.0));
+
+    // thin film: a rainbow that sweeps across a tile as it leans
+    float lean = length(tilt);
+    vec2 ldir = tilt / max(lean, 1e-4);
+    float sheen = smoothstep(0.012, 0.085, lean);
+    float thick = 300.0 + 2600.0 * lean + 170.0 * dot(q / (TILE * 0.5), ldir) * sheen + 50.0 * rnd;
+    float cosT = sqrt(max(0.0, 1.0 - (1.0 - cv * cv) / (1.38 * 1.38)));
+    vec3 film = thinFilm(cosT, thick);
+    vec3 filmC = mix(vec3(1.0), film * 1.28, 0.08 + 0.55 * sheen);
+
+    vec3 R = reflect(d, N);
+    vec3 env = sky(R) * filmC;
+    float refl = clamp(F * 1.5 + 0.06 + 0.26 * sheen, 0.0, 0.95);
+    vec3 col = mix(trans, env, refl);
+    col += (film - 0.5) * sheen * 0.10;
+    col *= 1.0 + 0.16 * clamp(h, -1.0, 1.0);
+
+    // sun glint on the slightly domed face
+    vec3 Hs = normalize(SUN + V);
+    float glint = pow(max(dot(Ng, Hs), 0.0), 700.0) * (1.0 - roll);
+    col += mix(vec3(1.0, 0.97, 0.90), film * 1.2, 0.35) * glint * 1.1;
+
+    // cursor lamp
+    vec3 L = normalize(vec3(u_light.xy, 240.0) - P);
+    vec3 H = normalize(L + V);
+    float lf = exp(-dot(P.xy - u_light.xy, P.xy - u_light.xy) / (2.0 * 230.0 * 230.0)) * u_light.z;
+    col += mix(vec3(1.0), film, 0.5) * pow(max(dot(N, H), 0.0), 40.0) * lf * 0.20;
+    col += vec3(1.0) * pow(max(dot(N, H), 0.0), 500.0) * lf * 0.35;
+
+    // bright polished lip on the edge facing the light and the viewer
+    float lip = exp(-pow((-dT - 1.2) / 0.9, 2.0)) * (0.45 + 0.55 * smoothstep(-0.3, 0.8, dot(gq, normalize(vec2(-0.4, -0.9)))));
+    col += vec3(0.55, 0.62, 0.62) * lip * 0.55;
+    return col;
+  }
+
+  vec3 shadeWall(vec3 P, vec3 d, vec2 n) {
+    float z = clamp(P.z / TH, 0.0, 1.0);
+    vec3 glass = mix(vec3(0.03, 0.20, 0.21), vec3(0.30, 0.68, 0.66), pow(z, 1.6));
+    glass += vec3(0.05, 0.07, 0.06) * (0.5 + 0.5 * sin(P.x * 0.05 + P.y * 0.03 + u_time * 0.8)) * z;
+    vec3 N = vec3(n, 0.0);
+    float cv = max(dot(N, -d), 0.0);
+    float F = 0.04 + 0.96 * pow(1.0 - cv, 5.0);
+    glass = mix(glass, sky(reflect(d, N)), F * 0.8);
+    glass += vec3(0.6, 0.75, 0.72) * exp(-pow((1.0 - z) * TH / 1.3, 2.0)) * 0.6;   // top arris
+    return glass;
+  }
+
+  vec3 shadeJoint(vec3 G) {
+    // recessed cement joint: sun shadow from the blocks and occlusion near them
+    vec2 sh = SUN.xy / SUN.z;
+    float occ = 0.0;
+    for (int k = 1; k <= 3; k++) {
+      float z = TH * float(k) / 3.0;
+      occ = max(occ, 1.0 - smoothstep(-2.0, 4.0, tileSd(G.xy + sh * z)));
+    }
+    float ao = smoothstep(0.0, 6.0, tileSd(G.xy));
+    vec3 col = vec3(0.24, 0.38, 0.40) * (0.55 + 0.45 * ao) * (1.0 - 0.45 * occ);
+    col += vec3(0.25, 0.24, 0.20) * caustic(G.xy / 430.0, u_time * 0.32 + 23.0) * 0.25 * (1.0 - occ);
+    return col;
+  }
+
+  void main() {
+    vec2 S = vec2(gl_FragCoord.x, u_size.y * u_dpr - gl_FragCoord.y) / u_dpr;
+    float u = (S.x - u_size.x * 0.5) / u_foc, v = (u_size.y * 0.5 - S.y) / u_foc;
+    vec3 d = normalize(vec3(u, CA + v * SA, -SA + v * CA));
+    vec3 C = vec3(0.0, 0.0, u_hc);
+
+    float tT = (u_hc - TH) / -d.z;
+    vec3 T = C + d * tT;
+    ivec2 id = cellOf(T.xy);
+    float dT = sdBox(T.xy - centreOf(id), vec2(TILE * 0.5), RAD);
+    float pw = tT / (u_foc * u_dpr) * (1.0 + 0.6 * abs(d.y / d.z));
+
+    vec3 topC = vec3(0.0), lowC = vec3(0.0);
+    if (dT < pw) topC = shadeTop(T, d, id, dT);
+    if (dT > -pw) {
+      // march down through the joint: hit a block's side wall or the joint floor
+      float tB = u_hc / -d.z;
+      float tPrev = tT, tHit = -1.0;
+      for (int k = 1; k <= 10; k++) {
+        float tk = mix(tT, tB, float(k) / 10.0);
+        if (tileSd((C + d * tk).xy) < 0.0) { tHit = tk; break; }
+        tPrev = tk;
+      }
+      if (tHit > 0.0) {
+        float a = tPrev, b = tHit;
+        for (int k = 0; k < 6; k++) {
+          float m = 0.5 * (a + b);
+          if (tileSd((C + d * m).xy) < 0.0) b = m; else a = m;
+        }
+        vec3 W = C + d * b;
+        vec2 e = vec2(0.5, 0.0);
+        vec2 n = vec2(tileSd(W.xy + e.xy) - tileSd(W.xy - e.xy), tileSd(W.xy + e.yx) - tileSd(W.xy - e.yx));
+        n /= max(length(n), 1e-4);
+        lowC = shadeWall(W, d, n);
+      } else {
+        lowC = shadeJoint(C + d * tB);
+      }
+    }
+    vec3 col = mix(topC, lowC, smoothstep(-pw, pw, dT));
+
+    // aerial depth toward the far end of the pond
+    float far = smoothstep(900.0, 2600.0, tT);
+    col = mix(col, vec3(0.80, 0.88, 0.91), far * 0.30);
+
+    float dither = (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+  }`;
+
+  function mkProg(vsSrc, fsSrc) {
+    const sh = (t, src) => {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p); gl.useProgram(p);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(p, 'a_pos'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    return p;
+  }
+  const prog = mkProg(VS, FS);
+  const U = {};
+  ['u_size', 'u_dpr', 'u_foc', 'u_hc', 'u_g0', 'u_gmin', 'u_gsize', 'u_light', 'u_time', 'u_state']
+    .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(U.u_state, 0);
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const r = pond.getBoundingClientRect();
+    PW = r.width; PH = r.height;
+    canvas.width = Math.max(2, Math.round(PW * DPR)); canvas.height = Math.max(2, Math.round(PH * DPR));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    FOC = PH * 1.35; HC = FOC * SA;
+    // grid aligned so one block sits centred under the middle of the pond
+    const c0 = screenToWorld(PW / 2, PH / 2);
+    G0 = [c0[0] - PITCH / 2, c0[1] - PITCH / 2];
+    // cells needed: the visible trapezoid plus the type band below it
+    const pts = [[0, 0], [PW, 0], [0, PH + 320], [PW, PH + 320]].map((p) => screenToWorld(p[0], p[1]));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const i0 = Math.floor((Math.min(...xs) - G0[0]) / PITCH) - 1, i1 = Math.floor((Math.max(...xs) - G0[0]) / PITCH) + 1;
+    const j0 = Math.floor((Math.min(...ys) - G0[1]) / PITCH) - 1, j1 = Math.floor((Math.max(...ys) - G0[1]) / PITCH) + 1;
+    GMIN = [i0, j0]; GC = i1 - i0 + 1; GR = j1 - j0 + 1;
+    state = new Float32Array(GC * GR * 4);
+    measure();
+  }
+
+  // ---------- ripple field in world space: sharp leading crest, short calm tail ----------
+  // source: [x, y, t0, amp, kind]  kind 0 = cursor wake, 1 = stone
+  const WAKE = { c: 300, lam: 210, sf: 46, sb: 80, decay: 1.7, life: 2.4 };
+  const STONE = { c: 340, lam: 250, sf: 50, sb: 120, decay: 0.26, life: 6.0 };
+  function field(px, py, t, srcs, cur) {
+    let h = 0;
+    for (let i = 0; i < srcs.length; i++) {
+      const s = srcs[i];
+      const age = t - s[2];
+      const K = s[4] ? STONE : WAKE;
+      if (age < 0 || age > K.life) continue;
+      const dx = px - s[0], dy = py - s[1];
+      const r = Math.sqrt(dx * dx + dy * dy);
+      const x = r - K.c * age;
+      const sg = x > 0 ? K.sf : K.sb;
+      const env = Math.exp(-(x * x) / (2 * sg * sg)) * Math.exp(-age * K.decay) / Math.sqrt(1 + r / 300);
+      const ramp = Math.min(1, age / 0.10);
+      h += s[3] * env * ramp * Math.cos(x * 6.2832 / K.lam);
+    }
+    if (cur) {
+      const dx = px - cur[0], dy = py - cur[1];
+      h += 0.22 * cur[2] * Math.exp(-(dx * dx + dy * dy) / (2 * 70 * 70));
+    }
+    return h;
+  }
+
+  const GAIN = 7.0, E = 10;
+  function updateTiles(t, srcs, cur) {
+    const live = srcs.filter((s) => { const a = t - s[2]; return a >= 0 && a <= (s[4] ? STONE.life : WAKE.life); });
+    for (let j = 0; j < GR; j++) {
+      for (let i = 0; i < GC; i++) {
+        const cx = G0[0] + (GMIN[0] + i + 0.5) * PITCH, cy = G0[1] + (GMIN[1] + j + 0.5) * PITCH;
+        const h = field(cx, cy, t, live, cur);
+        const gx = (field(cx + E, cy, t, live, cur) - field(cx - E, cy, t, live, cur)) / (2 * E);
+        const gy = (field(cx, cy + E, t, live, cur) - field(cx, cy - E, t, live, cur)) / (2 * E);
+        const k = (j * GC + i) * 4;
+        state[k] = h; state[k + 1] = -gx * GAIN; state[k + 2] = -gy * GAIN; state[k + 3] = 0;
+      }
+    }
+    for (const L of letters) {
+      const h = field(L.x, L.y, t, live, null);
+      const gx = (field(L.x + 8, L.y, t, live, null) - field(L.x - 8, L.y, t, live, null)) / 16;
+      const lift = Math.max(-1.2, Math.min(1.2, h));
+      L.el.style.transform = `translateY(${(-lift * 14).toFixed(2)}px) rotate(${(gx * 240).toFixed(2)}deg)`;
+    }
+  }
+
+  function draw(lx, ly, lamp, time) {
+    gl.useProgram(prog);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GC, GR, 0, gl.RGBA, gl.FLOAT, state);
+    gl.uniform2f(U.u_size, PW, PH); gl.uniform1f(U.u_dpr, DPR);
+    gl.uniform1f(U.u_foc, FOC); gl.uniform1f(U.u_hc, HC);
+    gl.uniform2f(U.u_g0, G0[0], G0[1]); gl.uniform2i(U.u_gmin, GMIN[0], GMIN[1]); gl.uniform2i(U.u_gsize, GC, GR);
+    gl.uniform3f(U.u_light, lx, ly, lamp); gl.uniform1f(U.u_time, time);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- live mode ----------
+  if (!IS_CAPTURE) {
+    const srcs = [];
+    const clock0 = performance.now();
+    let last = { x: 0, y: 0, t: -1 }, target = null, lampT = 0, lamp = 0;
+    let cur = screenToWorld(PW * 0.5, PH * 0.5);
+    const pos = (e) => { const r = pond.getBoundingClientRect(); return screenToWorld(e.clientX - r.left, e.clientY - r.top); };
+    pond.addEventListener('pointermove', (e) => {
+      const [x, y] = pos(e); target = [x, y]; lampT = 1;
+      const tt = (performance.now() - clock0) / 1000;
+      if (last.t < 0) { last = { x, y, t: tt }; return; }
+      const dist = Math.hypot(x - last.x, y - last.y), dt = Math.max(1e-3, tt - last.t);
+      if (dist > 26 && dt > 0.03) {
+        srcs.push([x, y, tt, Math.max(0.10, Math.min(0.30, (dist / dt) / 2600)), 0]);
+        last = { x, y, t: tt };
+      }
+    });
+    pond.addEventListener('pointerleave', () => { lampT = 0; last.t = -1; });
+    pond.addEventListener('pointerdown', (e) => {
+      const [x, y] = pos(e); target = [x, y];
+      srcs.push([x, y, (performance.now() - clock0) / 1000, 2.0, 1]);
+    });
+    let prev = performance.now();
+    function loop(n) {
+      const dt = Math.min(0.05, (n - prev) / 1000); prev = n;
+      const now = (n - clock0) / 1000;
+      while (srcs.length && now - srcs[0][2] > STONE.life) srcs.shift();
+      if (srcs.length > 140) srcs.splice(0, srcs.length - 140);
+      const f = 1 - Math.exp(-dt * 9.5);
+      if (target) { cur = [cur[0] + (target[0] - cur[0]) * f, cur[1] + (target[1] - cur[1]) * f]; }
+      lamp += (lampT - lamp) * (1 - Math.exp(-dt * 4));
+      updateTiles(now, srcs, [cur[0], cur[1], lamp]);
+      draw(cur[0], cur[1], lamp, now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- capture mode: scripted, pure function of t ----------
+  // cursor path in pond fractions (screen); starts before t=0 so frame 0 already has a wake
+  const PATH = [
+    { t: -1.10, x: 0.06, y: 0.80 },
+    { t: 0.00, x: 0.18, y: 0.62 },
+    { t: 0.80, x: 0.36, y: 0.48 },
+    { t: 1.05, x: 0.415, y: 0.53 },
+    { t: 1.40, x: 0.425, y: 0.545 },
+    { t: 2.40, x: 0.60, y: 0.40 },
+    { t: 3.00, x: 0.70, y: 0.50 },
+    { t: 3.45, x: 0.71, y: 0.515 },
+    { t: 4.75, x: 0.52, y: 0.80 },
+    { t: 6.50, x: 0.28, y: 0.64 },
+  ];
+  const STONES = [{ t: 1.12 }, { t: 3.20 }];
+  const ease = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  function pathAt(t) {
+    const tc = Math.max(PATH[0].t, Math.min(PATH[PATH.length - 1].t, t));
+    for (let i = 0; i < PATH.length - 1; i++) {
+      const a = PATH[i], b = PATH[i + 1];
+      if (tc >= a.t && tc <= b.t) {
+        const u = (tc - a.t) / (b.t - a.t);
+        const p0 = PATH[Math.max(0, i - 1)], p3 = PATH[Math.min(PATH.length - 1, i + 2)];
+        const cr = (k0, k1, k2, k3, v) => 0.5 * ((2 * k1) + (-k0 + k2) * v + (2 * k0 - 5 * k1 + 4 * k2 - k3) * v * v + (-k0 + 3 * k1 - 3 * k2 + k3) * v * v * v);
+        const v = 0.25 * u + 0.75 * ease(u);
+        return [cr(p0.x, a.x, b.x, p3.x, v) * PW, cr(p0.y, a.y, b.y, p3.y, v) * PH];
+      }
+    }
+    const e = PATH[PATH.length - 1]; return [e.x * PW, e.y * PH];
+  }
+  function scriptedSources(t) {
+    const out = [], STEP = 1 / 30;
+    let lastEmit = null;
+    for (let k = Math.ceil(PATH[0].t / STEP); k * STEP <= t + 1e-6; k++) {
+      const ts = k * STEP;
+      const sp = pathAt(ts), p = screenToWorld(sp[0], sp[1]);
+      if (!lastEmit) { lastEmit = { p, t: ts }; continue; }
+      const dist = Math.hypot(p[0] - lastEmit.p[0], p[1] - lastEmit.p[1]);
+      if (dist > 26) {
+        out.push([p[0], p[1], ts, Math.max(0.10, Math.min(0.30, (dist / (ts - lastEmit.t)) / 2600)), 0]);
+        lastEmit = { p, t: ts };
+      }
+    }
+    for (const s of STONES) if (s.t <= t) { const sp = pathAt(s.t), p = screenToWorld(sp[0], sp[1]); out.push([p[0], p[1], s.t, 2.0, 1]); }
+    return out;
+  }
+
+  let fontsReady = false;
+  document.fonts.ready.then(() => { fontsReady = true; measure(); });
+  window.__ready = () => fontsReady;
+
+  window.__seek = (t) => {
+    const srcs = scriptedSources(t);
+    const ls = pathAt(Math.max(PATH[0].t, t - 0.08)), lw = screenToWorld(ls[0], ls[1]);
+    const [cx, cy] = pathAt(t);
+    const lamp = Math.min(1, (t + 1.1) / 0.6);
+    updateTiles(t, srcs, [lw[0], lw[1], lamp]);
+    draw(lw[0], lw[1], lamp, t);
+    const pr = pond.getBoundingClientRect();
+    let press = 0;
+    for (const s of STONES) { const a = t - s.t + 0.06; if (a > 0 && a < 0.32) press = Math.max(press, Math.sin(Math.PI * a / 0.32)); }
+    capCursor.style.transform = `translate(${(pr.left + cx - 4).toFixed(1)}px, ${(pr.top + cy - 3).toFixed(1)}px) scale(${(1 - 0.16 * press).toFixed(3)})`;
+  };
+
+  if (IS_CAPTURE) window.__seek(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kanso Lighting · Arriving Friday</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23F1F2F4'/><path d='M7 17 C7 11 11 8 16 8 C21 8 25 11 25 17 Z' fill='%2399C9EA'/><rect x='15.2' y='17' width='1.6' height='4' fill='%23C9A15A'/><path d='M12 27 C11 23 13 21 16 21 C19 21 21 23 20 27 Z' fill='%23D49A22'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* 1u = 1px on a 1440 x 900 viewport; the whole scene scales with the viewport */
+    --u: min(calc(100vh / 900), calc(100vw / 620));
+    --ink: #16171A;
+    --card: #F1F2F4;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--card);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body.is-capture, body.is-capture * { cursor: none !important; }
+
+  .studio {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    /* soft studio sweep: brightest just behind the lamp */
+    background:
+      radial-gradient(ellipse 118% 112% at 50% 44%, #F9FAFB 0%, #F6F7F8 18%, #F2F3F5 38%, #EDEFF2 62%, #E8EAEE 100%);
+  }
+
+  /* ---------- light: halo on the card, warm pool on the floor, evening vignette ---------- */
+  .halo, .pool, .dusk { position: absolute; pointer-events: none; opacity: 0; will-change: opacity; }
+
+  .dusk {
+    inset: 0;
+    background: radial-gradient(ellipse 104% 108% at 50% 44%,
+      rgba(18, 21, 28, 0) 0%, rgba(18, 21, 28, 0.006) 24%, rgba(18, 21, 28, 0.02) 42%,
+      rgba(18, 21, 28, 0.04) 60%, rgba(18, 21, 28, 0.062) 80%, rgba(18, 21, 28, 0.075) 100%);
+  }
+
+  .halo {
+    left: 50%;
+    top: calc(50% + (318 - 450) * var(--u));
+    width: calc(var(--u) * 1020);
+    height: calc(var(--u) * 700);
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side,
+      rgba(255, 212, 148, 0.48) 0%, rgba(255, 212, 148, 0.42) 10%, rgba(255, 212, 150, 0.32) 22%,
+      rgba(255, 214, 154, 0.21) 36%, rgba(255, 216, 160, 0.12) 50%, rgba(255, 218, 166, 0.058) 64%,
+      rgba(255, 220, 170, 0.022) 78%, rgba(255, 220, 170, 0.005) 90%, rgba(255, 220, 170, 0) 100%);
+  }
+
+  .pool {
+    left: 50%;
+    top: calc(50% + (818 - 450) * var(--u));
+    width: calc(var(--u) * 640);
+    height: calc(var(--u) * 120);
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side,
+      rgba(255, 196, 120, 0.34) 0%, rgba(255, 198, 124, 0.27) 18%, rgba(255, 200, 130, 0.17) 38%,
+      rgba(255, 202, 134, 0.08) 58%, rgba(255, 205, 140, 0.025) 80%, rgba(255, 205, 140, 0) 100%);
+  }
+
+  /* ---------- the two tracks (full-bleed layers, feathered at the card edges) ---------- */
+  .layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 2.5%, #000 13%, #000 87%, transparent 97.5%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, transparent 2.5%, #000 13%, #000 87%, transparent 97.5%, transparent 100%);
+  }
+
+  .item {
+    position: absolute;
+    left: 50%;
+    will-change: transform, opacity;
+    transform-origin: 50% 100%;
+  }
+
+  .item img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    -webkit-user-drag: none;
+  }
+
+  .shade-lit { opacity: 0; will-change: opacity; }
+
+  /* base parts: contact shadow, brass rod + socket + bulb, warm spill on the glaze */
+  .cast, .ao { position: absolute; left: 50%; border-radius: 50%; pointer-events: none; }
+  .cast {
+    background: radial-gradient(closest-side, rgba(18, 20, 26, 0.20) 0%, rgba(18, 20, 26, 0.13) 30%, rgba(18, 20, 26, 0.055) 62%, rgba(18, 20, 26, 0) 100%);
+  }
+  .ao {
+    background: radial-gradient(closest-side, rgba(14, 16, 22, 0.62) 0%, rgba(14, 16, 22, 0.34) 45%, rgba(14, 16, 22, 0.08) 80%, rgba(14, 16, 22, 0) 100%);
+  }
+
+  .rod, .socket { position: absolute; left: 50%; transform: translateX(-50%); }
+  .rod {
+    width: calc(var(--u) * 6.5);
+    border-radius: calc(var(--u) * 1);
+    background: linear-gradient(90deg,
+      #6E4C18 0%, #B88B40 12%, #F8E7B8 26%, #FFF6DC 31%, #E2B865 40%, #A97A30 56%, #5A3D10 72%, #7C5A22 86%, #C49A55 100%);
+  }
+  .socket {
+    width: calc(var(--u) * 15);
+    height: calc(var(--u) * 24);
+    border-radius: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 2) calc(var(--u) * 2);
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0) 70%, rgba(40, 26, 6, 0.35) 72%, rgba(0, 0, 0, 0) 78%),
+      linear-gradient(90deg, #6E4C18 0%, #BE9246 14%, #FBEBC0 28%, #E6BE6C 40%, #AC7D33 58%, #573B0F 76%, #835F25 90%, #C49A55 100%);
+  }
+  .base-warm {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    will-change: opacity;
+    mix-blend-mode: screen;
+    -webkit-mask-size: 100% 100%;
+            mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+    background: radial-gradient(ellipse 92% 40% at 50% 0%,
+      rgba(255, 200, 125, 0.76) 0%,
+      rgba(255, 186, 104, 0.40) 34%,
+      rgba(255, 176, 96, 0.12) 66%,
+      rgba(255, 170, 90, 0) 100%);
+  }
+
+  /* ---------- hit areas (drag / click per track) ---------- */
+  .hit {
+    position: absolute;
+    left: 10%;
+    width: 80%;
+    z-index: 30;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .hit.is-dragging { cursor: grabbing; }
+  .hit-shades { top: calc(50% + (146 - 450) * var(--u)); height: calc(var(--u) * 284); }
+  .hit-bases  { top: calc(50% + (430 - 450) * var(--u)); height: calc(var(--u) * 410); }
+
+  /* ---------- type ---------- */
+  .title {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + (60 - 450) * var(--u));
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    font-size: calc(var(--u) * 17);
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .label {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + (866 - 450) * var(--u));
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .slot {
+    position: relative;
+    width: calc(var(--u) * 196);
+    height: calc(var(--u) * 24);
+    overflow: hidden;
+  }
+
+  .name {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 9);
+    font-size: calc(var(--u) * 14.5);
+    font-weight: 500;
+    letter-spacing: 0.005em;
+    color: var(--ink);
+    white-space: nowrap;
+    will-change: transform, opacity;
+  }
+  .slot-shade .name { justify-content: flex-end; }
+  .slot-base .name { justify-content: flex-start; }
+
+  .swatch {
+    width: calc(var(--u) * 9);
+    height: calc(var(--u) * 9);
+    border-radius: 50%;
+    flex: none;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), inset calc(var(--u) * -1.2) calc(var(--u) * -1.5) calc(var(--u) * 2) rgba(0, 0, 0, 0.18);
+  }
+
+  .sep {
+    width: 1px;
+    height: calc(var(--u) * 14);
+    margin: 0 calc(var(--u) * 22);
+    background: #C8CBD1;
+  }
+
+  /* ---------- chevrons ---------- */
+  .chev {
+    position: absolute;
+    top: calc(50% + (470 - 450) * var(--u));
+    z-index: 50;
+    width: calc(var(--u) * 72);
+    height: calc(var(--u) * 120);
+    transform: translate(-50%, -50%);
+    background: transparent;
+    border: 0;
+    outline: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.2s ease;
+  }
+  .chev svg {
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 40);
+    overflow: visible;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .chev-prev { left: 5%; }
+  .chev-next { left: 95%; }
+  .chev:hover { opacity: 0.55; }
+  .chev:focus-visible svg { outline: 1px solid rgba(22, 23, 26, 0.35); outline-offset: calc(var(--u) * 10); border-radius: 2px; }
+  .chev.is-pressed svg, .chev:active svg { transform: scale(0.86); }
+  .chev-next.is-pressed svg, .chev-next:active svg { transform: translateX(calc(var(--u) * 3)) scale(0.86); }
+  .chev-prev.is-pressed svg, .chev-prev:active svg { transform: translateX(calc(var(--u) * -3)) scale(0.86); }
+  body.is-capture .chev, body.is-capture .chev svg { transition: none !important; }
+
+  /* ---------- scripted cursor (capture only) ---------- */
+  .capture-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 46px;
+    height: 46px;
+    z-index: 9999;
+    pointer-events: none;
+    display: none;
+    will-change: transform;
+    filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.18));
+  }
+  body.is-capture .capture-cursor { display: block; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="studio" id="studio">
+  <div class="dusk" id="dusk" aria-hidden="true"></div>
+  <div class="halo" id="halo" aria-hidden="true"></div>
+  <div class="pool" id="pool" aria-hidden="true"></div>
+
+  <div class="layer" id="layer-bases" aria-hidden="true"></div>
+  <div class="layer" id="layer-shades" aria-hidden="true"></div>
+
+  <h1 class="title">Arriving Friday</h1>
+
+  <div class="hit hit-shades" id="hit-shades" role="group" aria-label="Glass shade: drag sideways or click to change"></div>
+  <div class="hit hit-bases" id="hit-bases" role="group" aria-label="Stoneware base: drag sideways or click to change"></div>
+
+  <button class="chev chev-prev" id="chev-prev" type="button" aria-label="Previous lamp">
+    <svg viewBox="0 0 20 40" fill="none" aria-hidden="true"><path d="M15.5 3.5 L4.5 20 L15.5 36.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+  </button>
+  <button class="chev chev-next" id="chev-next" type="button" aria-label="Next lamp">
+    <svg viewBox="0 0 20 40" fill="none" aria-hidden="true"><path d="M4.5 3.5 L15.5 20 L4.5 36.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+  </button>
+
+  <p class="sr-only" id="sr-status" role="status"></p>
+  <div class="label" id="label" aria-hidden="true">
+    <div class="slot slot-shade" id="slot-shade"></div>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="slot slot-base" id="slot-base"></div>
+  </div>
+</main>
+
+<svg class="capture-cursor" id="capture-cursor" viewBox="0 0 50 50" fill="none" aria-hidden="true">
+  <g id="cursor-arrow">
+    <path d="M9 7 L9 38.5 L17.3 30.8 L22.8 42.8 L28.2 40.2 L22.7 28.4 L33.8 28.4 Z" fill="#000" stroke="#FFF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"/>
+  </g>
+  <g id="cursor-pointer" style="display:none">
+    <path d="M16.2 24.4 L16.2 7.8 C16.2 5.0 21.8 5.0 21.8 7.8 L21.8 17.4 C22.4 15.0 27.6 14.9 27.6 17.8 L27.6 18.8 C28.3 16.5 33.2 16.5 33.2 19.4 L33.2 20.6 C34.1 18.7 38.6 19.0 38.6 22.0 L38.6 29.6 C38.6 35.4 35.4 39.2 34.4 41.8 L18.2 41.8 C16.8 38.5 13.8 34.6 10.9 30.8 L7.8 26.1 C6.0 23.4 9.0 20.1 11.7 21.8 L16.2 24.4 Z" fill="#FFF" stroke="#FFF" stroke-width="5.6" stroke-linejoin="round"/>
+    <path d="M16.2 24.4 L16.2 7.8 C16.2 5.0 21.8 5.0 21.8 7.8 L21.8 17.4 C22.4 15.0 27.6 14.9 27.6 17.8 L27.6 18.8 C28.3 16.5 33.2 16.5 33.2 19.4 L33.2 20.6 C34.1 18.7 38.6 19.0 38.6 22.0 L38.6 29.6 C38.6 35.4 35.4 39.2 34.4 41.8 L18.2 41.8 C16.8 38.5 13.8 34.6 10.9 30.8 L7.8 26.1 C6.0 23.4 9.0 20.1 11.7 21.8 L16.2 24.4 Z" fill="#FFF" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M21.8 17.4 L21.8 25.2 M27.6 18.2 L27.6 25.6 M33.2 20.0 L33.2 26.0" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="cursor-grab" style="display:none">
+    <path d="M14.0 24.0 L14.0 17.6 C14.0 14.4 19.8 14.4 19.8 17.6 L19.8 16.2 C19.8 13.0 25.8 13.0 25.8 16.2 L25.8 17.0 C25.8 14.0 31.6 14.0 31.6 17.0 L31.6 18.4 C31.6 15.8 37.2 16.0 37.2 19.2 L37.2 28.8 C37.2 34.2 34.4 37.8 33.2 40.4 L17.6 40.4 C16.2 37.4 13.4 33.8 10.8 29.8 L9.0 26.2 C7.6 23.4 10.4 20.8 12.6 22.6 L14.0 24.0 Z" fill="#FFF" stroke="#FFF" stroke-width="5.6" stroke-linejoin="round"/>
+    <path d="M14.0 24.0 L14.0 17.6 C14.0 14.4 19.8 14.4 19.8 17.6 L19.8 16.2 C19.8 13.0 25.8 13.0 25.8 16.2 L25.8 17.0 C25.8 14.0 31.6 14.0 31.6 17.0 L31.6 18.4 C31.6 15.8 37.2 16.0 37.2 19.2 L37.2 28.8 C37.2 34.2 34.4 37.8 33.2 40.4 L17.6 40.4 C16.2 37.4 13.4 33.8 10.8 29.8 L9.0 26.2 C7.6 23.4 10.4 20.8 12.6 22.6 L14.0 24.0 Z" fill="#FFF" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M19.8 17.6 L19.8 25.2 M25.8 16.6 L25.8 25.4 M31.6 18.0 L31.6 25.6" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  // ---------------------------------------------------------------------------
+  // Scene layout in design units (1u = 1px at 1440 x 900). y is measured from the top.
+  // ---------------------------------------------------------------------------
+  const CONNECT_Y = 424;   // every shade's bottom rim sits on this line
+  const FLOOR_Y = 818;     // every base's foot stands on this line
+  const SOCKET_DEPTH = 30; // the brass socket hides this far up inside the shade
+
+  // Shades: width/height in u (images are 2.4x that in px). Order = top track order.
+  const SHADES = [
+    { key: 'sky',       name: 'Sky Dome',       color: '#99C9EA', w: 428.3, h: 208.8 },
+    { key: 'fern',      name: 'Fern Pleat',     color: '#179447', w: 320.8, h: 270.8 },
+    { key: 'tangerine', name: 'Tangerine Tier', color: '#F08021', w: 470.0, h: 184.2 },
+    { key: 'orchid',    name: 'Orchid Bell',    color: '#CE3F85', w: 289.2, h: 265.8 },
+  ];
+  // Bases: nipple = top of the brass thread below the image top; foot / belly widths for the shadow.
+  const BASES = [
+    { key: 'ochre',    name: 'Ochre Gourd',    color: '#D49A22', w: 240.0, h: 342.1, nipple: 1.2, foot: 79.2, belly: 237.1 },
+    { key: 'cobalt',   name: 'Cobalt Totem',   color: '#1C4DB5', w: 178.3, h: 352.9, nipple: 1.2, foot: 95.0, belly: 175.4 },
+    { key: 'green',    name: 'Green Orb',      color: '#1F6E36', w: 120.0, h: 352.9, nipple: 1.2, foot: 56.2, belly: 116.7 },
+    { key: 'lavender', name: 'Lavender Flute', color: '#9893D0', w: 110.0, h: 364.2, nipple: 1.2, foot: 54.2, belly: 106.2 },
+  ];
+  const N = 4;
+
+  // ---------------------------------------------------------------------------
+  // Build the DOM
+  // ---------------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const layerShades = $('layer-shades');
+  const layerBases = $('layer-bases');
+  const slotShade = $('slot-shade');
+  const slotBase = $('slot-base');
+  const haloEl = $('halo');
+  const poolEl = $('pool');
+  const duskEl = $('dusk');
+  const srStatus = $('sr-status');
+  let lastStatus = '';
+  const U = (n) => `calc(var(--u) * ${n})`;
+  const allImgs = [];
+
+  function img(src, cls) {
+    const el = new Image();
+    el.className = cls;
+    el.alt = '';
+    el.draggable = false;
+    el.decoding = 'async';
+    el.src = src;
+    allImgs.push(el);
+    return el;
+  }
+
+  const shadeEls = SHADES.map((s) => {
+    const el = document.createElement('div');
+    el.className = 'item shade-item';
+    el.style.width = U(s.w);
+    el.style.height = U(s.h);
+    el.style.marginLeft = U(-s.w / 2);
+    el.style.top = `calc(50% + var(--u) * ${CONNECT_Y - 450 - s.h})`;
+    el.appendChild(img(`assets/shade_${s.key}.webp`, 'shade-img'));
+    const lit = img(`assets/shade_${s.key}_lit.webp`, 'shade-lit');
+    el.appendChild(lit);
+    layerShades.appendChild(el);
+    return { el, lit };
+  });
+
+  const baseEls = BASES.map((b) => {
+    const el = document.createElement('div');
+    el.className = 'item base-item';
+    el.style.width = U(b.w);
+    el.style.height = U(b.h);
+    el.style.marginLeft = U(-b.w / 2);
+    el.style.top = `calc(50% + var(--u) * ${FLOOR_Y - 450 - b.h})`;
+
+    // contact shadow: wide soft cast (key light upper left -> falls slightly right) + tight occlusion
+    const cast = document.createElement('div');
+    cast.className = 'cast';
+    const castW = Math.max(b.belly * 1.32, b.foot * 2.1);
+    cast.style.width = U(castW);
+    cast.style.height = U(40);
+    cast.style.bottom = U(-19);
+    cast.style.marginLeft = U(-castW / 2 + 9);
+    const ao = document.createElement('div');
+    ao.className = 'ao';
+    ao.style.width = U(b.foot * 1.24);
+    ao.style.height = U(9);
+    ao.style.bottom = U(-4.5);
+    ao.style.marginLeft = U(-b.foot * 0.62 + 1.5);
+
+    // brass rod from the base's thread up into the shade, with the socket on top
+    const rodTop = (CONNECT_Y - SOCKET_DEPTH) - (FLOOR_Y - b.h);        // relative to item top (negative)
+    const rodBottom = b.nipple + 5;
+    const rod = document.createElement('div');
+    rod.className = 'rod';
+    rod.style.top = U(rodTop);
+    rod.style.height = U(rodBottom - rodTop);
+    const socket = document.createElement('div');
+    socket.className = 'socket';
+    socket.style.top = U(rodTop - 2);
+
+    const warm = document.createElement('div');
+    warm.className = 'base-warm';
+    const src = `assets/base_${b.key}.webp`;
+    warm.style.webkitMaskImage = `url(${src})`;
+    warm.style.maskImage = `url(${src})`;
+
+    el.append(cast, ao, rod, socket, img(src, 'base-img'), warm);
+    layerBases.appendChild(el);
+    return { el, warm };
+  });
+
+  function nameLine(item) {
+    const el = document.createElement('div');
+    el.className = 'name';
+    el.innerHTML = `<span class="swatch" style="background:${item.color}"></span><span></span>`;
+    el.lastChild.textContent = item.name;
+    return el;
+  }
+  const shadeNames = SHADES.map((s) => slotShade.appendChild(nameLine(s)));
+  const baseNames = BASES.map((b) => slotBase.appendChild(nameLine(b)));
+
+  // ---------------------------------------------------------------------------
+  // Ready contract: fonts (5 s fallback) + every image decoded
+  // ---------------------------------------------------------------------------
+  let ready = false;
+  const fontsP = document.fonts && document.fonts.ready
+    ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))])
+    : Promise.resolve();
+  Promise.all([fontsP, ...allImgs.map((i) => i.decode().catch(() => {}))]).then(() => {
+    ready = allImgs.every((i) => i.complete && i.naturalWidth > 0);
+    if (!ready) setTimeout(() => { ready = true; }, 300);
+  });
+  window.__ready = () => ready;
+
+  // ---------------------------------------------------------------------------
+  // Math
+  // ---------------------------------------------------------------------------
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const smoother = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+  const wrap = (d) => { let r = ((d % N) + N) % N; if (r > N / 2) r -= N; return r; };
+
+  // One spring for everything: w0 = 7 rad/s, damping ratio 0.84 (crisp, under 1% overshoot)
+  const W0 = 7.0;
+  const ZETA = 0.84;
+  const ZW = ZETA * W0;
+  const WD = W0 * Math.sqrt(1 - ZETA * ZETA);
+  // unit step response (target jumps by 1 at tau = 0, starting at rest)
+  function springStep(tau) {
+    if (tau <= 0) return 0;
+    const e = Math.exp(-ZW * tau);
+    return 1 - e * (Math.cos(WD * tau) + (ZW / WD) * Math.sin(WD * tau));
+  }
+  // free response: offset from target x0 and velocity v0 at tau = 0 -> [offset, velocity]
+  function springFree(x0, v0, tau) {
+    const e = Math.exp(-ZW * tau);
+    const c = Math.cos(WD * tau);
+    const s = Math.sin(WD * tau);
+    const B = (v0 + ZW * x0) / WD;
+    const x = e * (x0 * c + B * s);
+    const v = e * ((B * WD - ZW * x0) * c - (x0 * WD + ZW * B) * s);
+    return [x, v];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Geometry per frame
+  // ---------------------------------------------------------------------------
+  let vw = innerWidth, vh = innerHeight, u = 1, step = 950;
+  function measure() {
+    vw = innerWidth;
+    vh = innerHeight;
+    u = Math.min(vh / 900, vw / 620);
+    step = vw * 0.5 + 150 * u; // neighbours rest just outside the card (faded by the edge mask)
+  }
+  measure();
+
+  // ---------------------------------------------------------------------------
+  // Render (shared by live mode and capture)
+  // ---------------------------------------------------------------------------
+  function render(top, bot, topVel, lit) {
+    for (let i = 0; i < N; i++) {
+      // shades: lift 9u off the socket while travelling, lean very slightly with speed
+      const d = wrap(i - top);
+      const ad = Math.abs(d);
+      const lift = smooth(0.012, 0.2, ad);
+      const tilt = clamp(topVel * 0.4, -1.4, 1.4) * lift;
+      const s = shadeEls[i];
+      s.el.style.transform = `translate3d(${(d * step).toFixed(2)}px, ${(-9 * u * lift).toFixed(2)}px, 0) rotate(${tilt.toFixed(3)}deg)`;
+      s.el.style.visibility = ad > 1.6 ? 'hidden' : 'visible';
+      s.el.style.opacity = (1 - smooth(0.82, 0.99, ad)).toFixed(3);
+      s.lit.style.opacity = (lit * (1 - smooth(0.01, 0.12, ad))).toFixed(3);
+
+      const db = wrap(i - bot);
+      const adb = Math.abs(db);
+      const b = baseEls[i];
+      b.el.style.transform = `translate3d(${(db * step).toFixed(2)}px, 0, 0)`;
+      b.el.style.visibility = adb > 1.6 ? 'hidden' : 'visible';
+      b.el.style.opacity = (1 - smooth(0.82, 0.99, adb)).toFixed(3);
+      b.warm.style.opacity = (0.85 * lit * (1 - smooth(0.01, 0.12, adb))).toFixed(3);
+
+      // label lines roll with their track
+      const ln = 24 * u;
+      shadeNames[i].style.transform = `translate3d(0, ${(d * ln).toFixed(2)}px, 0)`;
+      shadeNames[i].style.opacity = (1 - smooth(0.0, 0.62, ad)).toFixed(3);
+      baseNames[i].style.transform = `translate3d(0, ${(-db * ln).toFixed(2)}px, 0)`;
+      baseNames[i].style.opacity = (1 - smooth(0.0, 0.62, adb)).toFixed(3);
+    }
+    const si = ((Math.round(top) % N) + N) % N;
+    const bi = ((Math.round(bot) % N) + N) % N;
+    const status = `${SHADES[si].name} shade on ${BASES[bi].name} base`;
+    if (status !== lastStatus) { lastStatus = status; srStatus.textContent = status; }
+    haloEl.style.opacity = lit.toFixed(3);
+    poolEl.style.opacity = lit.toFixed(3);
+    duskEl.style.opacity = lit.toFixed(3);
+  }
+
+  // the lamp switches on when a shade sits square on a base
+  function alignedTarget(top, bot) {
+    const e = Math.max(Math.abs(top - Math.round(top)), Math.abs(bot - Math.round(bot)));
+    return 1 - smooth(0.012, 0.06, e);
+  }
+  const LIT_UP = 5.5;    // 1/s, warm-up
+  const LIT_DOWN = 16;   // 1/s, quick cut when the shade lifts
+  function litStep(lit, target, dt) {
+    const k = target > lit ? LIT_UP : LIT_DOWN;
+    return lit + (target - lit) * (1 - Math.exp(-k * dt));
+  }
+
+  // ---------------------------------------------------------------------------
+  // CAPTURE TIMELINE (7.4 s), a pure function of t
+  //  0.00  Sky Dome on Ochre Gourd, lit. Cursor travels to the right chevron.
+  //  0.62  click >  : shades slide left, bases slide right 0.09 s later (spring)
+  //  ~1.4  Fern Pleat seats on Lavender Flute and lights
+  //  2.06  click >  : Tangerine Tier on Green Orb, lit by ~2.9
+  //  3.56  click on the base only: Green Orb -> Cobalt Totem, relit by ~4.3
+  //  4.96  grab the shade, drag left 1:1 for 0.70 s, release with velocity
+  //  ~6.2  spring carries Orchid Bell onto Cobalt Totem; lit hold to 7.4
+  // ---------------------------------------------------------------------------
+  const TL = { C1: 0.62, C2: 2.06, STAG: 0.09, BC: 3.56, G0: 4.84, D0: 4.96, D1: 5.66, X0: 58, X1: 20, Y0: 40, Y1: 41.5 };
+  const dragCurve = (p) => { const x = clamp(p, 0, 1); return ((-0.35 * x + 1.05) * x + 0.3) * x; }; // m0 0.3, m1 1.35
+  const DRAG_M1 = 1.35;
+
+  function topAt(t) {
+    const pre = (x) => springStep(x - TL.C1) + springStep(x - TL.C2);
+    if (t < TL.D0) return pre(t);
+    const start = pre(TL.D0);
+    const items = ((TL.X0 - TL.X1) / 100) * vw / step;
+    if (t <= TL.D1) return start + items * dragCurve((t - TL.D0) / (TL.D1 - TL.D0));
+    const rel = start + items;
+    const vel = items * DRAG_M1 / (TL.D1 - TL.D0);
+    const target = Math.round(rel + vel * 0.18);
+    return target + springFree(rel - target, vel, t - TL.D1)[0];
+  }
+  function botAt(t) {
+    return -springStep(t - TL.C1 - TL.STAG) - springStep(t - TL.C2 - TL.STAG) - springStep(t - TL.BC);
+  }
+
+  // lit level is filtered over time: pre-simulate it in fixed 1/60 s steps from t = 0
+  let litTable = null;
+  let litTableKey = '';
+  function buildLitTable() {
+    const frames = Math.ceil(7.6 * 60) + 2;
+    litTable = new Float32Array(frames);
+    let lit = 1;
+    litTable[0] = lit;
+    for (let f = 1; f < frames; f++) {
+      const t = f / 60;
+      lit = litStep(lit, alignedTarget(topAt(t), botAt(t)), 1 / 60);
+      litTable[f] = lit;
+    }
+    litTableKey = `${vw}x${vh}`;
+  }
+  function litAt(t) {
+    if (!litTable || litTableKey !== `${vw}x${vh}`) buildLitTable();
+    const x = clamp(t, 0, 7.6) * 60;
+    const f = Math.floor(x);
+    const a = litTable[Math.min(f, litTable.length - 1)];
+    const b = litTable[Math.min(f + 1, litTable.length - 1)];
+    return lerp(a, b, x - f);
+  }
+
+  // scripted cursor
+  const cursorEl = $('capture-cursor');
+  const curArrow = $('cursor-arrow');
+  const curPointer = $('cursor-pointer');
+  const curGrab = $('cursor-grab');
+  const chevNext = $('chev-next');
+  const chevPrev = $('chev-prev');
+  const CHEV_Y = (470 / 900) * 100;
+
+  function cursorAt(t) {
+    let x, y, mode = 'arrow', press = false, chev = false, ox = 0, oy = 0;
+    if (t < 0.56) {
+      const p = smoother(0.02, 0.54, t);
+      x = lerp(66, 95, p) + Math.sin(p * Math.PI) * 1.2;
+      y = lerp(78, CHEV_Y, p) + Math.sin(p * Math.PI) * 2.0;
+      const r = smooth(0.36, 0.54, t);
+      ox = 5 * r; oy = 7 * r;
+      mode = t > 0.42 ? 'pointer' : 'arrow';
+    } else if (t < 2.72) {
+      x = 95 + Math.sin(t * 2.1) * 0.05;
+      y = CHEV_Y + Math.cos(t * 1.7) * 0.07;
+      ox = 5; oy = 7;
+      mode = 'pointer';
+      press = (t >= 0.56 && t <= 0.67) || (t >= 2.0 && t <= 2.11);
+      chev = press;
+    } else if (t < 3.44) {
+      const p = smoother(2.72, 3.40, t);
+      x = lerp(95, 48.5, p);
+      y = lerp(CHEV_Y, 70, p) + Math.sin(p * Math.PI) * 2.2;
+      const r = 1 - smooth(2.72, 2.9, t);
+      ox = 5 * r; oy = 7 * r;
+      mode = (t < 2.84 || t > 3.26) ? 'pointer' : 'arrow';
+    } else if (t < 4.12) {
+      x = 48.5; y = 70; mode = 'pointer';
+      press = t >= 3.50 && t <= 3.61;
+    } else if (t < TL.G0) {
+      const p = smoother(4.12, 4.78, t);
+      x = lerp(48.5, TL.X0, p) + Math.sin(p * Math.PI) * 1.0;
+      y = lerp(70, TL.Y0, p);
+      mode = (t < 4.24 || t > 4.62) ? 'pointer' : 'arrow';
+    } else if (t < TL.D0) {
+      x = TL.X0; y = TL.Y0; mode = 'grab'; press = true;
+    } else if (t <= TL.D1) {
+      const p = (t - TL.D0) / (TL.D1 - TL.D0);
+      x = lerp(TL.X0, TL.X1, dragCurve(p));
+      y = lerp(TL.Y0, TL.Y1, smooth(0, 1, p)) + Math.sin(p * Math.PI) * 0.5;
+      mode = 'grab'; press = true;
+    } else {
+      // the hand lets go and coasts to a stop
+      const p = 1 - Math.exp(-(t - TL.D1) * 7);
+      x = TL.X1 - 2.4 * p;
+      y = TL.Y1 + 0.4 * p;
+      mode = t < TL.D1 + 0.14 ? 'pointer' : 'arrow';
+    }
+    return { x, y, mode, press, chev, ox, oy };
+  }
+
+  function renderCursor(c) {
+    curArrow.style.display = c.mode === 'arrow' ? 'inline' : 'none';
+    curPointer.style.display = c.mode === 'pointer' ? 'inline' : 'none';
+    curGrab.style.display = c.mode === 'grab' ? 'inline' : 'none';
+    const s = 46 / 50;
+    const hx = (c.mode === 'pointer' ? 19 : c.mode === 'grab' ? 24 : 9) * s;
+    const hy = (c.mode === 'pointer' ? 6 : c.mode === 'grab' ? 15 : 7) * s;
+    const px = (c.x / 100) * vw + c.ox - hx;
+    const py = (c.y / 100) * vh + c.oy - hy;
+    const sc = c.press ? (c.mode === 'grab' ? 0.93 : 0.88) : 1;
+    cursorEl.style.transformOrigin = `${hx}px ${hy}px`;
+    cursorEl.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${sc})`;
+    chevNext.classList.toggle('is-pressed', c.chev);
+  }
+
+  let seeking = false;
+  let lastSeek = 0;
+  window.__seek = function (t) {
+    seeking = true;
+    lastSeek = t;
+    measure();
+    const top = topAt(t);
+    const bot = botAt(t);
+    const topVel = (top - topAt(t - 1 / 120)) * 120;
+    render(top, bot, topVel, litAt(t));
+    if (IS_CAPTURE) renderCursor(cursorAt(t));
+  };
+
+  // ---------------------------------------------------------------------------
+  // LIVE MODE: two independent spring tracks, 1:1 drag, flick inertia
+  // ---------------------------------------------------------------------------
+  function makeTrack(hitEl, clickDir) {
+    const s = { pos: 0, vel: 0, target: 0, drag: false, id: null, x0: 0, p0: 0, moved: 0, samples: [], pending: [] };
+
+    hitEl.addEventListener('pointerdown', (e) => {
+      if (seeking || e.button !== 0) return;
+      s.drag = true;
+      s.id = e.pointerId;
+      s.x0 = e.clientX;
+      s.p0 = s.pos;
+      s.moved = 0;
+      s.vel = 0;
+      s.pending.length = 0;
+      s.samples = [{ x: e.clientX, t: performance.now() }];
+      hitEl.classList.add('is-dragging');
+      hitEl.setPointerCapture(e.pointerId);
+    });
+    hitEl.addEventListener('pointermove', (e) => {
+      if (!s.drag || e.pointerId !== s.id) return;
+      const dx = e.clientX - s.x0;
+      s.moved = Math.max(s.moved, Math.abs(dx));
+      s.pos = s.p0 - dx / step;
+      s.target = s.pos;
+      const now = performance.now();
+      s.samples.push({ x: e.clientX, t: now });
+      while (s.samples.length > 2 && now - s.samples[0].t > 90) s.samples.shift();
+    });
+    const release = (e) => {
+      if (!s.drag || (e && e.pointerId !== s.id)) return;
+      s.drag = false;
+      hitEl.classList.remove('is-dragging');
+      if (e && hitEl.hasPointerCapture(e.pointerId)) hitEl.releasePointerCapture(e.pointerId);
+      if (s.moved < 6) { // a click advances this row only
+        s.target = Math.round(s.p0) + clickDir;
+        return;
+      }
+      const a = s.samples[0];
+      const b = s.samples[s.samples.length - 1];
+      const dt = Math.max((b.t - a.t) / 1000, 0.016);
+      const pxPerSec = (performance.now() - b.t) > 60 ? 0 : (b.x - a.x) / dt;
+      s.vel = clamp(-pxPerSec / step, -8, 8);
+      const projected = s.pos + s.vel * 0.18;
+      const base = Math.round(s.p0);
+      s.target = clamp(Math.round(projected), base - 2, base + 2);
+    };
+    hitEl.addEventListener('pointerup', release);
+    hitEl.addEventListener('pointercancel', release);
+
+    function update(dt, now) {
+      for (let k = s.pending.length - 1; k >= 0; k--) {
+        if (now >= s.pending[k].at) { s.target = Math.round(s.target) + s.pending[k].d; s.pending.splice(k, 1); }
+      }
+      if (s.drag) { s.vel = 0; return; }
+      const x0 = s.pos - s.target;
+      if (Math.abs(x0) < 1e-4 && Math.abs(s.vel) < 1e-3) { s.pos = s.target; s.vel = 0; return; }
+      const r = springFree(x0, s.vel, dt);
+      s.pos = s.target + r[0];
+      s.vel = r[1];
+    }
+    function advance(d, delay) {
+      if (delay > 0) s.pending.push({ at: performance.now() + delay * 1000, d });
+      else s.target = Math.round(s.target) + d;
+    }
+    return { s, update, advance };
+  }
+
+  const topTrack = makeTrack($('hit-shades'), 1);
+  const botTrack = makeTrack($('hit-bases'), -1);
+
+  function chevron(dir, btn) {
+    if (seeking) return;
+    btn.classList.add('is-pressed');
+    setTimeout(() => btn.classList.remove('is-pressed'), 140);
+    topTrack.advance(dir, 0);
+    botTrack.advance(-dir, TL.STAG); // the bases follow 90 ms later, in the opposite direction
+  }
+  chevNext.addEventListener('click', () => chevron(1, chevNext));
+  chevPrev.addEventListener('click', () => chevron(-1, chevPrev));
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') chevron(1, chevNext);
+    if (e.key === 'ArrowLeft') chevron(-1, chevPrev);
+  });
+
+  let liveLit = 0;
+  let lastMs = performance.now();
+  let lastTopPos = 0;
+  function tick(now) {
+    const dt = Math.min((now - lastMs) / 1000, 0.05);
+    lastMs = now;
+    if (!seeking) {
+      topTrack.update(dt, now);
+      botTrack.update(dt, now);
+      const top = topTrack.s.pos;
+      const bot = botTrack.s.pos;
+      const topVel = dt > 0 ? (top - lastTopPos) / dt : 0;
+      lastTopPos = top;
+      if (ready) liveLit = litStep(liveLit, alignedTarget(top, bot), dt);
+      render(top, bot, topVel, liveLit);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', () => {
+    measure();
+    if (seeking) window.__seek(lastSeek);
+  });
+
+  render(0, 0, 0, IS_CAPTURE ? 1 : 0);
+  if (IS_CAPTURE) renderCursor(cursorAt(0));
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

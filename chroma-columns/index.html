@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tenter — The Rail</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+  :root { --wall: #D4D7DA; --ink: #15171A; --mute: #7B8087; --soft: #4A4F56; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  img { -webkit-user-drag: none; user-select: none; }
+  #stage { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  #stage.dragging { cursor: grabbing; }
+  #stage.open { cursor: default; }
+  #stage.over-item { cursor: pointer; }
+  #stage.dragging.over-item { cursor: grabbing; }
+
+  /* ---------- wall ---------- */
+  .wall { position: absolute; inset: 0; background: linear-gradient(180deg, #DCDFE2 0%, #D3D6DA 52%, #C7CBD0 100%); }
+  .light {
+    position: absolute; left: 0; top: 0; width: 1800px; height: 1800px; margin: -900px 0 0 -900px;
+    border-radius: 50%; pointer-events: none; will-change: transform;
+    background: radial-gradient(closest-side, rgba(255,255,255,.26) 0%, rgba(255,255,255,.22) 14%, rgba(255,255,255,.16) 30%, rgba(255,255,255,.10) 46%, rgba(255,255,255,.05) 62%, rgba(255,255,255,.018) 80%, rgba(255,255,255,0) 100%);
+  }
+  .vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 95% at 50% 32%, rgba(40,46,54,0) 55%, rgba(40,46,54,.16) 100%); }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .52  0 0 0 0 .55  0 0 0 .16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* ---------- rail + hangers + garments ---------- */
+  .sh, .hg, .gm { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+  .sh { mix-blend-mode: multiply; }
+  .hg, .hs { --m: 44%; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 var(--m), transparent calc(var(--m) + 3%)); mask-image: linear-gradient(180deg, #000 0, #000 var(--m), transparent calc(var(--m) + 3%)); }
+  .sh img, .hg img, .gm img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .gm img.ct { opacity: .34; transform: translate(1.6%, 1.4%) scale(1.01); }
+  .rail-shadow { position: absolute; left: -40px; right: -40px; height: 8px; border-radius: 4px;
+    background: rgba(18,22,28,.30); filter: blur(5px); }
+  .rail { position: absolute; left: -20px; right: -20px; height: 14px; border-radius: 7px;
+    background: linear-gradient(180deg, #4A4F55 0%, #8E949A 13%, #F3F5F6 31%, #C6CBD0 47%, #8C9298 70%, #5B6066 88%, #3A3E43 100%);
+    box-shadow: 0 0.5px 0 rgba(255,255,255,.35); }
+  .veil { position: absolute; inset: 0; background: #D6D9DC; opacity: 0; pointer-events: none; z-index: 7; }
+  #dsh { z-index: 8; }
+
+  /* ---------- chrome ---------- */
+  header { position: absolute; left: 0; right: 0; top: 0; z-index: 20; display: flex; align-items: baseline;
+    justify-content: space-between; padding: 30px 48px 0; pointer-events: none; }
+  .brand { font-family: 'Instrument Serif', serif; font-size: 31px; letter-spacing: -0.01em; line-height: 1; pointer-events: auto; cursor: pointer; }
+  nav { display: flex; gap: 30px; font-size: 13px; font-weight: 500; letter-spacing: -0.005em; pointer-events: auto; }
+  nav a { color: var(--ink); text-decoration: none; }
+  nav a.dim { color: var(--mute); }
+  .bag { display: inline-flex; gap: 5px; }
+  .digit { display: inline-block; height: 1.25em; overflow: hidden; vertical-align: top; line-height: 1.25em; font-variant-numeric: tabular-nums; }
+  .digit span { display: block; }
+
+  .cap { position: absolute; left: 48px; bottom: 40px; z-index: 5; pointer-events: none; }
+  .roll { height: 66px; overflow: hidden; }
+  .roll-in > div { height: 66px; line-height: 66px; font-family: 'Instrument Serif', serif; font-size: 62px; letter-spacing: -0.015em; white-space: nowrap; }
+  .cap-sub { margin-top: 6px; font-size: 13px; color: var(--soft); letter-spacing: -0.003em; }
+  .cap-r { position: absolute; right: 48px; bottom: 46px; z-index: 5; text-align: right; pointer-events: none; }
+  .proll { height: 26px; overflow: hidden; }
+  .proll-in > div { height: 26px; line-height: 26px; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .hint { margin-top: 8px; font-size: 12px; color: var(--mute); display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  .hint i { display: block; width: 34px; height: 1px; background: currentColor; opacity: .6; }
+
+  /* ---------- detail ---------- */
+  .detail { position: absolute; z-index: 10; top: 50%; width: 400px; pointer-events: none; }
+  .detail .r { overflow: hidden; }
+  .detail .r > * { will-change: transform, opacity; }
+  .back { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--soft); padding: 6px 0; }
+  .back svg { width: 16px; height: 10px; stroke: currentColor; stroke-width: 1.4; fill: none; }
+  .kick { margin-top: 34px; font-size: 13px; color: var(--mute); letter-spacing: -0.003em; }
+  .dname { font-family: 'Instrument Serif', serif; font-size: 124px; line-height: 1.02; letter-spacing: -0.025em; padding-bottom: 6px; white-space: nowrap; }
+  .ddesc { margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--soft); max-width: 340px; }
+  .sizes-wrap { margin-top: 34px; }
+  .slabel { font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+  .sizes { position: relative; display: flex; gap: 4px; }
+  .size { width: 48px; height: 40px; font-size: 14px; font-weight: 500; color: var(--mute); text-align: left; }
+  .size.on { color: var(--ink); }
+  .sline { position: absolute; left: 0; bottom: 4px; height: 1.5px; width: 22px; background: var(--ink); }
+  .add { margin-top: 26px; width: 100%; height: 56px; border-radius: 3px; background: var(--ink); color: #F4F5F6;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 14px; font-weight: 500; letter-spacing: -0.005em; }
+  .add .lbl { display: block; height: 20px; line-height: 20px; overflow: hidden; }
+  .add .lbl span { display: block; }
+
+  /* ---------- scripted cursor ---------- */
+  #cur { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; display: none; }
+  body.is-capture #cur { display: block; }
+  #cur .ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%;
+    border: 1.5px solid rgba(21,23,26,.9); background: rgba(244,245,246,.28); }
+  #cur .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #cur .arrow { position: absolute; left: -4px; top: -3px; width: 22px; height: 22px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.28)); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="wall"></div>
+  <div class="light" id="light"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div id="shadows"></div>
+  <div id="hangers"></div>
+  <div class="rail" id="rail"></div>
+  <div id="garments"></div>
+  <div class="veil" id="veil"></div>
+  <div class="sh" id="dsh"><img alt="" /></div>
+
+  <div class="cap" id="cap"><div class="roll"><div class="roll-in" id="nroll"></div></div><div class="cap-sub">Heavyweight hoodie, 520 gsm loopback cotton</div></div>
+  <div class="cap-r" id="capr"><div class="proll"><div class="proll-in" id="proll"></div></div><div class="hint"><i></i>Drag the rail</div></div>
+
+  <div class="detail" id="detail">
+    <div class="r"><button class="back" id="back" type="button"><svg viewBox="0 0 16 10"><path d="M15 5H1.5M5 1.5 1.5 5 5 8.5"/></svg>Back to the rail</button></div>
+    <div class="r"><div class="kick">Heavyweight hoodie</div></div>
+    <div class="r"><h1 class="dname" id="dname">Persimmon</h1></div>
+    <div class="r"><p class="ddesc" id="ddesc"></p></div>
+    <div class="r"><div class="sizes-wrap"><div class="slabel">Size</div><div class="sizes" id="sizes">
+      <button class="size" type="button">S</button><button class="size on" type="button">M</button><button class="size" type="button">L</button><button class="size" type="button">XL</button><span class="sline" id="sline"></span>
+    </div></div></div>
+    <div class="r"><button class="add" id="add" type="button"><span class="lbl"><span>Add to bag</span><span>Added</span></span><span id="dprice">$89</span></button></div>
+  </div>
+</div>
+<header>
+  <div class="brand" id="brand">Tenter</div>
+  <nav><a href="#" onclick="return false">Hoodies</a><a href="#" class="dim" onclick="return false">Crews</a><a href="#" class="dim" onclick="return false">Journal</a>
+    <span class="bag">Bag <span class="digit" id="bagd"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></nav>
+</header>
+<div id="cur">
+  <div class="ring" id="curRing"><svg viewBox="0 0 52 52" fill="none" stroke="#15171A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 22.5 15.5 26 19 29.5M33 22.5 36.5 26 33 29.5"/></svg></div>
+  <svg class="arrow" id="curArrow" viewBox="0 0 24 24" fill="none"><path d="M4 3L19 11.5L11.8 13.6L8.8 20.5L4 3Z" fill="#FFFFFF" stroke="#15171A" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  // t/b/l/r = opaque bounds of each 1500x1500 cut-out (fractions)
+  const P = [
+    { key: 'moss',      name: 'Moss',      price: 92, t: .1127, b: .9713, l: .029, r: .971, desc: 'Garment-dyed moss green in 520 gsm loopback cotton, with dropped shoulders and a double-layer hood.' },
+    { key: 'lagoon',    name: 'Lagoon',    price: 92, t: .2140, b: .9720, l: .028, r: .971, desc: 'A deep lagoon teal, cut boxy and short, with a thick ribbed hem that sits right at the hip.' },
+    { key: 'harbor',    name: 'Harbor',    price: 96, t: .0287, b: .9720, l: .107, r: .891, desc: 'Harbor navy, enzyme washed for a soft hand, with a tall hood and long ribbed cuffs.' },
+    { key: 'persimmon', name: 'Persimmon', price: 89, t: .1273, b: .9707, l: .029, r: .971, desc: 'Dyed in small lots for a warm persimmon orange. Heavy, soft and made to be worn for years.' },
+    { key: 'plum',      name: 'Plum',      price: 92, t: .1373, b: .9707, l: .031, r: .971, desc: 'A muted mineral plum with a pigment wash, a boxy fleece body and thick ribbed cuffs.' },
+    { key: 'fig',       name: 'Fig',       price: 92, t: .0293, b: .9700, l: .144, r: .856, desc: 'Dusty berry fig, enzyme washed and finished with matte tonal drawcords.' },
+    { key: 'graphite',  name: 'Graphite',  price: 96, t: .2380, b: .9720, l: .028, r: .971, desc: 'Washed graphite grey with a faded, lived-in surface and a cropped, boxy fit.' },
+  ];
+  const N = P.length;
+  // hanger.webp is 1400x768; the inner top of the hook's curl sits at (711, 16)
+  const HANG = { w: 1400, h: 768, ax: 711, ay: 16 };
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), light = $('light'), rail = $('rail'), veil = $('veil'), dsh = $('dsh'), dshImg = dsh.querySelector('img');
+  const nroll = $('nroll'), proll = $('proll'), cap = $('cap'), capr = $('capr');
+  const detail = $('detail'), rows = [...detail.querySelectorAll('.r > *')];
+  const dname = $('dname'), ddesc = $('ddesc'), dprice = $('dprice'), sizesEl = $('sizes'), sline = $('sline'), addBtn = $('add');
+  const sizeBtns = [...sizesEl.querySelectorAll('.size')], addLbl = addBtn.querySelector('.lbl');
+  const bagd = $('bagd'), cur = $('cur'), curRing = $('curRing'), curArrow = $('curArrow');
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOutQuint = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 5);
+  const easeInOutCubic = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const easeInOutSine = (x) => -(Math.cos(Math.PI * clamp(x, 0, 1)) - 1) / 2;
+  function spring(t, w, z) { // damped step response 0 -> 1
+    if (t <= 0) return 0;
+    if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+    const wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+  }
+  const impulse = (t, w, d) => t <= 0 ? 0 : Math.exp(-d * t) * Math.sin(w * t);
+  function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // per-hanger character: how stiffly the hook rides the rail, and pendulum frequency
+  const R = rng(808);
+  const K = P.map(() => 95 + R() * 130);            // hook-to-hand spring (1/s^2)
+  const Z = P.map(() => 0.52 + R() * 0.18);         // its damping ratio
+  const W0 = P.map(() => 3.7 + R() * 0.8);          // swing frequency with garment (rad/s)
+
+  // ---------- build ----------
+  const items = P.map((p, i) => {
+    const sh = document.createElement('div'); sh.className = 'sh';
+    sh.innerHTML = `<img src="./assets/shadow_${p.key}.webp" alt="" />`;
+    const hs = document.createElement('div'); hs.className = 'sh hs';
+    hs.innerHTML = `<img src="./assets/shadow_hanger.webp" alt="" />`;
+    const hg = document.createElement('div'); hg.className = 'hg';
+    hg.innerHTML = `<img src="./assets/hanger.webp" alt="" />`;
+    const gm = document.createElement('div'); gm.className = 'gm'; gm.style.zIndex = 4;
+    gm.innerHTML = `<img class="ct" src="./assets/shadow_${p.key}.webp" alt="" /><img src="./assets/hoodie_${p.key}.webp" alt="${p.name} hoodie" />`;
+    $('shadows').appendChild(hs); $('shadows').appendChild(sh); $('hangers').appendChild(hg); $('garments').appendChild(gm);
+    nroll.insertAdjacentHTML('beforeend', `<div>${p.name}</div>`);
+    proll.insertAdjacentHTML('beforeend', `<div>$${p.price}</div>`);
+    return { p, sh, hs, hg, gm, E: 0, pivY: 0 };
+  });
+  const railShadow = document.createElement('div'); railShadow.className = 'rail-shadow'; $('shadows').prepend(railShadow);
+
+  // ---------- layout ----------
+  let VW = 0, VH = 0, U = 0, railY = 0, D = 0, X0 = 0, Smax = 0, GAP = 0, HK = 0, HW = 0, HH = 0, detX = 0, detY = 0, KS = 1, uiLeft = 0;
+  let sizeRects = [], addRect = null, backRect = null;
+  function measure() {
+    VW = window.innerWidth; VH = window.innerHeight;
+    U = Math.min(VH * 0.60, VW * 0.40);
+    railY = Math.round(VH * 0.205);
+    D = U * 0.80;
+    X0 = VW * 0.24;
+    Smax = Math.max(0, (N - 1) * D - VW * 0.52);
+    GAP = U * 0.085;                         // rail to hood top
+    HW = U * 0.50; HK = HW / HANG.w; HH = HANG.h * HK;
+    rail.style.top = `${railY - 7}px`;
+    railShadow.style.top = `${railY + 9}px`;
+    items.forEach((it) => {
+      const p = it.p;
+      it.E = U * 0.838 / (((p.b - p.t) + (p.r - p.l)) / 2);
+      it.pivY = p.t * it.E - GAP;            // rail centre in garment-local px
+      for (const el of [it.gm, it.sh]) {
+        el.style.width = el.style.height = `${it.E.toFixed(1)}px`;
+        el.style.transformOrigin = `${(it.E / 2).toFixed(1)}px ${it.pivY.toFixed(1)}px`;
+      }
+      for (const el of [it.hg, it.hs]) {
+        el.style.width = `${HW.toFixed(1)}px`; el.style.height = `${HH.toFixed(1)}px`;
+        el.style.transformOrigin = `${(HANG.ax * HK).toFixed(1)}px ${(HANG.ay * HK + 7).toFixed(1)}px`;
+      }
+    });
+    dsh.style.width = dsh.style.height = '100px'; dsh.style.transformOrigin = '0 0';
+    KS = (VH * 0.62) / (U * 0.80);
+    detX = VW * 0.33; detY = VH * 0.565;
+    uiLeft = VW * 0.585;
+    detail.style.left = `${uiLeft.toFixed(0)}px`;
+    detail.style.width = `${Math.min(460, VW * 0.35).toFixed(0)}px`;
+    // rest-state rects of the detail controls (reveal transforms neutralised)
+    const saved = rows.map(r => r.style.transform); rows.forEach(r => r.style.transform = 'none');
+    detail.style.transform = 'translateY(-50%)';
+    sizeRects = sizeBtns.map(b => b.getBoundingClientRect());
+    addRect = addBtn.getBoundingClientRect(); backRect = $('back').getBoundingClientRect();
+    rows.forEach((r, k) => r.style.transform = saved[k]);
+  }
+
+  // ---------- simulation (fixed 1/60 steps, shared by live + capture) ----------
+  const DT = 1 / 60;
+  function initSim(S0) {
+    const r = rng(17);
+    return {
+      t: 0, S: S0, vS: 0, St: S0, mode: 'coast',
+      p: P.map((_, i) => X0 + i * D - S0), vp: P.map(() => 0), acc: P.map(() => 0),
+      th: P.map((_, i) => 0.045 * Math.sin(i * 2.3 + 0.7)), om: P.map(() => (r() - 0.5) * 0.18),
+      Lx: VW * 0.30, Ly: -VH * 0.05, vLx: 0, vLy: 0,
+      ptr: { x: -1, y: -1, px: -1, py: -1, in: false, down: false, x0: 0, y0: 0, S0: 0, t0: 0, moved: 0, hist: [] },
+      open: -1, openT: 0, closing: false, closeT: 0,
+      size: 1, sizePrev: 1, sizeT: -9, count: 1, addT: -9, added: false,
+    };
+  }
+  let sim = null;
+
+  function garmentUnder(x, y) {
+    if (sim.open >= 0) return -1;
+    for (let i = N - 1; i >= 0; i--) {
+      const it = items[i];
+      const dx = x - sim.p[i], dy = y - railY, c = Math.cos(-sim.th[i]), s = Math.sin(-sim.th[i]);
+      const lx = dx * c - dy * s, ly = dx * s + dy * c;
+      const w = (it.p.r - it.p.l) * it.E * 0.46;
+      if (ly > GAP && ly < GAP + (it.p.b - it.p.t) * it.E && Math.abs(lx) < w) return i;
+    }
+    return -1;
+  }
+
+  // input handlers (live events and the capture script both call these)
+  const rubber = (v) => v < 0 ? v * 0.32 : v > Smax ? Smax + (v - Smax) * 0.32 : v;
+  function ptrMove(x, y) { const q = sim.ptr; q.x = x; q.y = y; q.in = true;
+    if (q.down) { q.moved = Math.max(q.moved, Math.abs(x - q.x0) + Math.abs(y - q.y0)); if (q.moved > 6) sim.mode = 'drag';
+      if (sim.mode === 'drag') sim.St = rubber(q.S0 - (x - q.x0)); } }
+  function ptrDown(x, y) { const q = sim.ptr; ptrMove(x, y); if (sim.open >= 0) return;
+    q.down = true; q.x0 = x; q.y0 = y; q.S0 = sim.St; q.t0 = sim.t; q.moved = 0; q.hist = [[sim.t, sim.St]]; }
+  function ptrUp(x, y) { const q = sim.ptr; if (!q.down) return; ptrMove(x, y); q.down = false;
+    if (q.moved <= 6 && sim.t - q.t0 < 0.5) { sim.mode = 'coast'; const i = garmentUnder(x, y); if (i >= 0) openItem(i); return; }
+    const h = q.hist, a = h[0], b = h[h.length - 1];
+    const v = b[0] - a[0] > 0.01 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+    sim.St = clamp(sim.St + clamp(v, -4000, 4000) * 0.30, 0, Smax); sim.mode = 'coast'; }
+  function wheel(d) { if (sim.open >= 0) return; sim.St = clamp(sim.St + d, 0, Smax); sim.mode = 'wheel'; }
+  function openItem(i) { sim.open = i; sim.openT = sim.t; sim.closing = false; sim.size = 1; sim.sizePrev = 1; sim.sizeT = -9; sim.added = false; sim.addT = -9;
+    sim.om[i] += (sim.th[i] >= 0 ? 1 : -1) * 0.55 + 0.25; }
+  function closeItem() { if (sim.open < 0 || sim.closing) return; sim.closing = true; sim.closeT = sim.t; }
+  function pickSize(k) { if (sim.open < 0 || k === sim.size) return; sim.sizePrev = sim.size; sim.size = k; sim.sizeT = sim.t; }
+  function addToBag() { if (sim.open < 0) return; sim.addT = sim.t; if (!sim.added) { sim.added = true; sim.count = Math.min(9, sim.count + 1); } }
+
+  function step() {
+    const s = sim; s.t += DT; const q = s.ptr;
+    if (q.down) { q.hist.push([s.t, s.St]); while (q.hist.length > 2 && s.t - q.hist[0][0] > 0.1) q.hist.shift(); }
+    // hand on the rail: S chases its target
+    const w = s.mode === 'drag' ? 34 : s.mode === 'wheel' ? 10 : 5.6;
+    s.vS += (w * w * (s.St - s.S) - 2 * w * s.vS) * DT; s.S += s.vS * DT;
+    // light follows the pointer
+    const lx = q.in ? q.x : VW * 0.30, ly = q.in ? q.y : -VH * 0.05;
+    s.vLx += (36 * (lx - s.Lx) - 10 * s.vLx) * DT; s.vLy += (36 * (ly - s.Ly) - 10 * s.vLy) * DT;
+    s.Lx += s.vLx * DT; s.Ly += s.vLy * DT;
+    // hooks slide along the rail, each with its own weight
+    for (let i = 0; i < N; i++) {
+      const T = X0 + i * D - s.S, k = K[i];
+      const a = k * (T - s.p[i]) - 2 * Z[i] * Math.sqrt(k) * s.vp[i];
+      s.acc[i] = a; s.vp[i] += a * DT;
+    }
+    for (let i = 0; i < N; i++) s.p[i] += s.vp[i] * DT;
+    // hooks cannot pass each other
+    for (let i = 0; i < N - 1; i++) {
+      const g = s.p[i + 1] - s.p[i], min = D * 0.42;
+      if (g < min) { const c = (min - g) / 2; s.p[i] -= c; s.p[i + 1] += c;
+        const rv = s.vp[i + 1] - s.vp[i]; if (rv < 0) { s.vp[i] += rv / 2; s.vp[i + 1] -= rv / 2; s.om[i] += rv * 0.0012; s.om[i + 1] -= rv * 0.0012; } }
+    }
+    // pendulum swing, driven by each hook's acceleration
+    const al = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const has = !(i === s.open);
+      const w0 = has ? W0[i] : 6.6, ze = has ? 0.085 : 0.14, L = has ? U * 0.45 : U * 0.16, beta = has ? 0.24 : 0.5;
+      al[i] = -w0 * w0 * Math.sin(s.th[i]) - 2 * ze * w0 * s.om[i] - beta * s.acc[i] / L * Math.cos(s.th[i]);
+    }
+    // neighbouring garments bump at the hem
+    const Lh = U * 0.62, Dc = D * 0.93;
+    for (let i = 0; i < N - 1; i++) {
+      if (i === s.open || i + 1 === s.open) continue;
+      const qa = s.p[i] + Lh * Math.sin(s.th[i]), qb = s.p[i + 1] + Lh * Math.sin(s.th[i + 1]);
+      const pen = Dc - (qb - qa);
+      if (pen > 0) {
+        const rv = (s.vp[i + 1] + Lh * Math.cos(s.th[i + 1]) * s.om[i + 1]) - (s.vp[i] + Lh * Math.cos(s.th[i]) * s.om[i]);
+        const F = 90 * pen + 7 * Math.max(0, -rv);
+        al[i] -= F / Lh; al[i + 1] += F / Lh;
+      }
+    }
+    // brushing past a garment nudges it
+    if (q.in && !q.down && s.open < 0 && q.px >= 0) {
+      const dx = q.x - q.px; const i = garmentUnder(q.x, q.y);
+      if (i >= 0 && Math.abs(dx) > 0.5) s.om[i] += clamp(dx, -60, 60) / Lh * 0.42;
+    }
+    q.px = q.x; q.py = q.y;
+    for (let i = 0; i < N; i++) { s.om[i] += al[i] * DT; s.th[i] = clamp(s.th[i] + s.om[i] * DT, -0.6, 0.6); }
+    // a returned garment drops back onto its hanger
+    if (s.closing && s.t - s.closeT > 0.66) { const i = s.open; s.open = -1; s.closing = false; s.om[i] = s.om[i] * 0.25 + 0.22; }
+  }
+
+  // ---------- render ----------
+  function openPhase() {
+    const s = sim; if (s.open < 0) return { f: 0, lift: 0, te: 0, fade: 1 };
+    const te = s.t - s.openT;
+    let lift = spring(te, 17, 0.78), f = spring(te - 0.14, 7.6, 0.8), fade = 1;
+    if (s.closing) {
+      const tc = s.t - s.closeT;
+      const fc = 1 - spring(tc - 0.04, 9.4, 0.9);
+      f = Math.min(f, fc); lift = Math.min(lift, 1 - smoothstep(0.38, 0.62, tc));
+      fade = 1 - smoothstep(0, 0.2, tc);
+    }
+    return { f, lift, te, fade };
+  }
+
+  function fitName() {
+    dname.style.fontSize = '124px';
+    const w = detail.clientWidth, sw = dname.scrollWidth;
+    if (sw > w) dname.style.fontSize = `${Math.floor(124 * w / sw)}px`;
+  }
+  let lastOpenKey = -2;
+  function render() {
+    const s = sim, op = openPhase(), fo = clamp(op.f, 0, 1.2);
+    // wall light
+    light.style.transform = `translate3d(${s.Lx.toFixed(1)}px,${s.Ly.toFixed(1)}px,0)`;
+    for (let i = 0; i < N; i++) {
+      const it = items[i];
+      const px = s.p[i], th = s.th[i];
+      // light direction sets the cast-shadow offset on the wall
+      const ox = 9 + clamp((px - s.Lx) * 0.035, -26, 26);
+      const oy = 15 + clamp((VH * 0.45 - s.Ly) * 0.018, -6, 12);
+      // hanger
+      const hx = px - HANG.ax * HK, hy = railY - 7 - HANG.ay * HK;
+      it.hg.style.transform = `translate3d(${hx.toFixed(2)}px,${hy.toFixed(2)}px,0) rotate(${th.toFixed(4)}rad)`;
+      it.hs.style.transform = `translate3d(${(hx + ox * 0.55).toFixed(2)}px,${(hy + oy * 0.5).toFixed(2)}px,0) rotate(${th.toFixed(4)}rad)`;
+      it.hs.style.opacity = '0.30';
+      const mk = i === s.open ? `${lerp(44, 104, smoothstep(0, 0.35, fo)).toFixed(1)}%` : '44%';
+      if (it.mk !== mk) { it.mk = mk; it.hg.style.setProperty('--m', mk); it.hs.style.setProperty('--m', mk); }
+      // garment
+      let ax = px, ay = railY, rot = th, sc = 1, z = 4;
+      let shO = 0.30, shx = ox, shy = oy;
+      if (i === s.open) {
+        const f = fo, e = clamp(f, 0, 1);
+        const cOff = GAP + (it.p.b - it.p.t) * it.E / 2;
+        const dAx = detX, dAy = detY - cOff * KS;
+        ax = lerp(px, dAx, f);
+        ay = lerp(railY - U * 0.055 * op.lift, dAy, f) - Math.sin(Math.PI * e) * VH * 0.05;
+        const sway = 0.014 * Math.sin(op.te * 2.2) * Math.exp(-op.te * 0.5);
+        rot = lerp(th, sway, e);
+        sc = lerp(1, KS, f);
+        z = 9;
+        shO = 0.30 * (1 - e); shx = ox * (1 + e * 1.6); shy = oy * (1 + e * 2);
+        // the lifted garment's own shadow, above the veil
+        const dsS = it.E * sc / 100;
+        dsh.style.opacity = (0.22 * e).toFixed(3);
+        const sx = ax + ox * (1 + e * 1.8) + 10 * e, sy = ay + oy * (1 + e * 2.2) + 16 * e;
+        dsh.style.transform = `translate3d(${(sx - it.E / 2 * sc).toFixed(2)}px,${(sy - it.pivY * sc).toFixed(2)}px,0) scale(${dsS.toFixed(4)})`;
+        dsh.style.transformOrigin = '0 0';
+      }
+      const tr = (dx, dy) => `translate3d(${(ax + dx - it.E / 2).toFixed(2)}px,${(ay + dy - it.pivY).toFixed(2)}px,0) rotate(${rot.toFixed(4)}rad) scale(${sc.toFixed(4)})`;
+      it.gm.style.transform = tr(0, 0);
+      it.gm.style.zIndex = z;
+      it.sh.style.transform = tr(shx, shy);
+      it.sh.style.opacity = shO.toFixed(3);
+    }
+    if (s.open < 0) dsh.style.opacity = '0';
+    // veil, captions, detail UI
+    const e = clamp(fo, 0, 1);
+    veil.style.opacity = (0.9 * e).toFixed(3);
+    stage.classList.toggle('open', s.open >= 0);
+    const fr0 = clamp((VW * 0.5 - X0 + s.S) / D, 0, N - 1), fi = Math.floor(fr0);
+    const focus = Math.min(N - 1, fi + smoothstep(0.38, 0.62, fr0 - fi));
+    nroll.style.transform = `translate3d(0,${(-focus * 66).toFixed(2)}px,0)`;
+    proll.style.transform = `translate3d(0,${(-focus * 26).toFixed(2)}px,0)`;
+    cap.style.opacity = capr.style.opacity = (1 - e).toFixed(3);
+
+    if (s.open >= 0) {
+      if (lastOpenKey !== s.open) { const p = P[s.open]; dname.textContent = p.name; ddesc.textContent = p.desc; dprice.textContent = `$${p.price}`; fitName(); dshImg.src = `./assets/shadow_${p.key}.webp`; lastOpenKey = s.open; }
+      detail.style.transform = 'translateY(-50%)';
+      rows.forEach((r, k) => {
+        const u = easeOutQuint((op.te - 0.42 - k * 0.055) / 0.75);
+        r.style.transform = `translate3d(0,${((1 - u) * 105).toFixed(2)}%,0)`;
+        r.style.opacity = (Math.min(1, u * 1.4) * op.fade).toFixed(3);
+      });
+      detail.style.pointerEvents = op.fade > 0.9 && op.te > 0.6 ? 'auto' : 'none';
+      // size underline
+      const xs = (k) => sizeBtns[k].offsetLeft;
+      const u = spring(s.t - s.sizeT, 20, 0.78);
+      sline.style.transform = `translate3d(${lerp(xs(s.sizePrev), xs(s.size), u).toFixed(2)}px,0,0)`;
+      sizeBtns.forEach((b, k) => b.classList.toggle('on', k === s.size));
+      // add to bag press + label roll
+      const pr = clamp(impulse(s.t - s.addT + 0.03, 14, 9) * 1.5, 0, 1);
+      addBtn.style.transform = `scale(${(1 - 0.035 * pr).toFixed(4)})`;
+      const lr = s.added ? spring(s.t - s.addT - 0.05, 16, 0.8) : 0;
+      addLbl.firstElementChild.style.transform = addLbl.lastElementChild.style.transform = `translate3d(0,${(-lr * 20).toFixed(2)}px,0)`;
+    } else {
+      rows.forEach(r => { r.style.opacity = '0'; });
+      detail.style.pointerEvents = 'none'; lastOpenKey = -1;
+    }
+    // bag count roll
+    const prevC = s.added && s.open >= 0 ? s.count - 1 : s.count;
+    const cr = s.addT > 0 ? spring(s.t - s.addT - 0.12, 15, 0.72) : 1;
+    const shown = s.addT > 0 && sim.t - s.addT < 3 ? lerp(prevC, s.count, cr) : s.count;
+    bagd.firstElementChild.style.marginTop = `${(-(shown - 1) * 1.25).toFixed(4)}em`;
+  }
+
+  // ---------- capture script ----------
+  // pointer path in viewport fractions; events at fixed times
+  const EV = { down: 0.22, up: 1.30, click: 3.02, size: 4.55, add: 5.32, back: 6.12 };
+  const A0 = { x: 0.70, y: 0.50 }, A1 = { x: 0.14, y: 0.53 }, B0 = { x: 0.30, y: 0.60 }, CL = { x: 0.385, y: 0.50 };
+  function cursorAt(t) {
+    const fr = (r) => ({ x: (r.left + r.width * 0.42) / VW, y: (r.top + r.height * 0.56) / VH });
+    if (t < EV.down) return { x: A0.x - 0.004 * t, y: A0.y };
+    if (t < 1.62) { const u = easeInOutSine((t - EV.down) / (1.62 - EV.down)); return { x: lerp(A0.x - 0.001, A1.x, u), y: lerp(A0.y, A1.y, u) + Math.sin(u * Math.PI) * 0.012 }; }
+    if (t < 2.25) { const u = easeInOutCubic((t - 1.62) / 0.63); return { x: lerp(A1.x, B0.x, u), y: lerp(A1.y, B0.y, u) }; }
+    if (t < EV.click) { const u = easeInOutCubic((t - 2.25) / (EV.click - 0.1 - 2.25)); return { x: lerp(B0.x, CL.x, u), y: lerp(B0.y, CL.y, u) - Math.sin(u * Math.PI) * 0.02 }; }
+    const S = fr(sizeRects[2]), Ad = fr(addRect), Bk = fr(backRect);
+    if (t < 3.9) return { x: CL.x + 0.02 * smoothstep(EV.click, 3.9, t), y: CL.y };
+    const C1 = { x: CL.x + 0.02, y: CL.y };
+    if (t < EV.size) { const u = easeInOutCubic((t - 3.9) / (EV.size - 0.08 - 3.9)); return { x: lerp(C1.x, S.x, u), y: lerp(C1.y, S.y, u) - Math.sin(u * Math.PI) * 0.03 }; }
+    if (t < 4.85) return S;
+    if (t < EV.add) { const u = easeInOutCubic((t - 4.85) / (EV.add - 0.08 - 4.85)); return { x: lerp(S.x, Ad.x, u), y: lerp(S.y, Ad.y, u) }; }
+    if (t < 5.62) return Ad;
+    if (t < EV.back) { const u = easeInOutCubic((t - 5.62) / (EV.back - 0.08 - 5.62)); return { x: lerp(Ad.x, Bk.x, u), y: lerp(Ad.y, Bk.y, u) - Math.sin(u * Math.PI) * 0.03 }; }
+    const u = easeInOutCubic((t - EV.back - 0.1) / 0.8); return { x: lerp(Bk.x, 0.52, u), y: lerp(Bk.y, 0.40, u) };
+  }
+  const evFrame = (t) => Math.round(t * 60);
+  function scriptFrame(f) {
+    const t = f / 60, c = cursorAt(t), x = c.x * VW, y = c.y * VH;
+    if (f === evFrame(EV.down)) ptrDown(x, y);
+    else if (f === evFrame(EV.up)) ptrUp(x, y);
+    else if (f === evFrame(EV.click)) { ptrDown(x, y); ptrUp(x, y); }
+    else if (f === evFrame(EV.size)) pickSize(2);
+    else if (f === evFrame(EV.add)) addToBag();
+    else if (f === evFrame(EV.back)) closeItem();
+    else ptrMove(x, y);
+  }
+  let cache = [];
+  const snap = (s) => JSON.parse(JSON.stringify(s));
+  function resetCapture() { sim = initSim(0); cache = [snap(sim)]; }
+  window.__seek = function (t) {
+    window.__lastT = t;
+    const f = Math.max(0, Math.round(t * 60));
+    let k = Math.min(f, cache.length - 1);
+    sim = snap(cache[k]);
+    while (k < f) { scriptFrame(k); step(); k++; if (!cache[k]) cache[k] = snap(sim); }
+    render();
+    const c = cursorAt(t);
+    const pressT = [EV.down, EV.click, EV.size, EV.add, EV.back].map(e => clamp(impulse(t - e + 0.04, 15, 11) * 1.4, 0, 1));
+    const held = t > EV.down && t < EV.up ? 1 : 0;
+    const press = Math.max(held * smoothstep(EV.down - 0.04, EV.down + 0.08, t) * (1 - smoothstep(EV.up, EV.up + 0.1, t)), ...pressT);
+    const arrow = smoothstep(EV.click + 0.25, EV.click + 0.55, t) * (1 - smoothstep(EV.back + 0.25, EV.back + 0.55, t));
+    cur.style.transform = `translate3d(${(c.x * VW).toFixed(1)}px,${(c.y * VH).toFixed(1)}px,0)`;
+    curRing.style.opacity = (1 - arrow).toFixed(3);
+    curRing.style.transform = `scale(${((1 - 0.16 * press) * (1 - 0.5 * arrow)).toFixed(3)})`;
+    curArrow.style.opacity = arrow.toFixed(3);
+    curArrow.style.transform = `scale(${(1 - 0.14 * press).toFixed(3)})`;
+  };
+
+  // ---------- live ----------
+  function liveSetup() {
+    sim = initSim(clamp(D * 1.6, 0, Smax));
+    const pos = (e) => [e.clientX, e.clientY];
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.detail')) return;
+      if (sim.open >= 0) { closeItem(); return; }
+      stage.setPointerCapture(e.pointerId); ptrDown(...pos(e)); stage.classList.add('dragging');
+    });
+    stage.addEventListener('pointermove', (e) => { ptrMove(...pos(e)); stage.classList.toggle('over-item', garmentUnder(...pos(e)) >= 0); });
+    const up = (e) => { ptrUp(...pos(e)); stage.classList.remove('dragging'); };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    stage.addEventListener('pointerleave', () => { if (!sim.ptr.down) sim.ptr.in = false; });
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); wheel((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.9); }, { passive: false });
+    $('back').addEventListener('click', (e) => { e.stopPropagation(); closeItem(); });
+    $('brand').addEventListener('click', () => closeItem());
+    sizeBtns.forEach((b, k) => b.addEventListener('click', (e) => { e.stopPropagation(); pickSize(k); }));
+    addBtn.addEventListener('click', (e) => { e.stopPropagation(); addToBag(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeItem();
+      if (sim.open >= 0) return;
+      if (e.key === 'ArrowRight') wheel(D); if (e.key === 'ArrowLeft') wheel(-D);
+      if (e.key === 'Enter') openItem(clamp(Math.round((VW * 0.5 - X0 + sim.S) / D), 0, N - 1));
+    });
+    let acc = 0, last = 0;
+    const frame = (now) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : DT; last = now;
+      acc += dt; let n = 0; while (acc >= DT && n < 6) { step(); acc -= DT; n++; } if (n === 6) acc = 0;
+      render(); requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- readiness ----------
+  const srcs = ['./assets/hanger.webp', './assets/shadow_hanger.webp', ...P.flatMap(p => [`./assets/hoodie_${p.key}.webp`, `./assets/shadow_${p.key}.webp`])];
+  let decoded = 0, fontsReady = false;
+  srcs.forEach(src => { const im = new Image(); im.src = src; im.decode().catch(() => {}).finally(() => { decoded++; }); });
+  window.__ready = () => fontsReady && decoded >= srcs.length;
+
+  measure();
+  if (IS_CAPTURE) { resetCapture(); window.__seek(0); } else liveSetup();
+  window.addEventListener('resize', () => { measure(); if (IS_CAPTURE) { resetCapture(); window.__seek(window.__lastT || 0); } });
+  document.fonts.ready.then(() => { fontsReady = true; measure(); if (IS_CAPTURE) { resetCapture(); window.__seek(window.__lastT || 0); } });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Still unbroken. — The Meridian Seal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23000' stroke='%23c9a064' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..600;1,6..72,200..600&family=Inter:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #f3eee4;
+      --ink-2: #d6cebf;
+      --ink-3: #9d9486;
+      --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --top-fade: linear-gradient(to bottom, transparent 0, transparent 46px, #000 138px, #000 100%);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-optical-sizing: auto;
+      font-kerning: normal;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ── Navigation ─────────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 66px;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 46px;
+    }
+    .nav-group { display: flex; align-items: center; gap: 42px; }
+    .nav-group.right { justify-content: flex-end; }
+    .nav-link {
+      background: none;
+      border: 0;
+      padding: 8px 0;
+      font: 500 10.5px/1 var(--sans);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: rgba(236, 230, 218, 0.58);
+      cursor: pointer;
+      transition: color 0.35s ease;
+    }
+    .nav-link:hover, .nav-link.active { color: #f5f1e9; }
+    .crest {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      background: none;
+      border: 0;
+      color: #eee8dc;
+      cursor: pointer;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .crest:hover { transform: rotate(45deg); }
+
+    /* ── Layers: back copy < pinned finale < coin < front type < fresco ── */
+    .layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      -webkit-mask-image: var(--top-fade);
+      mask-image: var(--top-fade);
+    }
+    #back { z-index: 10; }
+    #finale { z-index: 12; background: #000; visibility: hidden; -webkit-mask-image: none; mask-image: none; }
+    #gl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 20;
+      pointer-events: none;
+      -webkit-mask-image: var(--top-fade);
+      mask-image: var(--top-fade);
+    }
+    #front { z-index: 30; }
+    #fresco {
+      z-index: 40;
+      visibility: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 22px, #000 104px);
+      mask-image: linear-gradient(to bottom, transparent 0, transparent 22px, #000 104px);
+    }
+
+    .track { position: absolute; left: 0; top: 0; width: 100%; height: 500vh; will-change: transform; }
+    .ch { position: absolute; left: 0; width: 100%; height: 100vh; }
+    .ch-0 { top: 0; } .ch-1 { top: 100vh; } .ch-2 { top: 200vh; } .ch-3 { top: 300vh; } .ch-4 { top: 400vh; }
+    .rig { position: absolute; will-change: transform; }
+
+    /* ── Type ───────────────────────────────────────────────────── */
+    .t {
+      font-family: var(--serif);
+      font-weight: 300;
+      font-variation-settings: 'opsz' 72;
+      line-height: 0.9;
+      letter-spacing: -0.034em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .t .ln {
+      display: block;
+      overflow: hidden;
+      padding: 0.1em 0.08em 0.17em;
+      margin: -0.1em -0.08em -0.17em;
+    }
+    .t .li { display: block; will-change: transform; }
+    .slot { display: inline-block; width: 1.22em; height: 0; }
+    .bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+
+    .cap {
+      position: absolute;
+      font: 400 clamp(16.5px, 1.3vw, 19.5px)/1.48 var(--serif);
+      font-variation-settings: 'opsz' 18;
+      letter-spacing: 0.004em;
+      color: var(--ink-2);
+      will-change: transform, opacity;
+    }
+    .cap::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 1px;
+      margin-bottom: 18px;
+      background: rgba(243, 238, 228, 0.34);
+    }
+    .cap em { font-style: italic; color: var(--ink); }
+
+    .plate { position: absolute; overflow: hidden; will-change: transform, clip-path; background: #000; }
+    .plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; }
+
+    /* Chapter 0: hero */
+    .t-hero { left: 7.2vw; top: 26.5vh; font-size: min(14vw, 23.2vh); }
+    .hero-plate { right: 1.4vw; top: 7.5vh; height: 86vh; aspect-ratio: 2 / 3; background: none; }
+    .hero-cap { left: 7.55vw; top: 77vh; width: min(24rem, 29vw); }
+
+    /* Chapter 1: manifesto with the coin wrapped by the lines */
+    .man {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      font: 360 min(3.02vw, 4.85vh)/1.24 var(--serif);
+      font-variation-settings: 'opsz' 36;
+      letter-spacing: -0.006em;
+      color: #ebe5d9;
+    }
+    .m-line { display: flex; align-items: baseline; justify-content: center; white-space: nowrap; will-change: transform, opacity; }
+    .m-l { flex: 1 1 0; text-align: right; }
+    .m-r { flex: 1 1 0; text-align: left; }
+    .m-gap { flex: 0 0 auto; width: 0.3em; }
+    .man em { font-style: italic; font-weight: 340; color: #fffaf0; }
+
+    /* Chapter 2: Cast, an arched plate with the word crossing its edge */
+    .cast-plate { left: 10.6vw; top: 11vh; width: 29.5vw; height: 78vh; border-radius: 14.75vw 14.75vw 0 0; }
+    .cast-plate img { object-position: 50% 30%; }
+    .t-cast { left: 32vw; top: 29vh; font-size: min(22.4vw, 36vh); }
+    .cast-cap { left: 61.5vw; top: 70vh; width: min(21rem, 25vw); }
+
+    /* Chapter 3: Sunken, the word over the storm, the coin falls behind it */
+    .sunk-plate { right: 8vw; top: 10vh; height: 79vh; aspect-ratio: 2 / 3; }
+    .t-sunk { left: 7.6vw; top: 31vh; font-size: min(19.2vw, 31vh); }
+    .sunk-cap { left: 8vw; top: 67vh; width: min(19rem, 23vw); }
+
+    /* Chapter 4: Meridian, the hand that brings it back */
+    .mer-plate { right: 5.4vw; top: 16vh; width: 61vw; aspect-ratio: 3 / 2; }
+    .mer-text { left: 8.2vw; top: 25vh; }
+    .t-mer { font-style: italic; font-weight: 300; font-size: min(10.4vw, 17vh); letter-spacing: -0.03em; }
+    .coords {
+      margin-top: 26px;
+      font: 500 10.5px/1 var(--sans);
+      letter-spacing: 0.26em;
+      color: var(--ink-3);
+    }
+    .mer-note { position: relative; margin-top: 30px; width: min(19rem, 24vw); }
+
+    /* Finale */
+    .hands { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; will-change: opacity, transform; }
+    .t-fin { position: absolute; left: 0; right: 0; text-align: center; font-size: min(15vw, 24vh); }
+
+    /* Fresco interlude: two doors that part */
+    .fresco-inner { position: absolute; inset: 0; will-change: transform; }
+    .door { position: absolute; top: 0; height: 100%; width: 50%; overflow: hidden; will-change: transform, filter, opacity; }
+    .door.l { left: 0; }
+    .door.r { right: 0; }
+    .door img { position: absolute; top: 0; width: 200%; height: 100%; object-fit: cover; object-position: 50% 50%; will-change: transform; }
+    .door.l img { left: 0; }
+    .door.r img { left: -100%; }
+
+    body.coin-hover { cursor: grab; }
+    body.coin-drag { cursor: grabbing; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-group">
+      <button class="nav-link active" type="button" data-s="0">Archive</button>
+      <button class="nav-link" type="button" data-s="1">Chronicle</button>
+    </div>
+    <button class="crest" id="crest" type="button" aria-label="Return to top">
+      <svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="20" cy="20" r="15.5" stroke-opacity="0.55" stroke-dasharray="1.6 3.1" />
+        <circle cx="20" cy="20" r="4.2" />
+        <path d="M20 4.2V12.5M20 27.5V35.8M4.2 20H12.5M27.5 20H35.8" />
+        <path d="M9.4 9.4L14.8 14.8M25.2 25.2L30.6 30.6M30.6 9.4L25.2 14.8M14.8 25.2L9.4 30.6" stroke-opacity="0.8" />
+      </svg>
+    </button>
+    <div class="nav-group right">
+      <button class="nav-link" type="button" data-s="2">Plates</button>
+      <button class="nav-link" type="button" data-s="3.95">Provenance</button>
+    </div>
+  </header>
+
+  <!-- Back layer: plates and body copy (behind the coin) -->
+  <div class="layer" id="back">
+    <div class="track" id="track-back">
+      <section class="ch ch-0" aria-label="Still unbroken">
+        <div class="plate hero-plate rig" data-ch="0" data-k="0.86" data-tilt="0" data-reveal="-1,-0.5">
+          <img src="assets/seal_ferryman.jpg" alt="A hooded ferryman in a skiff, lit by a lantern" />
+        </div>
+        <p class="cap hero-cap rig" data-ch="0" data-k="1.06">Struck in sea-grade bronze at <em>Atelier Meridian</em> — recovered whole from thirty-one fathoms.</p>
+      </section>
+
+      <section class="ch ch-1" aria-label="Chronicle">
+        <div class="man" id="man">
+          <div class="m-line"><span class="m-l">This seal was cast</span><span class="m-gap"></span><span class="m-r">in a winter foundry</span></div>
+          <div class="m-line"><span class="m-l">at the bench of</span><span class="m-gap"></span><span class="m-r"><em>Atelier Meridian</em>,</span></div>
+          <div class="m-line"><span class="m-l">from a hull-plate of</span><span class="m-gap"></span><span class="m-r">weathered sea-bronze</span></div>
+          <div class="m-line"><span class="m-l">that outlived two gales</span><span class="m-gap"></span><span class="m-r">off <em>Cape Finisterre</em>.</span></div>
+          <div class="m-line"><span class="m-l">The sunburst on its</span><span class="m-gap"></span><span class="m-r">face was struck by hand</span></div>
+          <div class="m-line"><span class="m-l">before the tide took</span><span class="m-gap"></span><span class="m-r">the brig <em>Aurelia</em></span></div>
+          <div class="m-line"><span class="m-l">three leagues south of</span><span class="m-gap"></span><span class="m-r">the northern shoals,</span></div>
+          <div class="m-line"><span class="m-l">and still the brass</span><span class="m-gap"></span><span class="m-r">refused the salt.</span></div>
+        </div>
+      </section>
+
+      <section class="ch ch-2" aria-label="Cast">
+        <div class="plate cast-plate rig" data-ch="2" data-k="0.84" data-tilt="0" data-reveal="1.08,1.78">
+          <img src="assets/seal_smith.jpg" alt="A bronze-smith striking a coin die by candlelight" />
+        </div>
+        <p class="cap cast-cap rig" data-ch="2" data-k="1.1" data-fade="1.5,1.95">Hammered from seasoned hull-bronze at winter bench — struck once by hand, never recast.</p>
+      </section>
+
+      <section class="ch ch-3" aria-label="Sunken">
+        <div class="plate sunk-plate rig" data-ch="3" data-k="0.84" data-tilt="0" data-reveal="2.1,2.8">
+          <img src="assets/seal_wreck.jpg" alt="A brig foundering in a winter gale under moonlight" />
+        </div>
+        <p class="cap sunk-cap rig" data-ch="3" data-k="1.1" data-fade="2.5,2.95">Thirty-one fathoms beneath winter swell, the astrolabe case gave way while the struck bronze remained whole.</p>
+      </section>
+
+      <section class="ch ch-4" aria-label="Meridian">
+        <div class="plate mer-plate rig" id="mer-plate" data-ch="4" data-k="0.9" data-tilt="0" data-reveal="3.05,3.72">
+          <img src="assets/seal_palm.jpg" alt="A weathered open hand rising from the night sea" />
+        </div>
+        <div class="mer-text rig" data-ch="4" data-k="1.08" data-fade="3.3,3.8">
+          <h2 class="t t-mer"><span class="ln"><span class="li">Meridian</span></span></h2>
+          <p class="coords">42°53′N &nbsp;·&nbsp; 09°16′W</p>
+          <p class="cap mer-note">Recovered from the salt-darkened oak timbering of the brig <em>Aurelia</em>, every ray intact.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Pinned finale (behind the coin) -->
+  <div class="layer" id="finale">
+    <img class="hands" id="hands" src="assets/seal_hands_dark.jpg" alt="" />
+    <div class="t t-fin" id="fin-1"><span class="ln"><span class="li">It rose<i class="bl"></i></span></span></div>
+    <div class="t t-fin" id="fin-2"><span class="ln"><span class="li">again.<i class="bl"></i></span></span></div>
+  </div>
+
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- Front layer: headlines the coin can slip behind -->
+  <div class="layer" id="front">
+    <div class="track" id="track-front">
+      <section class="ch ch-0">
+        <h1 class="t t-hero rig" id="t-hero" data-ch="0" data-k="1.0" data-tilt="-1.6">
+          <span class="ln"><span class="li">Still<span class="slot" id="slot-hero"></span><i class="bl"></i></span></span>
+          <span class="ln"><span class="li">unbroken.<i class="bl"></i></span></span>
+        </h1>
+      </section>
+      <section class="ch ch-2">
+        <h2 class="t t-cast rig" id="t-cast" data-ch="2" data-k="1.12" data-tilt="-2.6" data-reveal="1.3,1.82"><span class="ln"><span class="li"><span id="cast-c">C</span>ast<i class="bl"></i></span></span></h2>
+      </section>
+      <section class="ch ch-3">
+        <h2 class="t t-sunk rig" id="t-sunk" data-ch="3" data-k="1.14" data-tilt="2.4" data-reveal="2.3,2.8"><span class="ln"><span class="li">Su<span id="sunk-n">n</span>ken<i class="bl"></i></span></span></h2>
+      </section>
+    </div>
+  </div>
+
+  <!-- Fresco interlude -->
+  <div class="layer" id="fresco" aria-hidden="true">
+    <div class="fresco-inner" id="fresco-inner">
+      <div class="door l" id="door-l"><img src="assets/seal_fresco_full.jpg" alt="" /></div>
+      <div class="door r" id="door-r"><img src="assets/seal_fresco_full.jpg" alt="" /></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+    const DURATION = 7.4;
+    const S_MAX = 6.2;
+    const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+    if (isCapture) document.body.classList.add('is-capture');
+
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const eio = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    const eout = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const TAU = Math.PI * 2;
+
+    /* ── DOM ─────────────────────────────────────────────────────── */
+    const trackBack = $('#track-back');
+    const trackFront = $('#track-front');
+    const finale = $('#finale');
+    const fresco = $('#fresco');
+    const frescoInner = $('#fresco-inner');
+    const doorL = $('#door-l');
+    const doorR = $('#door-r');
+    const doorImgs = $$('#fresco .door img');
+    const hands = $('#hands');
+    const fin1 = $('#fin-1');
+    const fin2 = $('#fin-2');
+    const navLinks = $$('.nav-link');
+    const glCanvas = $('#gl');
+
+    const rigs = $$('.rig').map((el) => {
+      const rev = el.dataset.reveal ? el.dataset.reveal.split(',').map(Number) : null;
+      const fade = el.dataset.fade ? el.dataset.fade.split(',').map(Number) : null;
+      return {
+        el,
+        ch: Number(el.dataset.ch || 0),
+        k: Number(el.dataset.k || 1),
+        tilt: Number(el.dataset.tilt || 0),
+        rev,
+        fade,
+        isPlate: el.classList.contains('plate'),
+        img: el.querySelector('img'),
+        lines: $$('.li', el),
+        dx: 0, dy: 0, rot: 0, revOff: 0,
+        cx: 0, cy: 0,
+      };
+    });
+    const rigOf = (el) => rigs.find((r) => r.el === el);
+    const rigHero = rigOf($('#t-hero'));
+    const rigCast = rigOf($('#t-cast'));
+    const rigSunk = rigOf($('#t-sunk'));
+    const rigMer = rigOf($('#mer-plate'));
+
+    const manLines = $$('#man .m-line').map((el) => ({ el, gap: $('.m-gap', el), y: 0, h: 0 }));
+
+    /* ── Readiness ───────────────────────────────────────────────── */
+    let fontsReady = false;
+    let imgsReady = false;
+    let glReady = false;
+    let rendered = false;
+    window.__ready = () => fontsReady && imgsReady && glReady && rendered;
+
+    Promise.race([
+      Promise.all([
+        document.fonts.load('300 200px Newsreader'),
+        document.fonts.load('italic 300 140px Newsreader'),
+        document.fonts.load('360 44px Newsreader'),
+        document.fonts.load('italic 360 44px Newsreader'),
+        document.fonts.load('400 19px Newsreader'),
+        document.fonts.load('500 11px Inter'),
+      ]).then(() => document.fonts.ready),
+      new Promise((r) => setTimeout(r, 6000)),
+    ]).then(() => { fontsReady = true; layout(); draw(); });
+
+    Promise.all($$('img').map((im) => (im.complete && im.naturalWidth ? Promise.resolve() : im.decode().catch(() => {}))))
+      .then(() => Promise.all($$('img').map((im) => im.decode().catch(() => {}))))
+      .then(() => { imgsReady = true; draw(); });
+
+    /* ── Viewport & measured layout ──────────────────────────────── */
+    let VW = innerWidth;
+    let VH = innerHeight;
+    let DPR = Math.min(devicePixelRatio || 1, 2);
+    const L = {}; // measured anchors in untransformed page coordinates
+
+    function rectOf(el) { return el.getBoundingClientRect(); }
+
+    function layout() {
+      VW = innerWidth;
+      VH = innerHeight;
+      DPR = Math.min(devicePixelRatio || 1, 2);
+
+      trackBack.style.transform = 'none';
+      trackFront.style.transform = 'none';
+      for (const r of rigs) {
+        r.el.style.transform = 'none';
+        r.el.style.clipPath = 'none';
+        for (const li of r.lines) li.style.transform = 'none';
+      }
+      for (const m of manLines) { m.el.style.transform = 'none'; m.gap.style.width = ''; }
+
+      // finale lockup: "It rose" sits on the coin, "again." tucks under it
+      const fF = parseFloat(getComputedStyle(fin1).fontSize);
+      L.finR = Math.min(0.6 * fF, VW * 0.1);
+      L.finF = fF;
+      fin1.style.top = '0px';
+      fin2.style.top = '0px';
+      fin1.querySelector('.li').style.transform = 'none';
+      fin2.querySelector('.li').style.transform = 'none';
+      const b1 = rectOf(fin1.querySelector('.bl')).top - rectOf(fin1).top;
+      const b2 = rectOf(fin2.querySelector('.bl')).top - rectOf(fin2).top;
+      L.finCY = VH * 0.5;
+      fin1.style.top = `${(L.finCY - 0.9 * L.finR - b1).toFixed(1)}px`;
+      fin2.style.top = `${(L.finCY + 0.86 * L.finR + 0.47 * fF - b2).toFixed(1)}px`;
+
+      for (const r of rigs) {
+        const b = rectOf(r.el);
+        r.cx = b.left + b.width / 2;
+        r.cy = b.top + b.height / 2;
+        r.w = b.width;
+        r.h = b.height;
+        r.left = b.left;
+        r.top = b.top;
+      }
+
+      // hero: the coin is the word after "Still"
+      const heroF = parseFloat(getComputedStyle(rigHero.el).fontSize);
+      const sh = rectOf($('#slot-hero'));
+      const bh = rectOf(rigHero.el.querySelector('.ln .bl'));
+      L.hero = { x: sh.left + sh.width * 0.5, y: bh.top - 0.335 * heroF, r: 0.545 * heroF };
+
+      // Cast: the coin sits in the bowl of the C
+      const castF = parseFloat(getComputedStyle(rigCast.el).fontSize);
+      const cc = rectOf($('#cast-c'));
+      const bc = rectOf(rigCast.el.querySelector('.bl'));
+      L.cast = { x: cc.left + cc.width * 0.53, y: bc.top - 0.335 * castF, r: 0.255 * castF };
+
+      // Sunken: the coin falls behind the word between n and k
+      const sunkF = parseFloat(getComputedStyle(rigSunk.el).fontSize);
+      const sn = rectOf($('#sunk-n'));
+      const bs = rectOf(rigSunk.el.querySelector('.bl'));
+      L.sunk = { x: sn.right + 0.02 * sunkF, y: bs.top - 0.33 * sunkF, r: 0.235 * sunkF, F: sunkF };
+
+      // Meridian: the open palm in the painting
+      L.palm = { x: rigMer.left + rigMer.w * 0.632, y: rigMer.top + rigMer.h * 0.405, r: rigMer.w * 0.052 };
+
+      L.manR = Math.min(VW, VH * 1.6) * 0.064;
+
+      for (const m of manLines) {
+        const b = rectOf(m.el);
+        m.y = b.top + b.height * 0.5;
+        m.h = b.height;
+      }
+      L.manFont = parseFloat(getComputedStyle($('#man')).fontSize);
+
+      resizeGL();
+    }
+
+    /* ── Scroll timeline for the recording: S(t) in viewport heights ── */
+    // knots: [time s, S, dS/dt]
+    const KNOTS = [
+      [0.00, 0.00, 0.12],
+      [0.78, 0.20, 0.55],
+      [1.32, 0.70, 0.62],
+      [1.96, 1.18, 0.80],
+      [2.56, 1.96, 0.50],
+      [2.99, 2.26, 0.85],
+      [3.57, 2.93, 0.60],
+      [4.06, 3.40, 0.95],
+      [4.58, 3.92, 0.55],
+      [5.15, 4.78, 1.0],
+      [5.41, 5.06, 0.30],
+      [5.71, 5.24, 0.75],
+      [6.37, 5.98, 0.38],
+      [7.40, 6.20, 0.02],
+    ];
+    function timelineS(t) {
+      const tc = clamp(t, 0, DURATION);
+      for (let i = 0; i < KNOTS.length - 1; i++) {
+        const [t0, y0, m0] = KNOTS[i];
+        const [t1, y1, m1] = KNOTS[i + 1];
+        if (tc <= t1 || i === KNOTS.length - 2) {
+          const h = t1 - t0;
+          const s = clamp((tc - t0) / h, 0, 1);
+          const s2 = s * s, s3 = s2 * s;
+          return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1;
+        }
+      }
+      return S_MAX;
+    }
+
+    /* ── Rigs: parallax, kinetic tilt, reveals ───────────────────── */
+    function applyRigs(S) {
+      const scroll = S * VH;
+      for (const r of rigs) {
+        const d = S - r.ch;
+        r.dx = 0;
+        r.dy = (1 - r.k) * d * VH;
+        r.rot = clamp(r.tilt * d, -7, 7) * Math.PI / 180;
+        let tf = `translate3d(${r.dx.toFixed(2)}px, ${r.dy.toFixed(2)}px, 0)`;
+        if (r.rot !== 0) tf += ` rotate(${(r.rot * 180 / Math.PI).toFixed(3)}deg)`;
+        r.el.style.transform = tf;
+
+        if (r.isPlate && r.rev) {
+          const e = eout((S - r.rev[0]) / (r.rev[1] - r.rev[0]));
+          r.el.style.clipPath = e >= 0.999 ? 'none' : `inset(${((1 - e) * 100).toFixed(2)}% 0 0 0)`;
+          const inner = (1 - e) * 0.16 + 0.02;
+          r.img.style.transform = `translate3d(0, ${(-d * VH * 0.06).toFixed(2)}px, 0) scale(${(1 + inner).toFixed(4)})`;
+        }
+        if (!r.isPlate && r.rev && r.lines.length) {
+          r.revOff = 0;
+          r.lines.forEach((li, i) => {
+            const e = eout((S - r.rev[0] - i * 0.06) / (r.rev[1] - r.rev[0]));
+            const off = (1 - e) * 1.12;
+            li.style.transform = off > 0.0005 ? `translate3d(0, ${(off * 100).toFixed(2)}%, 0) rotate(${((1 - e) * 5).toFixed(2)}deg)` : 'none';
+            if (i === 0) r.revOff = off * li.offsetHeight;
+          });
+        }
+        if (r.fade) {
+          const e = eout((S - r.fade[0]) / (r.fade[1] - r.fade[0]));
+          r.el.style.opacity = e.toFixed(3);
+          r.el.style.transform = `translate3d(0, ${(r.dy + (1 - e) * 34).toFixed(2)}px, 0)`;
+          r.dy += (1 - e) * 34;
+        }
+      }
+      return scroll;
+    }
+
+    // a point measured inside a rig (untransformed page coords) -> screen coords now
+    function rigPoint(r, wx, wy, S, extraY = 0) {
+      const ox = wx - r.cx;
+      const oy = wy + extraY - r.cy;
+      const c = Math.cos(r.rot), s = Math.sin(r.rot);
+      return { x: r.cx + r.dx + ox * c - oy * s, y: r.cy + r.dy + ox * s + oy * c - S * VH };
+    }
+
+    /* ── Coin choreography ───────────────────────────────────────── */
+    function aHero(S, t) {
+      const p = rigPoint(rigHero, L.hero.x, L.hero.y, 0);
+      return { x: p.x, y: p.y - S * VH * 0.32, r: L.hero.r, rx: -0.1, ry: 0.56 + 0.2 * Math.sin(t * 0.9), rz: 0.05 };
+    }
+    function aMan(S, t) {
+      return { x: VW * 0.5, y: VH * 0.5, r: L.manR, rx: 0.04, ry: 0.13 * Math.sin(t * 1.1 + 0.5), rz: 0 };
+    }
+    function aCast(S, t) {
+      const p = rigPoint(rigCast, L.cast.x, L.cast.y, S, rigCast.revOff);
+      return { x: p.x, y: p.y, r: L.cast.r, rx: 0.16, ry: -0.5 + 0.12 * Math.sin(t * 1.3), rz: -0.08 };
+    }
+    function aSunk(S, t) {
+      const p = rigPoint(rigSunk, L.sunk.x, L.sunk.y, S, rigSunk.revOff);
+      const u = clamp((S - 2.58) / (3.36 - 2.58), 0, 1);
+      return {
+        x: p.x + Math.sin(u * 5.2) * L.sunk.r * 0.35,
+        y: lerp(VH * 0.2, VH * 0.8, u),
+        r: L.sunk.r * (1 - 0.12 * u),
+        rx: 0.42 * Math.sin(u * 6.0 + 0.4),
+        ry: Math.PI + 0.35 * Math.sin(u * 4.4),
+        rz: 0.18 * Math.sin(u * 3.1),
+      };
+    }
+    function aPalm(S, t) {
+      const p = rigPoint(rigMer, L.palm.x, L.palm.y, S);
+      return { x: p.x, y: p.y, r: L.palm.r, rx: -1.02, ry: TAU, rz: 0.42 };
+    }
+    function aFin(S, t) {
+      return { x: VW * 0.5, y: L.finCY, r: L.finR, rx: -0.05, ry: 0.34 + 0.22 * Math.sin(t * 0.75), rz: 0.02 };
+    }
+    function mix(A, B, e) {
+      return { x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e), r: lerp(A.r, B.r, e), rx: lerp(A.rx, B.rx, e), ry: lerp(A.ry, B.ry, e), rz: lerp(A.rz, B.rz, e) };
+    }
+
+    function coinAt(S, t) {
+      let c;
+      if (S < 0.04) {
+        c = aHero(S, t);
+      } else if (S < 0.66) {
+        const u = (S - 0.04) / 0.62;
+        c = mix(aHero(S, t), aMan(S, t), eio(u));
+        c.rz += -0.55 * Math.sin(Math.PI * u);
+      } else if (S < 1.3) {
+        c = aMan(S, t);
+      } else if (S < 1.9) {
+        const u = (S - 1.3) / 0.6;
+        const e = eio(u);
+        c = mix(aMan(S, t), aCast(S, t), e);
+        c.rx += TAU * e;
+        c.y -= VH * 0.07 * Math.sin(Math.PI * u);
+      } else if (S < 2.2) {
+        c = aCast(S, t);
+      } else if (S < 2.6) {
+        const u = (S - 2.2) / 0.4;
+        c = mix(aCast(S, t), aSunk(S, t), eio(u));
+      } else if (S < 3.34) {
+        c = aSunk(S, t);
+      } else if (S < 3.84) {
+        const u = (S - 3.34) / 0.5;
+        const e = eio(u);
+        c = mix(aSunk(S, t), aPalm(S, t), e);
+        c.y -= VH * 0.05 * Math.sin(Math.PI * u);
+      } else if (S < 5.0) {
+        c = aPalm(S, t);
+      } else {
+        const u = clamp((S - 5.3) / 0.72, 0, 1);
+        const e = eout(u);
+        const F = aFin(S, t);
+        c = {
+          x: F.x,
+          y: F.y + (1 - e) * VH * 0.14,
+          r: F.r * lerp(0.72, 1, e),
+          rx: F.rx + (1 - e) * 0.5,
+          ry: lerp(-2.7, F.ry, e),
+          rz: F.rz,
+        };
+      }
+      // light mood: cool and dim while sunken, warm elsewhere
+      c.sunk = sstep(2.45, 2.8, S) * (1 - sstep(3.36, 3.7, S));
+      c.palm = S >= 3.84 && S < 5 ? sstep(3.74, 3.9, S) : 0;
+      return c;
+    }
+
+    /* ── three.js coin ───────────────────────────────────────────── */
+    const OUTLINE = '78,77,77,77,76,76,76,76,76,76,77,79,81,82,83,84,84,85,85,85,84,84,83,83,82,82,80,78,76,74,73,71,70,70,70,70,71,72,73,74,75,77,79,78,77,76,76,77,78,79,81,82,84,82,80,78,77,76,76,76,76,76,76,75,75,75,75,76,78,80,83,85,86,87,88,88,88,88,88,88,88,87,87,86,85,84,84,83,82,82,81,81,81,80,79,78,77,77,77,78,79,81,82,84,85,85,85,84,84,82,80,79,77,76,75,74,73,73,74,75,76,78,80,82,83,84,84,84,83,80,78,75,72,70,68,66,65,65,65,65,66,67,68,68,69,70,71,73,74,75,76,77,78,78,78,78,77,76,75,74,73,73,72,72,72,73,74,75,76,77,78,77,76,75,73,72,71,70,68,68,68,69,70,71,73,74,77,80,82,84,85,85,85,86,87,87,86,82,76,70,65,62,61,62,65,69,73,77,81,85,87,88,87,85,83,81,79,78,76,74,70,67,65,64,65,66,67,67,68,71,76,81,87,91,93,94,93,91,88,85,83,81,79,76,75,74,75,78,76,73,72,74,77,82,88,92,94,96,98,99,100,98,94,90,85,80,75,70,68,66,67,69,73,77,82,88,90,88,85,80,76,73,74,78,84,83,77,72,68,66,64,64,65,67,71,75,78,76,73,72,73,76,80,82,85,83,78,73,68,63,60,57,54,51,51,52,55,59,63,65,67,68,65,64,66,70,68,62,57,52,50,51,54,58,63,67,70,72,74,76,78,79,78,75,70,64,60,58,60,64,68,71,74,77,79,81,81,81,80,79'
+      .split(',').map((v) => (900 + Number(v)) / 1000);
+
+    const HALF_T = 0.118;   // half thickness, in coin radii
+    const FACE_R = 0.955;   // where the face meets the rounded edge
+    const BEVEL_Z = 0.05;   // height of the rounded shoulder
+    const TEX_SPAN = 1.03;  // texture covers [-1.03, 1.03] in coin space
+    const FOV = 22;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas,
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: isCapture,
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 30000);
+
+    function resizeGL() {
+      renderer.setPixelRatio(DPR);
+      renderer.setSize(VW, VH, false);
+      camera.aspect = VW / VH;
+      camera.position.set(0, 0, (VH / 2) / Math.tan((FOV * Math.PI) / 360));
+      camera.near = 10;
+      camera.far = camera.position.z * 3;
+      camera.updateProjectionMatrix();
+    }
+
+    // studio environment: warm softbox upper left, tall rim strip right, dim top strip, warm floor bounce
+    function buildEnvironment() {
+      const env = new THREE.Scene();
+      env.background = new THREE.Color(0.004, 0.0035, 0.003);
+      const panel = (w, h, pos, rgb) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), side: THREE.DoubleSide }));
+        m.position.set(...pos);
+        m.lookAt(0, 0, 0);
+        env.add(m);
+      };
+      panel(5.5, 4.2, [-4.6, 4.2, 6.2], [9.0, 6.6, 4.0]);   // warm key softbox, upper left front
+      panel(7.0, 4.5, [-1.0, 2.6, 8.6], [1.9, 1.45, 0.95]); // broad frontal sheen, brighter at the top
+      panel(6.0, 2.2, [1.5, -1.6, 8.4], [0.42, 0.3, 0.2]);  // falls off toward the lower right
+      panel(1.1, 10, [7.6, 0.6, 1.2], [6.5, 5.5, 4.2]);     // tall rim strip, right
+      panel(1.0, 8, [-7.8, -0.4, 0.6], [3.6, 2.8, 1.9]);    // rim strip, left
+      panel(11, 0.9, [0.5, 7.4, 2.0], [3.0, 2.6, 2.0]);     // top strip
+      panel(9, 3, [0, -6.5, 3.5], [0.4, 0.24, 0.12]);       // warm floor bounce
+      const pm = new THREE.PMREMGenerator(renderer);
+      const rt = pm.fromScene(env, 0.0, 0.1, 100);
+      pm.dispose();
+      return rt.texture;
+    }
+
+    function buildCoinGeometry() {
+      const NA = OUTLINE.length;
+      const rows = [];
+      const NF = 84;
+      for (let i = 0; i <= NF; i++) rows.push({ g: 0, r: FACE_R * (i / NF), z: HALF_T, nr: 0, nz: 1 });
+      const NB = 10;
+      const side = [];
+      for (let j = 0; j <= NB; j++) {
+        const phi = (Math.PI / 2) * (1 - j / NB);
+        const a = 1 - FACE_R;
+        side.push({ r: FACE_R + a * Math.cos(phi), z: HALF_T - BEVEL_Z + BEVEL_Z * Math.sin(phi), nr: Math.cos(phi) / a, nz: Math.sin(phi) / BEVEL_Z });
+      }
+      const NS = 12;
+      const zs = HALF_T - BEVEL_Z;
+      for (let j = 1; j < NS; j++) {
+        const z = zs - (2 * zs * j) / NS;
+        const q = z / zs;
+        side.push({ r: 1 + 0.012 * (1 - q * q), z, nr: 1, nz: 0.024 * q / zs * 0.5 });
+      }
+      for (let j = 0; j <= NB; j++) {
+        const phi = (Math.PI / 2) * (j / NB);
+        const a = 1 - FACE_R;
+        side.push({ r: FACE_R + a * Math.cos(phi), z: -(HALF_T - BEVEL_Z + BEVEL_Z * Math.sin(phi)), nr: Math.cos(phi) / a, nz: -Math.sin(phi) / BEVEL_Z });
+      }
+      // arc-length v across the edge
+      let acc = 0;
+      side.forEach((p, i) => { if (i) acc += Math.hypot(p.r - side[i - 1].r, p.z - side[i - 1].z); p.v = acc; });
+      side.forEach((p) => { p.v /= acc; rows.push({ g: 1, ...p }); });
+      for (let i = NF; i >= 0; i--) rows.push({ g: 2, r: FACE_R * (i / NF), z: -HALF_T, nr: 0, nz: -1 });
+
+      const cols = NA + 1;
+      const pos = new Float32Array(rows.length * cols * 3);
+      const nrm = new Float32Array(rows.length * cols * 3);
+      const uv = new Float32Array(rows.length * cols * 2);
+      const K = 0.5 / TEX_SPAN;
+      let p = 0, n = 0, q = 0;
+      for (const row of rows) {
+        for (let k = 0; k < cols; k++) {
+          const kk = k % NA;
+          const th = (TAU * k) / NA;
+          const rho = OUTLINE[kk];
+          const ct = Math.cos(th), st = Math.sin(th);
+          const x = row.r * rho * ct, y = row.r * rho * st;
+          pos[p++] = x; pos[p++] = y; pos[p++] = row.z;
+          const ln = Math.hypot(row.nr, row.nz) || 1;
+          nrm[n++] = (row.nr / ln) * ct; nrm[n++] = (row.nr / ln) * st; nrm[n++] = row.nz / ln;
+          if (row.g === 0) { uv[q++] = 0.5 + x * K; uv[q++] = 0.5 + y * K; }
+          else if (row.g === 2) { uv[q++] = 0.5 - x * K; uv[q++] = 0.5 + y * K; }
+          else { uv[q++] = k / NA; uv[q++] = row.v; }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      const idx = [];
+      let start = 0;
+      for (let i = 0; i < rows.length - 1; i++) {
+        const g = rows[i].g;
+        if (rows[i + 1].g !== g) {
+          geo.addGroup(start, idx.length - start, g);
+          start = idx.length;
+          continue;
+        }
+        for (let k = 0; k < NA; k++) {
+          const a = i * cols + k, b = (i + 1) * cols + k, c = (i + 1) * cols + k + 1, d = i * cols + k + 1;
+          idx.push(a, b, c, a, c, d);
+        }
+      }
+      geo.addGroup(start, idx.length - start, rows[rows.length - 1].g);
+      geo.setIndex(idx);
+      return geo;
+    }
+
+    function loadImage(src) {
+      return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+    }
+
+    // from the height map: tangent-space normals and a roughness/metalness map (G/B channels)
+    function deriveMaps(img, strength) {
+      const N = img.width;
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const src = g.getImageData(0, 0, N, N).data;
+      const H = new Float32Array(N * N);
+      for (let i = 0; i < N * N; i++) H[i] = src[i * 4] / 255;
+      const nc = document.createElement('canvas'); nc.width = nc.height = N;
+      const dc = document.createElement('canvas'); dc.width = dc.height = N;
+      const nCtx = nc.getContext('2d'); const dCtx = dc.getContext('2d');
+      const nImg = nCtx.createImageData(N, N); const dImg = dCtx.createImageData(N, N);
+      const nd = nImg.data, dd = dImg.data;
+      let seed = 1337;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let y = 0; y < N; y++) {
+        const yu = y > 0 ? y - 1 : y, yd = y < N - 1 ? y + 1 : y;
+        for (let x = 0; x < N; x++) {
+          const xl = x > 0 ? x - 1 : x, xr = x < N - 1 ? x + 1 : x;
+          const i = y * N + x;
+          const dx = (H[y * N + xr] - H[y * N + xl]) * 0.5 * strength;
+          const dy = (H[yu * N + x] - H[yd * N + x]) * 0.5 * strength;
+          const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+          nd[i * 4] = (-dx * inv * 0.5 + 0.5) * 255;
+          nd[i * 4 + 1] = (-dy * inv * 0.5 + 0.5) * 255;
+          nd[i * 4 + 2] = (inv * 0.5 + 0.5) * 255;
+          nd[i * 4 + 3] = 255;
+          const h = H[i];
+          const hi = clamp((h - 0.32) / 0.45, 0, 1);
+          const rough = 0.62 - 0.4 * hi + (rnd() - 0.5) * 0.05;
+          const metal = 0.66 + 0.34 * clamp((h - 0.22) / 0.4, 0, 1);
+          dd[i * 4] = 255;
+          dd[i * 4 + 1] = clamp(rough, 0, 1) * 255;
+          dd[i * 4 + 2] = metal * 255;
+          dd[i * 4 + 3] = 255;
+        }
+      }
+      nCtx.putImageData(nImg, 0, 0);
+      dCtx.putImageData(dImg, 0, 0);
+      return { normal: nc, data: dc };
+    }
+
+    // worn edge reeding + hammer dents drawn into a strip texture
+    function edgeMaps() {
+      const W = 2048, H = 128;
+      let seed = 4242;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const lattice = Array.from({ length: 512 }, rnd);
+      const noise1 = (x) => {
+        const i = Math.floor(x), f = x - i, a = lattice[((i % 512) + 512) % 512], b = lattice[(((i + 1) % 512) + 512) % 512];
+        const s = f * f * (3 - 2 * f);
+        return a + (b - a) * s;
+      };
+      const hgt = new Float32Array(W * H);
+      const GROOVES = 210;
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        const band = sstep(0.12, 0.26, v) * (1 - sstep(0.74, 0.88, v));
+        for (let x = 0; x < W; x++) {
+          const u = x / W;
+          const g = Math.pow(0.5 + 0.5 * Math.cos(TAU * GROOVES * u), 1.6);
+          const wear = sstep(0.28, 0.72, noise1(u * 26 + 3.7)) * (0.55 + 0.45 * noise1(u * 90 + v * 3));
+          const dent = noise1(u * 140 + 11) * noise1(v * 9 + u * 31) * 0.5;
+          hgt[y * W + x] = g * wear * band * 0.85 + dent * 0.35;
+        }
+      }
+      const nc = document.createElement('canvas'); nc.width = W; nc.height = H;
+      const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
+      const nCtx = nc.getContext('2d'); const cCtx = cc.getContext('2d');
+      const nImg = nCtx.createImageData(W, H); const cImg = cCtx.createImageData(W, H);
+      const strength = 3.2;
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const xl = (x + W - 1) % W, xr = (x + 1) % W;
+          const yu = Math.max(0, y - 1), yd = Math.min(H - 1, y + 1);
+          const dx = (hgt[y * W + xr] - hgt[y * W + xl]) * 0.5 * strength;
+          const dy = (hgt[yu * W + x] - hgt[yd * W + x]) * 0.5 * strength * 0.25;
+          const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+          nImg.data[i * 4] = (-dx * inv * 0.5 + 0.5) * 255;
+          nImg.data[i * 4 + 1] = (-dy * inv * 0.5 + 0.5) * 255;
+          nImg.data[i * 4 + 2] = (inv * 0.5 + 0.5) * 255;
+          nImg.data[i * 4 + 3] = 255;
+          const h = hgt[i];
+          const pat = noise1(x / W * 60 + 5) * 0.5 + noise1(x / W * 230 + v * 4) * 0.5;
+          const shade = 0.62 + 0.5 * h - 0.18 * pat;
+          cImg.data[i * 4] = clamp(150 * shade + 10 * pat, 0, 255);
+          cImg.data[i * 4 + 1] = clamp(106 * shade, 0, 255);
+          cImg.data[i * 4 + 2] = clamp(60 * shade - 6 * pat, 0, 255);
+          cImg.data[i * 4 + 3] = 255;
+        }
+      }
+      nCtx.putImageData(nImg, 0, 0);
+      cCtx.putImageData(cImg, 0, 0);
+      return { normal: nc, color: cc };
+    }
+
+    function radialShadowTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      gr.addColorStop(0, 'rgba(0,0,0,0.92)');
+      gr.addColorStop(0.45, 'rgba(0,0,0,0.6)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 256, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    const coin = new THREE.Group();
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
+    );
+    scene.add(shadow);
+    scene.add(coin);
+
+    const keyLight = new THREE.DirectionalLight(0xffd8a6, 3.2);
+    const rimLight = new THREE.DirectionalLight(0xffe6bf, 2.6);
+    const fillLight = new THREE.DirectionalLight(0x91a7bd, 0.28);
+    keyLight.position.set(-1.25, 1.1, 0.95);
+    rimLight.position.set(1.45, 0.4, -0.5);
+    fillLight.position.set(0.35, -1, 0.55);
+    scene.add(keyLight, rimLight, fillLight);
+
+    const WARM_KEY = new THREE.Color(0xffd8a6);
+    const COOL_KEY = new THREE.Color(0x9fc4cc);
+    const WARM_RIM = new THREE.Color(0xffe6bf);
+    const COOL_RIM = new THREE.Color(0xb9d6e0);
+    let faceMats = [];
+
+    async function initCoin() {
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+      const [obvC, obvH, revC, revH] = await Promise.all([
+        loadImage('assets/coin_obverse.jpg'),
+        loadImage('assets/coin_obverse_h.png'),
+        loadImage('assets/coin_reverse.jpg'),
+        loadImage('assets/coin_reverse_h.png'),
+      ]);
+      const texFrom = (src, srgb) => {
+        const t = src instanceof HTMLCanvasElement ? new THREE.CanvasTexture(src) : new THREE.Texture(src);
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = maxAniso;
+        t.needsUpdate = true;
+        return t;
+      };
+      const faceMat = (cImg, hImg) => {
+        const d = deriveMaps(hImg, 7.5);
+        const data = texFrom(d.data, false);
+        return new THREE.MeshStandardMaterial({
+          map: texFrom(cImg, true),
+          color: new THREE.Color(1.62, 1.55, 1.36),
+          normalMap: texFrom(d.normal, false),
+          normalScale: new THREE.Vector2(1, 1),
+          roughnessMap: data,
+          metalnessMap: data,
+          roughness: 1,
+          metalness: 1,
+          displacementMap: texFrom(hImg, false),
+          displacementScale: 0.036,
+          envMapIntensity: 1.0,
+        });
+      };
+      const em = edgeMaps();
+      const edgeColor = texFrom(em.color, true);
+      const edgeNormal = texFrom(em.normal, false);
+      edgeColor.wrapS = edgeNormal.wrapS = THREE.RepeatWrapping;
+      const edgeMat = new THREE.MeshStandardMaterial({
+        map: edgeColor,
+        color: new THREE.Color(1.5, 1.38, 1.25),
+        normalMap: edgeNormal,
+        normalScale: new THREE.Vector2(1, 1),
+        roughness: 0.3,
+        metalness: 1,
+        envMapIntensity: 1.15,
+      });
+      const front = faceMat(obvC, obvH);
+      const back = faceMat(revC, revH);
+      faceMats = [front, back, edgeMat];
+      const mesh = new THREE.Mesh(buildCoinGeometry(), [front, edgeMat, back]);
+      coin.add(mesh);
+      scene.environment = buildEnvironment();
+      shadow.material.map = radialShadowTexture();
+      shadow.material.needsUpdate = true;
+      renderer.compile(scene, camera);
+      glReady = true;
+      draw();
+    }
+
+    /* ── Live input state ────────────────────────────────────────── */
+    let liveT = 0;
+    let curS = 0;
+    let targetS = 0;
+    let tiltX = 0, tiltY = 0, tiltTX = 0, tiltTY = 0;
+    let lightX = 0, lightTX = 0;
+    let spinY = 0, spinV = 0, spinX = 0, spinXV = 0;
+    let dragging = false;
+    let lastCoin = { x: -9999, y: -9999, r: 0 };
+    let seeking = isCapture;
+    let curT = 0;
+
+    /* ── Frame ───────────────────────────────────────────────────── */
+    function renderFrame(S, t) {
+      S = clamp(S, 0, S_MAX);
+      const scroll = applyRigs(S);
+      const tf = `translate3d(0, ${(-scroll).toFixed(2)}px, 0)`;
+      trackBack.style.transform = tf;
+      trackFront.style.transform = tf;
+
+      // manifesto lines rise into place as they enter the lower part of the screen
+      const manTop = VH * 1 - scroll; // chapter-1 offset on screen
+      for (const m of manLines) {
+        const ys = m.y + manTop - VH; // m.y measured with chapter at page offset VH
+        const e = eout((VH * 0.98 - ys) / (VH * 0.26));
+        m.el.style.opacity = e.toFixed(3);
+        m.rise = (1 - e) * 26;
+      }
+
+      // fresco interlude and finale
+      const frescoOn = S > 3.98;
+      fresco.style.visibility = frescoOn ? 'visible' : 'hidden';
+      const openE = eio(clamp((S - 5.3) / 0.7, 0, 1));
+      if (frescoOn) {
+        const y = Math.max(0, (5.0 - S) * VH);
+        frescoInner.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+        const zoom = 1.1 - 0.075 * sstep(4.0, 5.4, S);
+        for (const im of doorImgs) im.style.transform = `scale(${zoom.toFixed(4)})`;
+        const shift = openE * VW * 0.262;
+        const dim = 1 - 0.72 * openE;
+        const blur = openE * 7;
+        const op = 1 - sstep(0.5, 1.0, openE);
+        doorL.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
+        doorR.style.transform = `translate3d(${shift.toFixed(2)}px, 0, 0)`;
+        const filt = openE > 0.001 ? `brightness(${dim.toFixed(3)}) blur(${blur.toFixed(2)}px)` : 'none';
+        doorL.style.filter = doorR.style.filter = filt;
+        doorL.style.opacity = doorR.style.opacity = op.toFixed(3);
+      }
+      const finOn = S >= 4.99;
+      finale.style.visibility = finOn ? 'visible' : 'hidden';
+      if (finOn) {
+        hands.style.opacity = sstep(0.3, 0.95, openE).toFixed(3);
+        hands.style.transform = `scale(${(1.04 - 0.04 * openE).toFixed(4)})`;
+        const e1 = eout((S - 5.5) / 0.5);
+        const e2 = eout((S - 5.6) / 0.5);
+        fin1.querySelector('.li').style.transform = `translate3d(0, ${((1 - e1) * 112).toFixed(2)}%, 0) rotate(${((1 - e1) * 4).toFixed(2)}deg)`;
+        fin2.querySelector('.li').style.transform = `translate3d(0, ${((1 - e2) * 112).toFixed(2)}%, 0) rotate(${((1 - e2) * 4).toFixed(2)}deg)`;
+      }
+
+      // coin
+      const c = coinAt(S, t);
+      if (!isCapture) {
+        c.rx += tiltY + spinX;
+        c.ry += tiltX + spinY;
+      }
+
+      // manifesto wrap: each line parts around the coin
+      if (S > 0.25 && S < 2.2) {
+        const R = c.r * 1.0 + L.manFont * 0.62;
+        for (const m of manLines) {
+          const ys = m.y + manTop - VH + m.rise;
+          const dy = Math.max(0, Math.abs(ys - c.y) - m.h * 0.2);
+          let gap = L.manFont * 0.3;
+          if (dy < R) gap = Math.max(gap, 2 * Math.sqrt(R * R - dy * dy) * Math.min(1, c.r / (L.manR || 1)) );
+          const shift = (c.x - VW * 0.5) * clamp(1 - dy / R, 0, 1);
+          m.gap.style.width = `${gap.toFixed(1)}px`;
+          m.el.style.transform = `translate3d(${shift.toFixed(2)}px, ${m.rise.toFixed(2)}px, 0)`;
+        }
+      } else {
+        for (const m of manLines) {
+          m.gap.style.width = '';
+          m.el.style.transform = `translate3d(0, ${m.rise.toFixed(2)}px, 0)`;
+        }
+      }
+
+      // nav state
+      const active = S < 0.6 ? 0 : S < 1.6 ? 1 : S < 3.5 ? 2 : 3;
+      navLinks.forEach((b, i) => b.classList.toggle('active', i === active));
+
+      if (glReady) {
+        coin.position.set(c.x - VW / 2, VH / 2 - c.y, 0);
+        coin.scale.setScalar(c.r);
+        coin.rotation.set(c.rx, c.ry, c.rz, 'XYZ');
+        coin.visible = !(S > 4.6 && S < 5.0);
+
+        keyLight.color.copy(WARM_KEY).lerp(COOL_KEY, c.sunk);
+        rimLight.color.copy(WARM_RIM).lerp(COOL_RIM, c.sunk);
+        keyLight.intensity = lerp(3.2, 2.8, c.sunk);
+        rimLight.intensity = lerp(2.6, 2.0, c.sunk);
+        keyLight.position.set(-1.25 + lightX * 1.1, 1.1, 0.95);
+        for (const m of faceMats) m.envMapIntensity = lerp(1.0, 0.75, c.sunk);
+
+        shadow.visible = c.palm > 0.001;
+        if (shadow.visible) {
+          shadow.position.set(c.x - VW / 2 + c.r * 0.2, VH / 2 - c.y - c.r * 0.32, -c.r * 0.6);
+          shadow.scale.set(c.r * 2.5, c.r * 1.15, 1);
+          shadow.material.opacity = 0.78 * c.palm;
+        }
+        renderer.render(scene, camera);
+      }
+      lastCoin = c;
+      rendered = true;
+    }
+
+    function draw() {
+      if (!fontsReady) return;
+      if (seeking) renderFrame(timelineS(curT), curT);
+      else renderFrame(curS, liveT);
+    }
+
+    /* ── Recording contract ──────────────────────────────────────── */
+    window.__seek = (t) => {
+      seeking = true;
+      curT = clamp(Number(t) || 0, 0, DURATION);
+      renderFrame(timelineS(curT), curT);
+    };
+
+    /* ── Live input ──────────────────────────────────────────────── */
+    addEventListener('wheel', (e) => {
+      if (isCapture) return;
+      e.preventDefault();
+      const d = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+      targetS = clamp(targetS + d / VH * 0.85, 0, S_MAX);
+    }, { passive: false });
+
+    let touchY = null;
+    addEventListener('touchstart', (e) => { if (!isCapture && e.touches.length) touchY = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (isCapture || touchY === null || !e.touches.length || dragging) return;
+      const y = e.touches[0].clientY;
+      targetS = clamp(targetS + (touchY - y) / VH * 1.3, 0, S_MAX);
+      touchY = y;
+    }, { passive: true });
+    addEventListener('touchend', () => { touchY = null; });
+
+    addEventListener('keydown', (e) => {
+      if (isCapture) return;
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); targetS = clamp(targetS + 0.5, 0, S_MAX); }
+      else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); targetS = clamp(targetS - 0.5, 0, S_MAX); }
+      else if (e.key === 'Home') targetS = 0;
+      else if (e.key === 'End') targetS = S_MAX;
+    });
+
+    navLinks.forEach((b) => b.addEventListener('click', () => { targetS = Number(b.dataset.s); }));
+    $('#crest').addEventListener('click', () => { targetS = 0; });
+
+    const overCoin = (x, y) => Math.hypot(x - lastCoin.x, y - lastCoin.y) < lastCoin.r * 1.08;
+    let dragX = 0, dragY = 0, dragT = 0;
+    addEventListener('pointermove', (e) => {
+      if (isCapture) return;
+      const nx = (e.clientX / VW) * 2 - 1;
+      const ny = (e.clientY / VH) * 2 - 1;
+      tiltTX = nx * 0.2;
+      tiltTY = ny * 0.14;
+      lightTX = nx;
+      if (dragging) {
+        const now = performance.now();
+        const dt = Math.max(1, now - dragT) / 1000;
+        const ddx = e.clientX - dragX, ddy = e.clientY - dragY;
+        spinY += ddx * 0.011;
+        spinX += ddy * 0.008;
+        spinV = (ddx * 0.011) / dt;
+        spinXV = (ddy * 0.008) / dt;
+        dragX = e.clientX; dragY = e.clientY; dragT = now;
+      }
+      document.body.classList.toggle('coin-hover', !dragging && overCoin(e.clientX, e.clientY));
+    });
+    addEventListener('pointerdown', (e) => {
+      if (isCapture || !overCoin(e.clientX, e.clientY)) return;
+      dragging = true;
+      dragX = e.clientX; dragY = e.clientY; dragT = performance.now();
+      spinV = 0; spinXV = 0;
+      document.body.classList.add('coin-drag');
+    });
+    addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      document.body.classList.remove('coin-drag');
+    });
+
+    addEventListener('resize', () => { layout(); draw(); });
+
+    let lastNow = performance.now();
+    function tick(now) {
+      const dt = Math.min((now - lastNow) / 1000, 0.05);
+      lastNow = now;
+      if (!seeking && fontsReady) {
+        liveT += dt;
+        curS += (targetS - curS) * (1 - Math.exp(-5.2 * dt));
+        if (Math.abs(targetS - curS) < 0.0004) curS = targetS;
+        const k = 1 - Math.exp(-5 * dt);
+        tiltX += (tiltTX - tiltX) * k;
+        tiltY += (tiltTY - tiltY) * k;
+        lightX += (lightTX - lightX) * k;
+        if (!dragging) {
+          // flick keeps spinning, then a spring settles on the nearest whole turn
+          const goalY = Math.round(spinY / TAU) * TAU;
+          spinV += (-(spinY - goalY) * 26 - spinV * 6.5) * dt;
+          spinY += spinV * dt;
+          spinXV += (-spinX * 30 - spinXV * 9) * dt;
+          spinX += spinXV * dt;
+        }
+        renderFrame(curS, liveT);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    layout();
+    initCoin().catch((err) => { console.error(err); });
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

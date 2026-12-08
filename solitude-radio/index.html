@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>nocturne · Field Broadcast Archive</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23060F22'/><rect x='7' y='9' width='18' height='14' rx='3' fill='none' stroke='%23FFE4D2' stroke-width='2'/><line x1='10' y1='16' x2='22' y2='16' stroke='%23FFE4D2' stroke-width='2' stroke-linecap='round'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  @property --h { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060D1E; color: #fff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.is-capture, body.is-capture * { cursor: none !important; }
+
+  .scene { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: ew-resize; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* invisible hit area over the monitor: click or press Enter/Space to switch it on or off */
+  .crt-hit {
+    position: absolute; left: 0; top: 0; width: 10px; height: 10px;
+    background: none; border: 0; border-radius: 6%; cursor: pointer; outline: none;
+  }
+  .crt-hit:focus-visible { outline: 1px solid rgba(255,255,255,.32); outline-offset: 6px; }
+
+  /* footer */
+  .footer {
+    position: absolute; z-index: 5;
+    top: clamp(40px, 7.4vh, 76px); left: 7.6vw; right: 7.6vw;
+    display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; column-gap: 32px;
+    align-items: start; pointer-events: none;
+    text-shadow: 0 1px 1px rgba(6, 14, 36, .14), 0 0 22px rgba(6, 14, 36, .16);
+  }
+  .brand { pointer-events: auto; }
+  .brand-mark {
+    display: inline-block; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+    font-size: clamp(30px, 2.65vw, 42px); line-height: .9; letter-spacing: -0.012em;
+    color: #fff; text-decoration: none;
+  }
+  .brand-caption {
+    margin-top: 14px; max-width: 250px;
+    font-size: clamp(13px, 1.0vw, 15px); font-weight: 450; line-height: 1.5; letter-spacing: -0.006em;
+    color: rgba(255, 255, 255, .88);
+  }
+  .brand-copy {
+    margin-top: 18px; font-size: clamp(11px, .8vw, 12px); font-weight: 450; line-height: 1.5;
+    letter-spacing: .01em; color: rgba(255, 255, 255, .6);
+  }
+  .col { pointer-events: auto; padding-top: 6px; }
+  .col h2 {
+    font-size: clamp(13px, .98vw, 14.5px); font-weight: 600; line-height: 1.3; letter-spacing: -0.004em;
+    color: #fff; margin-bottom: 15px;
+  }
+  .col ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .col a {
+    --h: 0;
+    position: relative; display: inline-block;
+    font-size: clamp(13px, .98vw, 14.5px); font-weight: 450; line-height: 1.45; letter-spacing: -0.003em;
+    color: rgba(255, 255, 255, calc(.74 + .26 * var(--h)));
+    text-decoration: none; cursor: pointer;
+    transition: --h .26s cubic-bezier(.22, 1, .36, 1);
+  }
+  .col a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: rgba(255, 255, 255, .9);
+    transform: scaleX(var(--h)); transform-origin: left center;
+  }
+  .col a:hover, .col a:focus-visible { --h: 1; outline: none; }
+  body.is-capture .col a { transition: none; }
+
+  .cursor {
+    position: fixed; left: 0; top: 0; width: 30px; height: 30px; z-index: 50; pointer-events: none;
+    display: none; transform-origin: 6px 4px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+  }
+  body.is-capture .cursor { display: block; }
+
+  @media (max-width: 760px) {
+    .footer { grid-template-columns: 1fr 1fr; row-gap: 28px; left: 7vw; right: 7vw; }
+    .brand { grid-column: 1 / -1; }
+    .col:last-child { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="scene" id="scene">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <button class="crt-hit" id="crt-hit" type="button" aria-label="Switch the field monitor on or off"></button>
+
+  <footer class="footer" aria-label="Nocturne archive">
+    <div class="brand">
+      <a class="brand-mark" href="#top" onclick="return false;">nocturne</a>
+      <p class="brand-caption">Everything you need to tune before you sign off</p>
+      <p class="brand-copy">© 2026 Nocturne Archive. All rights reserved.</p>
+    </div>
+    <nav class="col" aria-label="Broadcast">
+      <h2>Broadcast</h2>
+      <ul>
+        <li><a href="#manifesto" onclick="return false;">Manifesto</a></li>
+        <li><a href="#shortwave" onclick="return false;">Shortwave</a></li>
+        <li><a href="#frequencies" id="nav-freq" onclick="return false;">Frequencies</a></li>
+        <li><a href="#faq" onclick="return false;">FAQ</a></li>
+      </ul>
+    </nav>
+    <nav class="col" aria-label="Station">
+      <h2>Station</h2>
+      <ul>
+        <li><a href="#about" onclick="return false;">About</a></li>
+        <li><a href="#field-notes" id="nav-notes" onclick="return false;">Field Notes</a></li>
+        <li><a href="#privacy" onclick="return false;">Privacy</a></li>
+        <li><a href="#terms" onclick="return false;">Terms</a></li>
+      </ul>
+    </nav>
+    <nav class="col" aria-label="Channels">
+      <h2>Channels</h2>
+      <ul>
+        <li><a href="#bandcamp" onclick="return false;">Bandcamp</a></li>
+        <li><a href="#instagram" onclick="return false;">Instagram</a></li>
+        <li><a href="#radio-log" onclick="return false;">Radio Log</a></li>
+      </ul>
+    </nav>
+  </footer>
+</main>
+
+<svg class="cursor" id="cursor" viewBox="0 0 30 30" aria-hidden="true">
+  <path d="M6 4 L6 24.2 L11.1 19.4 L14.6 27.2 L18 25.6 L14.6 18 L21.6 18 Z" fill="#fff" stroke="#000" stroke-width="1.7" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+'use strict';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+/* ------------------------------------------------------------------ constants */
+const DUR = 7.4;                    // demo timeline length (s)
+const T_PRESS_ON = 0.32, T_ON = 0.36;     // cursor clicks the power switch, tube starts
+const T_PRESS_OFF = 5.26, T_OFF = 5.30;
+const TOD_A = 2.00, TOD_B = 5.20;   // day -> night window
+// CRT image geometry (normalised to the 1600x1567 cut-out)
+const CRT_ASPECT = 1600 / 1567;
+const GLASS = [0.4977, 0.4037, 0.3772, 0.2919]; // centre u,v + half size u,v
+const GLASS_N = 5.2;                            // superellipse exponent of the glass opening
+const LAMP = [0.4923, 0.8315, 0.0184];          // power lamp centre u,v + radius (in width units)
+const SWITCH = [0.580, 0.818];                  // toggle switch (cursor target)
+const SINK = 0.955;                             // crest line in CRT v (feet hidden in the grass)
+// hill image geometry (3840x963): crest at the centre column is 112 px from the top
+const HILL_ASPECT = 3840 / 963;
+const HILL_CREST = 112 / 963;
+
+/* ------------------------------------------------------------------ helpers */
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const sstep5 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOut = (t) => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+function bezier(p1x, p1y, p2x, p2y, x) {
+  x = clamp(x, 0, 1); if (x <= 0) return 0; if (x >= 1) return 1;
+  let u = x;
+  for (let i = 0; i < 8; i++) {
+    const iu = 1 - u;
+    const bx = 3 * iu * iu * u * p1x + 3 * iu * u * u * p2x + u * u * u;
+    const d = 3 * iu * iu * p1x + 6 * iu * u * (p2x - p1x) + 3 * u * u * (1 - p2x);
+    if (Math.abs(d) < 1e-6) break;
+    u = clamp(u - (bx - x) / d, 0, 1);
+  }
+  const iu = 1 - u;
+  return 3 * iu * iu * u * p1y + 3 * iu * u * u * p2y + u * u * u;
+}
+const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+
+/* ------------------------------------------------------------------ time of day palette
+   tod 0 = clear afternoon, .32 = golden hour, .56 = rose dusk, .78 = blue hour, 1 = midnight */
+const STOPS = [
+  { u: 0.00, top: '#2D62AE', mid: '#4F88CC', hor: '#A6C8EC', sun: '#000000', key: [1.00, 1.00, 1.00], desat: 0.00,
+    rim: [0.0, 0.0, 0.0], clL: '#F7F9FF', clS: '#AFC2DD', haze: '#B8D2EE', mote: [1.0, 1.0, 1.0] },
+  { u: 0.32, top: '#2E5596', mid: '#6C7FB0', hor: '#F2B47E', sun: '#FFB45E', key: [1.10, 0.90, 0.66], desat: 0.04,
+    rim: [0.50, 0.32, 0.15], clL: '#FFD7A8', clS: '#8E7F99', haze: '#E9B48C', mote: [1.0, 0.86, 0.62] },
+  { u: 0.56, top: '#1D2A4E', mid: '#584A70', hor: '#DB7E62', sun: '#FF7A4A', key: [0.62, 0.46, 0.46], desat: 0.18,
+    rim: [0.34, 0.17, 0.12], clL: '#F49A78', clS: '#3E3554', haze: '#A86A6A', mote: [1.0, 0.74, 0.62] },
+  { u: 0.78, top: '#0D1630', mid: '#1C2647', hor: '#3E3F62', sun: '#5A3A55', key: [0.27, 0.29, 0.42], desat: 0.36,
+    rim: [0.08, 0.10, 0.17], clL: '#4A4D70', clS: '#141A30', haze: '#2C3556', mote: [0.80, 0.86, 1.0] },
+  { u: 1.00, top: '#040A1A', mid: '#0A1632', hor: '#18305A', sun: '#000000', key: [0.17, 0.21, 0.32], desat: 0.46,
+    rim: [0.06, 0.08, 0.14], clL: '#1E2A48', clS: '#070C1C', haze: '#142446', mote: [0.78, 0.86, 1.0] },
+];
+STOPS.forEach((s) => { ['top', 'mid', 'hor', 'sun', 'clL', 'clS', 'haze'].forEach((k) => { s[k] = hex(s[k]); }); });
+function palette(tod) {
+  const u = clamp(tod, 0, 1);
+  let i = 0; while (i < STOPS.length - 2 && u > STOPS[i + 1].u) i++;
+  const a = STOPS[i], b = STOPS[i + 1];
+  const k = sstep(0, 1, (u - a.u) / (b.u - a.u));
+  const o = {};
+  for (const key of ['top', 'mid', 'hor', 'sun', 'key', 'rim', 'clL', 'clS', 'haze', 'mote']) o[key] = a[key].map((v, j) => lerp(v, b[key][j], k));
+  o.desat = lerp(a.desat, b.desat, k);
+  return o;
+}
+
+/* ------------------------------------------------------------------ tube envelopes
+   Every value is a pure function of the seconds since the switch was flipped. */
+function tubeOff() { return { sx: 0, sy: 0, lum: 0, sat: 1, warm: 0, roll: 0, dot: 0, after: 0, lamp: 0 }; }
+function powerOnState(a) {
+  const s = tubeOff();
+  if (a < 0) return s;
+  s.lamp = sstep(0, 0.06, a);
+  // a hot dot, then a line opening sideways, then the raster opening vertically
+  s.dot = sstep(0.0, 0.05, a) * (1 - sstep(0.07, 0.14, a)) * 0.9;
+  s.sx = easeOutCubic((a - 0.04) / 0.12);
+  s.sy = lerp(0.006, 1, bezier(0.16, 1, 0.3, 1, (a - 0.13) / 0.52));
+  s.warm = 1 - sstep(0.02, 0.32, s.sy);
+  s.lum = lerp(0.5, 1, sstep(0.22, 1.35, a));
+  s.sat = lerp(0.12, 1, sstep(0.22, 1.45, a));
+  s.roll = 0.11 * (1 - easeOutCubic((a - 0.2) / 0.9)) * (a > 0.2 ? 1 : 0);
+  return s;
+}
+function powerOffState(a) {
+  const s = tubeOff();
+  if (a < 0) return { sx: 1, sy: 1, lum: 1, sat: 1, warm: 0, roll: 0, dot: 0, after: 0, lamp: 1 };
+  if (a > 1.6) return s;
+  s.lamp = 1 - sstep(0.0, 0.12, a);
+  const surge = sstep(0, 0.03, a) * (1 - sstep(0.03, 0.1, a));
+  s.lum = 1 + surge * 0.25;
+  // the picture squashes to a line (ease-in), holds a beat, then pinches to a dot
+  s.sy = a < 0.24 ? lerp(1.01, 0.006, Math.pow(sstep(0.02, 0.24, a), 2.6)) : lerp(0.006, 0.004, sstep(0.24, 0.52, a));
+  s.sx = 1 - Math.pow(sstep(0.30, 0.52, a), 2.0);
+  s.warm = 1 - sstep(0.02, 0.38, s.sy);
+  s.sat = 1 - 0.8 * (1 - sstep(0.03, 0.5, s.sy));
+  s.dot = sstep(0.42, 0.52, a) * (1 - sstep(0.56, 0.92, a)) * 1.1;
+  s.after = sstep(0.48, 0.58, a) * Math.exp(-Math.max(0, a - 0.58) * 4.2) * 0.5 * (1 - sstep(0.85, 1.2, a));
+  if (s.sx <= 0) s.sx = 0;
+  return s;
+}
+
+/* ------------------------------------------------------------------ demo timeline */
+function timeline(t) {
+  t = clamp(t, 0, DUR);
+  const tod = sstep5(TOD_A, TOD_B, t);
+  let tube;
+  if (t < T_ON) tube = tubeOff();
+  else if (t < T_OFF) tube = powerOnState(t - T_ON);
+  else tube = powerOffState(t - T_OFF);
+  return { t, tod, tube };
+}
+
+/* ------------------------------------------------------------------ DOM */
+const canvas = document.getElementById('gl');
+const sceneEl = document.getElementById('scene');
+const hitEl = document.getElementById('crt-hit');
+const cursorEl = document.getElementById('cursor');
+const linkFreq = document.getElementById('nav-freq');
+const linkNotes = document.getElementById('nav-notes');
+
+/* ------------------------------------------------------------------ WebGL2 */
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+
+const VS = `#version 300 es
+in vec2 aPos; out vec2 vUv;
+void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.,1.); }`;
+
+// shared: screen content + glass mapping
+const COMMON = `
+uniform vec4 uGlass; uniform float uGlassN;
+uniform float uSX, uSY, uLum, uSat, uWarm, uRoll, uDot, uAfter, uT, uFrame;
+uniform float uRasterAspect; uniform float uSoft;
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+float seNorm(vec2 p){ vec2 a = abs(p); return pow(pow(a.x,uGlassN)+pow(a.y,uGlassN), 1.0/uGlassN); }
+// 75% SMPTE colour bars (top 67%, castellations 8%, PLUGE row 25%)
+vec3 bars(vec2 s){
+  float x = s.x, y = s.y;
+  int i = int(clamp(floor(x*7.0), 0.0, 6.0));
+  if (y < 0.67) {
+    vec3 c[7] = vec3[7](vec3(.75), vec3(.75,.75,0.), vec3(0.,.75,.75), vec3(0.,.75,0.), vec3(.75,0.,.75), vec3(.75,0.,0.), vec3(0.,0.,.75));
+    return c[i];
+  } else if (y < 0.75) {
+    vec3 c[7] = vec3[7](vec3(0.,0.,.75), vec3(.075), vec3(.75,0.,.75), vec3(.075), vec3(0.,.75,.75), vec3(.075), vec3(.75));
+    return c[i];
+  }
+  float w = 1.0/7.0*1.25;
+  if (x < w) return vec3(0.0,.13,.30);
+  if (x < 2.0*w) return vec3(1.0);
+  if (x < 3.0*w) return vec3(.20,0.0,.42);
+  if (x < 4.0*w) return vec3(.075);
+  float px = (x - 4.0*w)/(1.0/21.0);
+  if (px < 1.0) return vec3(.035);
+  if (px < 2.0) return vec3(.075);
+  if (px < 3.0) return vec3(.115);
+  return vec3(.075);
+}
+// the mean colour of a bar column (what a fully collapsed raster smears into)
+vec3 barsColumn(float x){ return bars(vec2(x,.3))*.67 + bars(vec2(x,.7))*.08 + bars(vec2(x,.9))*.25; }
+// raster coordinates for a point on the glass (p in [-1,1], y down): convex glass barrel warp
+vec2 rasterUV(vec2 p){
+  vec2 q = p * (1.0 + vec2(p.y*p.y, p.x*p.x)*0.055);
+  return q*0.5*0.975 + 0.5;
+}
+// emitted light of the tube at raster coordinate s (no scanline / mask)
+vec3 tubeEmit(vec2 s){
+  vec2 c = s - 0.5;
+  float sy = max(uSY, 1e-4), sx = max(uSX, 1e-4);
+  vec3 col = vec3(0.0);
+  if (uSX > 0.0 && uSY > 0.0) {
+    vec2 src = vec2(c.x/sx, c.y/sy) + 0.5;
+    src.y = fract(src.y + uRoll);
+    // soft raster edges (beam focus), narrower when collapsed
+    // beam profile: a hard-edged raster, or an energy-conserving gaussian once thinner than the beam
+    float hy = 0.5*sy, ey, amp = 1.0;
+    if (hy > uSoft*1.5) ey = 1.0 - smoothstep(hy - uSoft, hy + uSoft, abs(c.y));
+    else { float sg = max(uSoft, hy*0.8); ey = exp(-c.y*c.y/(2.0*sg*sg)); amp = hy/(sg*1.2533); }
+    float hx = 0.5*sx, ex;
+    float sxs = uSoft*1.6;
+    if (hx > sxs*1.5) ex = 1.0 - smoothstep(hx - sxs, hx + sxs, abs(c.x));
+    else { float sg = max(sxs, hx*0.8); ex = exp(-c.x*c.x/(2.0*sg*sg)); amp *= hx/(sg*1.2533); }
+    float inside = ex*ey*amp;
+    // convergence error and a little horizontal bandwidth smear
+    float ce = 0.0018*(0.4 + abs(c.x)*1.8);
+    vec3 b;
+    b.r = (bars(src + vec2(-ce,0.)).r*0.6 + bars(src + vec2(-ce-0.003,0.)).r*0.4);
+    b.g = (bars(src).g*0.6 + bars(src + vec2(-0.003,0.)).g*0.4);
+    b.b = (bars(src + vec2(ce,0.)).b*0.6 + bars(src + vec2(ce-0.003,0.)).b*0.4);
+    // collapsing: the picture smears to its column mean, then burns white-hot
+    float smear = smoothstep(0.30, 0.03, sy);
+    b = mix(b, barsColumn(src.x), smear);
+    float l = dot(b, vec3(.2126,.7152,.0722));
+    b = mix(vec3(l), b, uSat);
+    vec3 hot = vec3(1.0, 0.86, 0.74);
+    b = mix(b, hot*(0.75 + l*0.5), uWarm);
+    float boost = min(1.0/sqrt(max(sy, 0.004)), 9.0) * min(1.0/sqrt(max(sx, 0.02)), 4.0);
+    // gentle hum bar rolling down, tube noise
+    float hum = 1.0 + 0.035*smoothstep(0.0, 0.5, 0.5 - abs(fract(s.y*0.6 - uT*0.27) - 0.5));
+    float n = (hash12(floor(s*vec2(420.0, 300.0)) + uFrame*1.37) - 0.5)*0.05;
+    col = b*inside*uLum*boost*hum + n*inside*uLum;
+  }
+  // final dot and phosphor afterglow
+  vec2 d = c*vec2(uRasterAspect, 1.0);
+  float r2 = dot(d,d);
+  col += vec3(1.0, 0.93, 0.86)*uDot*(exp(-r2/0.00006)*6.0 + exp(-r2/0.0012)*0.6);
+  col += vec3(0.72, 0.82, 1.0)*uAfter*exp(-r2/0.012);
+  return max(col, 0.0);
+}
+// glass-shaped emission (raster clipped by the opening, falling off in the rubber gasket)
+vec3 glassEmit(vec2 p, out vec2 s){
+  s = rasterUV(p);
+  float se = seNorm(p);
+  float m = 1.0 - smoothstep(0.935, 0.965, se);
+  vec2 r = s - 0.5;
+  float inR = 1.0 - smoothstep(0.495, 0.505, max(abs(r.x), abs(r.y)));
+  vec3 e = tubeEmit(s);
+  // corner falloff of the tube
+  float vig = pow(clamp(16.0*s.x*s.y*(1.0-s.x)*(1.0-s.y), 0.0, 1.0), 0.22);
+  return e*m*inR*vig;
+}
+`;
+
+// pass 1: emission into a small buffer covering the glass extended 2.2x
+const FS_EMIT = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+${COMMON}
+const float EXT = 2.2;
+void main(){
+  vec2 p = vec2(vUv.x*2.0-1.0, (1.0-vUv.y)*2.0-1.0)*EXT;
+  vec2 s;
+  vec3 e = glassEmit(p, s);
+  o = vec4(e, 1.0);
+}`;
+
+// separable gaussian
+const FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uDir;
+void main(){
+  vec3 c = texture(uTex, vUv).rgb*0.2270270270;
+  c += texture(uTex, vUv + uDir*1.3846153846).rgb*0.3162162162;
+  c += texture(uTex, vUv - uDir*1.3846153846).rgb*0.3162162162;
+  c += texture(uTex, vUv + uDir*3.2307692308).rgb*0.0702702703;
+  c += texture(uTex, vUv - uDir*3.2307692308).rgb*0.0702702703;
+  o = vec4(c, 1.0);
+}`;
+
+// pass main: sky, clouds, stars, CRT, hill, bloom, spill
+const FS_MAIN = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+${COMMON}
+uniform vec2 uRes; uniform float uDpr;
+uniform vec4 uHill; uniform vec4 uCrt; uniform vec2 uSkyOff;
+uniform sampler2D uHillTex, uCrtTex, uGlowA, uGlowB, uGlowC;
+uniform float uTod, uNight, uStars, uLamp, uScanN, uMask;
+uniform vec3 uTop, uMid, uHor, uSun, uKey, uRim, uClL, uClS, uHaze;
+uniform float uDesat, uHorY, uCrtSinkY;
+uniform vec2 uSunPos;
+const float EXT = 2.2;
+
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(hash12(i), hash12(i+vec2(1,0)), u.x), mix(hash12(i+vec2(0,1)), hash12(i+vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0.0, a = 0.5; mat2 m = mat2(1.62, 1.18, -1.18, 1.62);
+  for (int i = 0; i < 5; i++){ v += a*vnoise(p); p = m*p + 7.3; a *= 0.5; } return v; }
+
+vec2 glassP(vec2 uv){ return (uv - uGlass.xy)/uGlass.zw; }
+vec3 glowAt(sampler2D t, vec2 p){
+  vec2 g = p/EXT*0.5 + 0.5;
+  if (g.x < 0.0 || g.y < 0.0 || g.x > 1.0 || g.y > 1.0) return vec3(0.0);
+  float edge = smoothstep(0.0, 0.08, g.x)*smoothstep(1.0, 0.92, g.x)*smoothstep(0.0, 0.08, g.y)*smoothstep(1.0, 0.92, g.y);
+  return texture(t, vec2(g.x, 1.0 - g.y)).rgb*edge;
+}
+vec3 relight(vec3 alb, vec2 n, float rimMask, float aoLift){
+  float l = dot(alb, vec3(.2126,.7152,.0722));
+  vec3 base = mix(alb, vec3(l), uDesat);
+  vec3 c = base*uKey;
+  float rim = max(0.0, dot(n, normalize(vec2(-0.62, -0.78))))*rimMask;
+  c += uRim*rim*(0.25 + 0.9*l);
+  return c;
+}
+
+vec3 sky(vec2 px){
+  vec2 sp = px + uSkyOff;
+  float h = clamp(sp.y/uHorY, 0.0, 1.25);
+  vec3 c = mix(uTop, uMid, smoothstep(0.0, 0.62, h));
+  c = mix(c, uHor, pow(smoothstep(0.42, 1.02, h), 1.35));
+  // low sun (behind the hill, left) / moon-side brightening
+  vec2 d = (sp - uSunPos)/uRes.x; d.y *= 1.9;
+  float sd = length(d);
+  c += uSun*(exp(-sd*7.0)*0.55 + exp(-sd*2.4)*0.28);
+  // high, thin moonlit veil at night (upper right)
+  vec2 md = (sp - vec2(uRes.x*0.80, uRes.y*0.10))/uRes.x;
+  c += vec3(0.05, 0.07, 0.12)*uNight*exp(-length(md)*3.2);
+  // clouds: stretched domain-warped fbm in a band above the hill
+  vec2 cp = (sp/uDpr)/vec2(560.0, 210.0);
+  cp.x += uT*0.014;
+  float w = fbm(cp*0.8 + vec2(3.1, 1.7));
+  float dn = fbm(cp + vec2(w*0.9, w*0.35));
+  float band = smoothstep(0.36, 0.56, h)*(1.0 - smoothstep(0.86, 1.0, h));
+  float dens = smoothstep(0.52, 0.80, dn)*band;
+  if (dens > 0.001) {
+    float sh = fbm(cp + vec2(w*0.9, w*0.35) + vec2(-0.05, -0.07));
+    float lit = clamp((dn - sh)*7.0 + 0.55, 0.0, 1.0);
+    vec3 cc = mix(uClS, uClL, lit);
+    cc += uSun*0.35*exp(-sd*3.0)*lit;
+    c = mix(c, cc, dens*0.88);
+  }
+  // stars: two seeded layers, staggered appearance, gentle twinkle
+  if (uStars > 0.001) {
+    float st = 0.0;
+    vec2 q = sp/uDpr;
+    for (int L = 0; L < 2; L++) {
+      float cell = L == 0 ? 34.0 : 13.0;
+      vec2 g = floor(q/cell), f = q - g*cell;
+      float hs = hash12(g + float(L)*91.7);
+      if (hs > (L == 0 ? 0.50 : 0.78)) {
+        vec2 pos = vec2(hash12(g + 3.1), hash12(g + 7.7))*cell*0.8 + cell*0.1;
+        float rr = L == 0 ? mix(0.5, 1.45, pow(hash12(g + 1.9), 3.0)) : 0.45;
+        float dist = length(f - pos)*uDpr;
+        float r = rr*uDpr;
+        float tw = 0.72 + 0.28*sin(uT*(1.3 + 3.1*hs) + hs*40.0);
+        float appear = smoothstep(0.30 + 0.5*hash12(g + 5.3), 0.42 + 0.5*hash12(g + 5.3), uStars);
+        float br = (L == 0 ? (0.6 + 0.75*hash12(g + 2.6)) : 0.4);
+        st += br*tw*appear*exp(-dist*dist/(r*r + 0.35));
+      }
+    }
+    st *= (1.0 - dens)*smoothstep(1.02, 0.55, h);
+    c += vec3(0.86, 0.91, 1.0)*st;
+  }
+  return c;
+}
+
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+
+  /* ---------- hill sample (with wind sway near the crest) */
+  vec2 hu = (px - uHill.xy)/uHill.zw;
+  vec4 hill = vec4(0.0);
+  float aBlur = 1.0;
+  if (hu.x >= 0.0 && hu.x <= 1.0 && hu.y >= -0.02) {
+    vec2 huc = vec2(hu.x, max(hu.y, 0.0));
+    aBlur = textureLod(uHillTex, huc, 4.5).a;
+    float sway = (1.0 - aBlur);
+    float gust = 0.6 + 0.4*sin(uT*0.9 - hu.x*9.0);
+    vec2 off = vec2(sin(uT*1.9 + hu.x*70.0 + hu.y*30.0)*1.2 + sin(uT*1.13 + hu.x*23.0)*0.9, 0.0)*sway*gust*uDpr/uHill.zw;
+    float lod = 0.9*smoothstep(0.55, 1.0, hu.y);
+    hill = textureLod(uHillTex, clamp(huc + off, 0.0, 1.0), lod);
+    if (hu.y > 1.0) hill = textureLod(uHillTex, vec2(hu.x, 1.0), 1.0);
+  }
+  /* ---------- CRT sample */
+  vec2 cu = (px - uCrt.xy)/uCrt.zw;
+  // sample in uniform control flow (implicit derivatives), then mask to the rect
+  float inCrt = step(0.0, cu.x)*step(cu.x, 1.0)*step(0.0, cu.y)*step(cu.y, 1.0);
+  vec4 crt = texture(uCrtTex, clamp(cu, 0.0, 1.0))*inCrt;
+
+  float cover = 1.0 - (1.0 - hill.a)*(1.0 - crt.a);
+  vec3 col = vec3(0.0);
+  if (cover < 0.999) col = sky(px);
+
+  vec2 p = glassP(cu);
+  float se = seNorm(p);
+
+  /* ---------- CRT: relit plastic, bezel spill, lamp, glass, raster */
+  if (crt.a > 0.002) {
+    vec3 alb = crt.rgb/crt.a;
+    float e = 2.0/uCrt.z;
+    float aL = textureLod(uCrtTex, cu - vec2(e,0.), 1.5).a, aR = textureLod(uCrtTex, cu + vec2(e,0.), 1.5).a;
+    float aU = textureLod(uCrtTex, cu - vec2(0.,e*uCrt.z/uCrt.w), 1.5).a, aD = textureLod(uCrtTex, cu + vec2(0.,e*uCrt.z/uCrt.w), 1.5).a;
+    vec2 gr = vec2(aR - aL, aD - aU);
+    float gm = length(gr);
+    vec2 n = gm > 1e-4 ? -gr/gm : vec2(0.0);
+    vec3 c = relight(alb, n, smoothstep(0.05, 0.6, gm)*0.55, 0.0);
+    // pale plastic still reads under moonlight
+    c *= mix(1.0, 1.5, uNight);
+    // grass occlusion at the foot of the case
+    float foot = smoothstep(uCrtSinkY - 0.16, uCrtSinkY, cu.y);
+    c *= 1.0 - 0.38*foot;
+    c += vec3(0.05, 0.08, 0.02)*foot*uKey*0.6;
+
+    // light from the tube onto the recessed bezel and the front of the case
+    vec3 gB = glowAt(uGlowB, p), gC = glowAt(uGlowC, p);
+    float recess = smoothstep(1.34, 1.0, se);
+    vec3 spill = (gB*2.4 + gC*1.4)*recess + gC*0.7*(1.0 - recess);
+    c += alb*spill*(1.0 - 0.65*(1.0 - uNight));
+
+    // power lamp: ruby glass lit from behind
+    vec2 ld = (cu - LAMPc())*vec2(1.0, uCrt.w/uCrt.z);
+    float lr = length(ld)/LAMPr();
+    vec3 lampCol = vec3(1.0, 0.16, 0.05);
+    c += uLamp*(lampCol*smoothstep(1.0, 0.55, lr)*1.6 + vec3(1.0, 0.75, 0.6)*exp(-lr*lr*9.0)*0.9);
+    c += uLamp*alb*lampCol*exp(-lr*0.9)*0.35*smoothstep(0.9, 1.2, lr);
+
+    // glass
+    if (se < 1.02) {
+      float inG = 1.0 - smoothstep(0.995, 1.015, se);
+      // by night the photographed daylight reflection gives way to a dark moonlit glass
+      vec3 darkGlass = vec3(0.016, 0.021, 0.025);
+      float upper = smoothstep(0.7, -0.9, p.y);
+      darkGlass += uTop*0.16*upper*smoothstep(1.0, 0.3, se) + uHor*0.05*(1.0 - upper);
+      float wG = smoothstep(0.12, 0.62, uNight)*0.92;
+      vec3 g = mix(c, darkGlass, wG*inG);
+      // raster
+      vec2 s;
+      vec3 em = glassEmit(p, s);
+      // scanlines: beam profile widens on bright lines
+      float lum = dot(em, vec3(.2126,.7152,.0722));
+      float f = fract(s.y*uScanN) - 0.5;
+      float bw = mix(0.26, 0.46, clamp(lum*0.8, 0.0, 1.0));
+      float scan = exp(-f*f/(2.0*bw*bw));
+      scan = mix(1.0, scan*1.32, 0.78*smoothstep(0.04, 0.3, uSY));
+      // aperture-grille phosphor stripes locked to device pixels
+      float m = mod(floor(gl_FragCoord.x), 3.0);
+      vec3 mask = vec3(m < 0.5 ? 1.0 : 1.0 - uMask, (m > 0.5 && m < 1.5) ? 1.0 : 1.0 - uMask, m > 1.5 ? 1.0 : 1.0 - uMask);
+      mask /= (1.0 - uMask*0.6667);
+      em *= scan*mask;
+      // halation inside the glass
+      em = em*0.9 + glowAt(uGlowA, p)*0.3;
+      em *= inG;
+      g *= 1.0 - 0.6*smoothstep(0.0, 0.7, dot(em, vec3(.2126,.7152,.0722)));
+      g += em;
+      // glass highlights: a soft sky sheen top-left and a thin rim on the curved edge
+      vec2 hp = p - vec2(-0.52, -0.62);
+      hp = mat2(0.94, 0.34, -0.34, 0.94)*hp;
+      float sheen = exp(-dot(hp/vec2(0.56, 0.22), hp/vec2(0.56, 0.22)));
+      float rimHl = smoothstep(0.86, 0.95, se)*(1.0 - smoothstep(0.95, 0.985, se))*smoothstep(0.2, -0.8, p.y)*smoothstep(0.9, -0.2, p.x);
+      vec3 hl = mix(vec3(0.75, 0.82, 0.95), uTop*1.4 + vec3(0.08), 0.5);
+      g += hl*(sheen*(0.03 + 0.2*uNight) + rimHl*(0.06 + 0.24*uNight))*inG;
+      c = mix(c, g, inG);
+    }
+    col = c*crt.a + col*(1.0 - crt.a);
+  }
+
+  /* ---------- hill: relit grass, haze toward the far sides, tube light on the grass */
+  if (hill.a > 0.002) {
+    vec3 alb = hill.rgb/hill.a;
+    float e = 3.0/uHill.z;
+    vec2 hc = clamp(vec2(hu.x, max(hu.y, 0.0)), 0.0, 1.0);
+    float aL = textureLod(uHillTex, hc - vec2(e,0.), 2.5).a, aR = textureLod(uHillTex, hc + vec2(e,0.), 2.5).a;
+    float aU = textureLod(uHillTex, hc - vec2(0.,e*3.9), 2.5).a, aD = textureLod(uHillTex, hc + vec2(0.,e*3.9), 2.5).a;
+    vec2 gr = vec2(aR - aL, aD - aU);
+    float gm = length(gr);
+    vec2 n = gm > 1e-4 ? -gr/gm : vec2(0.0);
+    float crestBand = 1.0 - aBlur;
+    vec3 c = relight(alb, n, smoothstep(0.0, 0.3, gm)*0.7 + crestBand*0.22, 0.0);
+    // a slightly deeper, richer grass grade, and soft cloud shadows drifting over the hill by day
+    c = mix(c, c*c*1.3, 0.4)*0.97;
+    vec2 sp = (px/uDpr)/vec2(520.0, 150.0) + vec2(uT*0.03, 0.0);
+    float cs = smoothstep(0.48, 0.72, fbm(sp*0.9 + 11.0));
+    c *= 1.0 - cs*0.22*(1.0 - uNight)*(1.0 - smoothstep(0.3, 0.6, uTod));
+    // aerial depth: far flanks of the dome take on the horizon colour
+    float side = smoothstep(0.18, 0.5, abs(hu.x - 0.5));
+    float nearCrest = 1.0 - smoothstep(0.08, 0.42, hu.y);
+    c = mix(c, uHaze*(0.55 + 0.45*uKey), side*nearCrest*0.26);
+    // the hill falls into shade toward the bottom of the frame
+    c *= mix(1.0, 0.82, smoothstep(0.35, 1.0, hu.y))*mix(1.0, 0.9, uNight);
+    // tube light on the grass in front of and beside the monitor
+    float cx = uCrt.x + uCrt.z*0.5;
+    float baseY = uCrt.y + uCrt.w*uCrtSinkY;
+    vec2 dd = vec2((px.x - cx)/(uCrt.z*0.9), (px.y - baseY)/(uCrt.z*0.34));
+    if (dd.y < 0.0) dd.y *= 2.4;
+    float r2 = dot(dd, dd);
+    float fall = exp(-r2*1.6)*0.8 + exp(-r2*6.0)*0.6;
+    // the tube lights the grass as one mixed source, tinted a little toward the bars on each side
+    vec3 avg = (glowAt(uGlowC, vec2(-0.66, 0.0)) + glowAt(uGlowC, vec2(-0.33, 0.0)) + glowAt(uGlowC, vec2(0.0, 0.0))
+              + glowAt(uGlowC, vec2(0.33, 0.0)) + glowAt(uGlowC, vec2(0.66, 0.0)))*0.2;
+    vec3 sideCol = glowAt(uGlowC, vec2(clamp((px.x - cx)/(uGlass.z*uCrt.z)*0.5, -0.7, 0.7), 0.0));
+    vec3 tube = mix(avg, sideCol, 0.3);
+    tube = mix(vec3(dot(tube, vec3(.2126,.7152,.0722))), tube, 0.75)*2.2;
+    c += alb*tube*fall*(0.04 + 0.95*uNight);
+    c += tube*fall*crestBand*0.18*uNight;
+    col = c*hill.a + col*(1.0 - hill.a);
+  }
+
+  /* ---------- bloom: tube glow over everything, stronger as the scene darkens */
+  vec3 bloom = glowAt(uGlowA, p)*0.35 + glowAt(uGlowB, p)*0.55 + glowAt(uGlowC, p)*0.65;
+  col += bloom*mix(0.8, 1.2, uNight);
+
+  // highlight shoulder (keeps the burn-in line and bars from clipping flat)
+  vec3 hiC = 0.82 + 0.18*(1.0 - exp(-(col - 0.82)/0.18));
+  col = mix(col, hiC, step(0.82, col));
+  // dither against gradient banding
+  col += (hash12(gl_FragCoord.xy + uFrame) - 0.5)/255.0;
+  o = vec4(col, 1.0);
+}`.replace('LAMPc()', `vec2(${LAMP[0]}, ${LAMP[1]})`).replace('LAMPr()', `${LAMP[2]}`);
+
+// motes: seeded floating seeds / pollen, glowing faintly after dark
+const VS_MOTE = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uDpr, uT, uNight; uniform vec2 uSkyOff; uniform vec4 uCrtCss;
+out float vA; out float vSoft;
+float h(float n){ return fract(sin(n*127.1)*43758.5453); }
+void main(){
+  float i = float(gl_VertexID);
+  vec2 css = uRes/uDpr;
+  float depth = h(i*3.7 + 1.0);
+  float W = css.x + 160.0, H = css.y*0.92;
+  float vx = mix(7.0, 22.0, h(i*5.1))*(0.5 + depth);
+  float vy = -mix(5.0, 15.0, h(i*9.3))*(0.5 + depth);
+  float x = mod(h(i*1.3)*W + vx*uT + sin(uT*mix(0.4, 1.1, h(i*2.2)) + i)*14.0, W) - 80.0;
+  float yr = mod(h(i*7.9)*H + vy*uT + cos(uT*0.7 + i*1.7)*6.0, H);
+  float y = yr + css.y*0.04;
+  float edge = smoothstep(0.0, 0.1, yr/H)*smoothstep(1.0, 0.86, yr/H);
+  vec2 pos = vec2(x, y) - uSkyOff/uDpr*(0.3 + depth);
+  gl_Position = vec4(pos.x/css.x*2.0 - 1.0, 1.0 - pos.y/css.y*2.0, 0.0, 1.0);
+  float size = mix(2.4, 6.8, depth*depth);
+  vSoft = mix(0.6, 0.3, depth);
+  gl_PointSize = size*uDpr*(1.0 + vSoft);
+  vA = edge*mix(0.34, 0.85, depth)*(0.72 + 0.3*uNight);
+  // seeds drifting across the monitor stay faint so they never read as specks on the glass
+  vec2 cq = (pos - uCrtCss.xy)/uCrtCss.zw;
+  float overCrt = step(0.0, cq.x)*step(cq.x, 1.0)*step(0.0, cq.y)*step(cq.y, 1.0);
+  vA *= 1.0 - 0.8*overCrt;
+}`;
+const FS_MOTE = `#version 300 es
+precision highp float;
+in float vA; in float vSoft; out vec4 o;
+uniform vec3 uMote; uniform float uNight;
+void main(){
+  vec2 d = gl_PointCoord*2.0 - 1.0;
+  float r = length(d);
+  float core = 1.0 - smoothstep(0.0, 1.0 - vSoft, r);
+  float halo = exp(-r*r*3.0)*0.35*(0.4 + uNight);
+  float a = (core*0.8 + halo)*vA;
+  o = vec4(uMote*a, a);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); }
+  return s;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aPos'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.warn(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+const progEmit = program(VS, FS_EMIT);
+const progBlur = program(VS, FS_BLUR);
+const progMain = program(VS, FS_MAIN);
+const progMote = program(VS_MOTE, FS_MOTE);
+
+const quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const vaoQuad = gl.createVertexArray();
+gl.bindVertexArray(vaoQuad);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const vaoEmpty = gl.createVertexArray();
+
+const halfFloat = !!gl.getExtension('EXT_color_buffer_float');
+gl.getExtension('OES_texture_float_linear');
+function makeTarget(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  if (halfFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  return { tex, fb, w, h };
+}
+// glow chain (glass extended 2.2x; aspect follows the glass opening)
+const GW = 352, GH = 268;
+const tE = makeTarget(GW, GH), tA1 = makeTarget(GW, GH), tA = makeTarget(GW, GH);
+const tB1 = makeTarget(GW / 2, GH / 2), tB = makeTarget(GW / 2, GH / 2);
+const tC1 = makeTarget(GW / 4, GH / 4), tC = makeTarget(GW / 4, GH / 4);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+function loadTexture(img) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  return tex;
+}
+let texHill = null, texCrt = null, texturesReady = false, firstFrame = false;
+function loadImage(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+const fontsReady = (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve());
+let fontsOk = false; fontsReady.then(() => { fontsOk = true; layout(); });
+
+/* ------------------------------------------------------------------ layout (CSS px) */
+const L = { vw: 1, vh: 1, dpr: 1, crt: [0, 0, 1, 1], hill: [0, 0, 1, 1], horY: 1 };
+function layout() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(vw * dpr), H = Math.round(vh * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const narrow = vw < 760;
+  const crtH = Math.min(vh * (narrow ? 0.34 : 0.40), vw * (narrow ? 0.62 : 0.252) / CRT_ASPECT);
+  const crtW = crtH * CRT_ASPECT;
+  const crestY = vh * (narrow ? 0.80 : 0.805);
+  const hillW = Math.max(vw * 1.04, crtW / 0.25);
+  const hillH = hillW / HILL_ASPECT;
+  L.vw = vw; L.vh = vh; L.dpr = dpr;
+  L.hill = [(vw - hillW) / 2, crestY - HILL_CREST * hillH, hillW, hillH];
+  L.crt = [(vw - crtW) / 2, crestY - SINK * crtH, crtW, crtH];
+  L.horY = crestY;
+  const glassH = GLASS[3] * 2 * crtH * dpr;           // raster height in device px
+  L.scanN = Math.max(60, Math.round(glassH / 3.2));   // ~3.2 device px per scanline
+  hitEl.style.left = `${L.crt[0] + crtW * 0.04}px`;
+  hitEl.style.top = `${L.crt[1] + crtH * 0.02}px`;
+  hitEl.style.width = `${crtW * 0.92}px`;
+  hitEl.style.height = `${crtH * (SINK - 0.03)}px`;
+}
+
+/* ------------------------------------------------------------------ capture cursor + link hover */
+function linkPt(el, fx, fy) { const r = el.getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy]; }
+function crtPt(u, v) { return [L.crt[0] + L.crt[2] * u, L.crt[1] + L.crt[3] * v]; }
+function arc(a, b, k, lift) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - Math.sin(k * Math.PI) * lift]; }
+function cursorAt(t) {
+  const sw = crtPt(SWITCH[0] + 0.006, SWITCH[1] + 0.012);
+  const start = [sw[0] + 92, sw[1] + 66];
+  const fq = linkPt(linkFreq, 0.62, 0.62);
+  const fn = linkPt(linkNotes, 0.55, 0.62);
+  const rest = [L.vw * 0.70, L.vh * 0.355];
+  let p, press = 0;
+  if (t < 0.30) p = arc(start, sw, easeInOut(t / 0.30), 8);
+  else if (t < 0.62) p = sw;
+  else if (t < 1.30) p = arc(sw, fq, easeInOut((t - 0.62) / 0.68), 40);
+  else if (t < 2.32) p = [fq[0] + Math.sin((t - 1.3) * 2.2) * 1.5, fq[1] + Math.sin((t - 1.3) * 1.7) * 0.8];
+  else if (t < 2.84) p = arc([fq[0] + Math.sin(1.02 * 2.2) * 1.5, fq[1] + Math.sin(1.02 * 1.7) * 0.8], fn, easeInOut((t - 2.32) / 0.52), 18);
+  else if (t < 3.82) p = [fn[0] + Math.sin((t - 2.84) * 2.0) * 1.4, fn[1] + Math.sin((t - 2.84) * 1.5) * 0.8];
+  else if (t < 4.92) p = arc([fn[0] + Math.sin(0.98 * 2.0) * 1.4, fn[1] + Math.sin(0.98 * 1.5) * 0.8], sw, easeInOut((t - 3.82) / 1.10), -30);
+  else if (t < 5.56) p = sw;
+  else if (t < 6.70) p = arc(sw, rest, easeInOut((t - 5.56) / 1.14), 26);
+  else p = [rest[0] + Math.sin((t - 6.7) * 1.2) * 2, rest[1] + Math.sin((t - 6.7)) * 1.2];
+  for (const tp of [T_PRESS_ON, T_PRESS_OFF]) {
+    press = Math.max(press, sstep(tp - 0.07, tp, t) * (1 - sstep(tp + 0.02, tp + 0.14, t)));
+  }
+  return { x: p[0], y: p[1], press };
+}
+function hoverAmt(t, tin, tout) { return sstep(tin - 0.04, tin + 0.2, t) * (1 - sstep(tout - 0.02, tout + 0.16, t)); }
+function applyCapture(t) {
+  const c = cursorAt(t);
+  cursorEl.style.transform = `translate3d(${(c.x - 6).toFixed(2)}px, ${(c.y - 4).toFixed(2)}px, 0) scale(${(1 - 0.14 * c.press).toFixed(4)})`;
+  linkFreq.style.setProperty('--h', hoverAmt(t, 1.22, 2.36).toFixed(4));
+  linkNotes.style.setProperty('--h', hoverAmt(t, 2.78, 3.86).toFixed(4));
+  return c;
+}
+
+/* ------------------------------------------------------------------ render */
+function render(t, tod, tube, par) {
+  if (!texturesReady) return;
+  const pal = palette(tod);
+  const night = sstep(0.45, 1.0, tod);
+  const dpr = L.dpr, W = canvas.width, H = canvas.height;
+  const frame = Math.floor(t * 60);
+  const rasterAspect = (GLASS[2] * L.crt[2]) / (GLASS[3] * L.crt[3]);
+  let soft = 1.1 / Math.max(1, GLASS[3] * 2 * L.crt[3] * dpr);
+
+  const setCommon = (u) => {
+    gl.uniform4f(u.uGlass, GLASS[0], GLASS[1], GLASS[2], GLASS[3]);
+    gl.uniform1f(u.uGlassN, GLASS_N);
+    gl.uniform1f(u.uSX, tube.sx); gl.uniform1f(u.uSY, tube.sy); gl.uniform1f(u.uLum, tube.lum);
+    gl.uniform1f(u.uSat, tube.sat); gl.uniform1f(u.uWarm, tube.warm); gl.uniform1f(u.uRoll, tube.roll);
+    gl.uniform1f(u.uDot, tube.dot); gl.uniform1f(u.uAfter, tube.after);
+    gl.uniform1f(u.uT, t); gl.uniform1f(u.uFrame, frame % 4096);
+    gl.uniform1f(u.uRasterAspect, rasterAspect);
+    gl.uniform1f(u.uSoft, soft);
+  };
+  gl.bindVertexArray(vaoQuad);
+  gl.disable(gl.BLEND);
+  // 1. emission
+  const softMain = soft; soft = 1.3 / (GH * 2 / 4.4);
+  gl.useProgram(progEmit.p); setCommon(progEmit.u); soft = softMain;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, tE.fb); gl.viewport(0, 0, tE.w, tE.h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // 2. blur chain
+  gl.useProgram(progBlur.p); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(progBlur.u.uTex, 0);
+  const blur = (src, dst, dx, dy) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, dst.w, dst.h);
+    gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform2f(progBlur.u.uDir, dx / src.w, dy / src.h);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  blur(tE, tA1, 1.4, 0); blur(tA1, tA, 0, 1.4);
+  blur(tA, tB1, 2.2, 0); blur(tB1, tB, 0, 2.2);
+  blur(tB, tC1, 2.4, 0); blur(tC1, tC, 0, 2.4);
+  // 3. main
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.useProgram(progMain.p); const u = progMain.u; setCommon(u);
+  gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, dpr);
+  const px = par[0] * dpr, py = par[1] * dpr;
+  gl.uniform4f(u.uHill, (L.hill[0]) * dpr + px * 0.35, (L.hill[1]) * dpr + py * 0.35, L.hill[2] * dpr, L.hill[3] * dpr);
+  gl.uniform4f(u.uCrt, (L.crt[0]) * dpr + px * 0.35, (L.crt[1]) * dpr + py * 0.35, L.crt[2] * dpr, L.crt[3] * dpr);
+  gl.uniform2f(u.uSkyOff, -px, -py);
+  gl.uniform1f(u.uHorY, L.horY * dpr);
+  gl.uniform2f(u.uSunPos, W * 0.16, L.horY * dpr * 1.02);
+  gl.uniform1f(u.uCrtSinkY, SINK);
+  gl.uniform1f(u.uTod, tod); gl.uniform1f(u.uNight, night); gl.uniform1f(u.uStars, sstep(0.55, 1.0, tod));
+  gl.uniform1f(u.uLamp, tube.lamp);
+  gl.uniform1f(u.uScanN, L.scanN); gl.uniform1f(u.uMask, dpr > 1.5 ? 0.26 : 0.16);
+  gl.uniform3fv(u.uTop, pal.top); gl.uniform3fv(u.uMid, pal.mid); gl.uniform3fv(u.uHor, pal.hor);
+  gl.uniform3fv(u.uSun, pal.sun.map((v) => v * sstep(0.08, 0.32, tod) * (1 - sstep(0.62, 0.85, tod))));
+  gl.uniform3fv(u.uKey, pal.key); gl.uniform3fv(u.uRim, pal.rim);
+  gl.uniform3fv(u.uClL, pal.clL); gl.uniform3fv(u.uClS, pal.clS); gl.uniform3fv(u.uHaze, pal.haze);
+  gl.uniform1f(u.uDesat, pal.desat);
+  const units = [[u.uHillTex, texHill], [u.uCrtTex, texCrt], [u.uGlowA, tA.tex], [u.uGlowB, tB.tex], [u.uGlowC, tC.tex]];
+  units.forEach(([loc, tex], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, i); });
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // 4. motes (additive, premultiplied)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(progMote.p); const m = progMote.u;
+  gl.uniform2f(m.uRes, W, H); gl.uniform1f(m.uDpr, dpr); gl.uniform1f(m.uT, t); gl.uniform1f(m.uNight, night);
+  gl.uniform2f(m.uSkyOff, -px, -py);
+  gl.uniform3fv(m.uMote, pal.mote);
+  gl.uniform4f(m.uCrtCss, L.crt[0] + par[0] * 0.35, L.crt[1] + par[1] * 0.35, L.crt[2], L.crt[3]);
+  gl.bindVertexArray(vaoEmpty);
+  gl.drawArrays(gl.POINTS, 0, 56);
+  gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE0);
+  firstFrame = true;
+}
+
+/* ------------------------------------------------------------------ parallax from a pointer position */
+function parallaxFrom(x, y) {
+  const nx = (x / L.vw - 0.5) * 2, ny = (y / L.vh - 0.5) * 2;
+  return [nx * 7, ny * 4];
+}
+
+/* ------------------------------------------------------------------ capture contract */
+let manual = false, lastSeek = 0;
+window.__ready = () => fontsOk && texturesReady && firstFrame;
+window.__seek = (t) => {
+  manual = true; lastSeek = t;
+  const st = timeline(t);
+  const c = applyCapture(st.t);
+  render(st.t, st.tod, st.tube, parallaxFrom(c.x, c.y));
+};
+
+/* ------------------------------------------------------------------ live mode */
+const CYCLE = DUR + 1.6 + 2.4;  // demo, a night rest, then dawn back to day
+let userPower = null;            // null = follow the cycle; otherwise { on, at }
+let userTod = null;              // null = follow the cycle; otherwise a held time of day
+let t0 = performance.now();
+const ptr = { x: 0, y: 0, sx: 0, sy: 0, has: false };
+function liveState(now) {
+  const lt = now % CYCLE;
+  let tod, tube;
+  if (lt < DUR) { const s = timeline(lt); tod = s.tod; tube = s.tube; }
+  else if (lt < DUR + 1.6) { tod = 1; tube = tubeOff(); }
+  else { tod = 1 - sstep5(DUR + 1.6, CYCLE, lt); tube = tubeOff(); }
+  if (userTod !== null) tod = userTod;
+  if (userPower) tube = userPower.on ? powerOnState(now - userPower.at) : powerOffState(now - userPower.at);
+  return { tod, tube, lt };
+}
+function tubeIsOn(now) {
+  if (userPower) return userPower.on;
+  const lt = now % CYCLE;
+  return lt >= T_ON && lt < T_OFF;
+}
+function togglePower(e) {
+  if (manual) return;
+  if (e) e.stopPropagation();
+  const now = (performance.now() - t0) / 1000;
+  userPower = { on: !tubeIsOn(now), at: now };
+}
+hitEl.addEventListener('click', togglePower);
+hitEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+let drag = null;
+sceneEl.addEventListener('pointerdown', (e) => {
+  if (manual || e.target.closest('a') || e.target === hitEl) return;
+  const now = (performance.now() - t0) / 1000;
+  drag = { x: e.clientX, tod: liveState(now).tod, id: e.pointerId };
+  sceneEl.setPointerCapture(e.pointerId);
+});
+sceneEl.addEventListener('pointermove', (e) => {
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.has = true;
+  if (!drag) return;
+  userTod = clamp(drag.tod + (e.clientX - drag.x) / (L.vw * 0.6), 0, 1);
+});
+const endDrag = (e) => { if (drag && sceneEl.hasPointerCapture(drag.id)) sceneEl.releasePointerCapture(drag.id); drag = null; };
+sceneEl.addEventListener('pointerup', endDrag);
+sceneEl.addEventListener('pointercancel', endDrag);
+window.addEventListener('keydown', (e) => {
+  if (manual) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const now = (performance.now() - t0) / 1000;
+    const cur = userTod !== null ? userTod : liveState(now).tod;
+    userTod = clamp(cur + (e.key === 'ArrowRight' ? 0.05 : -0.05), 0, 1);
+  }
+});
+
+let lastNow = performance.now();
+function tick(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastNow) / 1000); lastNow = nowMs;
+  if (!manual && texturesReady) {
+    const now = (nowMs - t0) / 1000;
+    const st = liveState(now);
+    // springy parallax toward the pointer
+    const tx = ptr.has ? ptr.x : L.vw / 2, ty = ptr.has ? ptr.y : L.vh / 2;
+    const k = 1 - Math.exp(-dt * 5);
+    ptr.sx += (tx - ptr.sx) * k; ptr.sy += (ty - ptr.sy) * k;
+    render(now, st.tod, st.tube, parallaxFrom(ptr.sx, ptr.sy));
+  }
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', () => { layout(); if (manual) window.__seek(lastSeek); });
+
+/* ------------------------------------------------------------------ boot */
+layout();
+ptr.sx = L.vw / 2; ptr.sy = L.vh / 2;
+Promise.all([loadImage('assets/hill.webp'), loadImage('assets/crt.webp')]).then(([h, c]) => {
+  texHill = loadTexture(h); texCrt = loadTexture(c);
+  texturesReady = true;
+  layout();
+  if (IS_CAPTURE) window.__seek(0); else render(0, 0, tubeOff(), [0, 0]);
+  t0 = performance.now();
+  requestAnimationFrame(tick);
+});
+})();
+</script>
+</body>
+</html>

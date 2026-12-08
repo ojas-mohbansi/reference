@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horologia Codex · Equus Solaris (1784)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23efe9dd'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='%23b8582a' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%231e1c19'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper: #efe9dd;
+      --paper-lift: #f4efe5;
+      --card: #f7f3ea;
+      --card-hi: #fbf8f2;
+      --rule: #ddd4c3;
+      --rule-soft: rgba(120, 104, 78, 0.16);
+      --rule-strong: #cbbfa9;
+      --ink: #1e1c19;
+      --ink-2: #4f493f;
+      --ink-3: #857b6b;
+      --ink-4: #a89d8b;
+      --accent: #b8582a;
+      --accent-deep: #9c4720;
+      --accent-wash: rgba(184, 88, 42, 0.075);
+      --serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      --mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--paper); color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: 'cv11', 'ss01';
+      user-select: none;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    body.is-capture, body.is-capture * { cursor: none !important; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 212px minmax(560px, 1fr) 372px;
+      width: 100vw; height: 100vh;
+    }
+
+    /* ---------- tiny shared type ---------- */
+    .mono-label {
+      font-family: var(--mono); font-size: 9.5px; font-weight: 500;
+      letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3);
+    }
+
+    /* ================= LEFT RAIL ================= */
+    .rail {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100vh; padding: 30px 18px 20px 22px;
+      border-right: 1px solid var(--rule);
+      position: relative; z-index: 4;
+    }
+    .brand-title {
+      font-family: var(--serif); font-size: 29px; line-height: 0.98; letter-spacing: -0.012em; color: var(--ink);
+    }
+    .brand-sub { margin-top: 7px; }
+    .nav { margin-top: 30px; display: flex; flex-direction: column; gap: 1px; }
+    .nav-item {
+      position: relative; display: grid; grid-template-columns: 18px 1fr; column-gap: 12px; align-items: start;
+      width: 100%; padding: 7px 8px 7px 10px; text-align: left; border-radius: 3px;
+      transition: background-color .2s ease;
+    }
+    .nav-item:hover { background: rgba(30, 28, 25, 0.035); }
+    .nav-item::before {
+      content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1.5px; border-radius: 1px;
+      background: var(--accent); opacity: 0; transform: scaleY(.4); transition: opacity .25s ease, transform .35s var(--ease-out);
+    }
+    .nav-item.is-active { background: var(--accent-wash); }
+    .nav-item.is-active::before { opacity: 1; transform: none; }
+    .nav-ico { width: 16px; height: 16px; margin-top: 1px; color: var(--ink-3); }
+    .nav-item.is-active .nav-ico { color: var(--accent); }
+    .nav-name { display: block; font-size: 13px; font-weight: 450; line-height: 18px; color: var(--ink-2); letter-spacing: -0.003em; }
+    .nav-item.is-active .nav-name { color: var(--ink); font-weight: 500; }
+    .nav-count { display: block; margin-top: 1px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; color: var(--ink-4); }
+    .nav-item.is-active .nav-count { color: var(--accent); }
+
+    .essay {
+      display: block; width: 100%; text-align: left; padding: 13px 13px 14px 15px;
+      background: var(--card); border: 1px solid var(--rule); border-left: 1.5px solid var(--accent); border-radius: 2px;
+      transition: border-color .2s ease, background-color .2s ease;
+    }
+    .essay:hover { background: var(--card-hi); }
+    .essay-img { width: 100%; aspect-ratio: 4 / 3; margin: 10px 0 11px; overflow: hidden; border-radius: 1px; background: #e2d9c8; }
+    .essay-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease-out); }
+    .essay:hover .essay-img img { transform: scale(1.035); }
+    .essay-title { font-family: var(--serif); font-size: 20px; line-height: 1.04; letter-spacing: -0.006em; color: var(--ink); }
+    .essay-meta { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
+    .essay-link {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+      border-bottom: 1px solid var(--rule-strong); padding-bottom: 2px;
+    }
+
+    /* ================= STAGE ================= */
+    .stage { position: relative; height: 100vh; overflow: hidden; cursor: grab; touch-action: none; }
+    .stage.is-dragging { cursor: grabbing; }
+    #turntable { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+    .tabs { position: absolute; top: 24px; left: 26px; z-index: 6; display: flex; gap: 10px; }
+    .tab {
+      position: relative; width: 150px; height: 118px; padding: 9px 10px 11px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      background: rgba(248, 244, 236, 0.72); border: 1px solid var(--rule); border-radius: 2px;
+      transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+    }
+    .tab:hover { background: rgba(251, 248, 242, 0.95); border-color: var(--rule-strong); }
+    .tab.is-active { background: var(--card-hi); border-color: var(--accent); box-shadow: 0 1px 0 rgba(30, 28, 25, 0.03), 0 10px 24px -14px rgba(60, 40, 20, 0.28); }
+    .tab-idx { position: absolute; top: 8px; left: 9px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--ink-4); }
+    .tab.is-active .tab-idx { color: var(--accent); }
+    .tab-img { width: 92px; height: 54px; object-fit: contain; display: block; margin-bottom: 8px; filter: drop-shadow(0 3px 3px rgba(60, 42, 20, 0.16)); }
+    .tab-name { font-family: var(--serif); font-size: 16px; line-height: 1; color: var(--ink); letter-spacing: -0.004em; }
+    .tab-latin { margin-top: 3px; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 1; color: var(--ink-3); }
+
+    .hints {
+      position: absolute; top: 30px; right: 30px; z-index: 6; display: flex; align-items: center; gap: 9px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em; color: var(--ink-3);
+    }
+    .hints svg { width: 13px; height: 13px; color: var(--ink-3); }
+    .hints .sep { color: var(--ink-4); }
+    .reset { font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em; color: var(--ink-2); border-bottom: 1px solid var(--rule-strong); padding-bottom: 1px; transition: color .2s, border-color .2s; }
+    .reset:hover { color: var(--accent); border-color: var(--accent); }
+
+    .dock { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: 7px; }
+    .tool {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 2px;
+      background: var(--card-hi); border: 1px solid var(--rule); color: var(--ink-2);
+      box-shadow: 0 1px 2px rgba(40, 30, 15, 0.04);
+      transition: background-color .2s, border-color .2s, color .2s, transform .15s;
+    }
+    .tool svg { width: 16px; height: 16px; }
+    .tool:hover { border-color: var(--rule-strong); color: var(--ink); }
+    .tool:active { transform: scale(.94); }
+    .tool.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 14px -6px rgba(184, 88, 42, 0.55); }
+    .tool.is-primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+    .tool.is-on { border-color: var(--accent); color: var(--accent); }
+    .tool.is-spinning svg { animation: spin 3.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pins { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+    .pins.is-on { opacity: 1; }
+    .pin { position: absolute; display: flex; align-items: center; gap: 8px; transform: translate(-5px, -50%); }
+    .pin i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(251, 248, 242, 0.9), 0 0 0 4px rgba(184, 88, 42, 0.35); }
+    .pin span { font-family: var(--mono); font-size: 10px; letter-spacing: 0.02em; color: var(--ink); background: rgba(251, 248, 242, 0.9); padding: 3px 6px; border-radius: 2px; }
+
+    .scale { position: absolute; left: 26px; bottom: 30px; z-index: 6; pointer-events: none; display: flex; flex-direction: column; gap: 6px; }
+    .scale-rule { width: 72px; height: 6px; border-bottom: 1px solid var(--ink-3); position: relative; }
+    .scale-rule::before, .scale-rule::after { content: ''; position: absolute; bottom: -1px; width: 1px; height: 7px; background: var(--ink-3); }
+    .scale-rule::before { left: 0; } .scale-rule::after { right: 0; }
+    .scale-text { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; color: var(--ink-3); }
+
+    .foot { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .orbit {
+      display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--rule); border-radius: 2px;
+      background: rgba(251, 248, 242, 0.82); box-shadow: 0 1px 2px rgba(40, 30, 15, 0.04);
+    }
+    .orbit button { width: 30px; height: 28px; display: grid; place-items: center; color: var(--ink-3); transition: color .2s; }
+    .orbit button:hover { color: var(--accent); }
+    .orbit button svg { width: 13px; height: 13px; }
+    .orbit-val {
+      min-width: 70px; height: 28px; display: grid; place-items: center; padding: 0 10px;
+      border-left: 1px solid var(--rule-soft); border-right: 1px solid var(--rule-soft);
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.02em; color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .caption { font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.1; letter-spacing: -0.004em; color: #34302a; white-space: nowrap; pointer-events: none; }
+
+    /* ================= RIGHT INSPECTOR ================= */
+    .inspector { height: 100vh; padding: 20px 22px 22px 18px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 4; }
+    .topbar { display: flex; align-items: center; gap: 10px; }
+    .search {
+      flex: 1; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 11px;
+      background: var(--paper-lift); border: 1px solid var(--rule); border-radius: 3px;
+      font-size: 11.5px; color: var(--ink-4);
+    }
+    .search svg { width: 13px; height: 13px; color: var(--ink-3); flex: none; }
+    .icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 3px; color: var(--ink-2); transition: background-color .2s; }
+    .icon-btn:hover { background: rgba(30, 28, 25, 0.045); }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; background: #23201c; color: #efe9dd; display: grid; place-items: center; font-family: var(--serif); font-size: 13px; letter-spacing: 0.02em; }
+
+    .sheet {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+      background: var(--card); border: 1px solid var(--rule); border-radius: 2px;
+      padding: 20px 20px 16px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+    .sheet-tools { display: flex; gap: 2px; margin-right: -6px; }
+    .sheet-tools .icon-btn { width: 26px; height: 26px; color: var(--ink-3); }
+    .sheet-tools .icon-btn.is-saved { color: var(--accent); }
+    .sheet-tools .icon-btn.is-saved svg path { fill: currentColor; }
+
+    .title { margin-top: 12px; font-family: var(--serif); font-weight: 400; font-size: 52px; line-height: 0.92; letter-spacing: -0.022em; color: var(--ink); }
+    .latin { margin-top: 7px; font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 1.1; color: var(--ink-3); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .tag { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; color: var(--ink-2); padding: 4px 8px; border: 1px solid var(--rule); border-radius: 2px; background: rgba(251, 248, 242, 0.7); }
+    .desc { margin-top: 14px; font-size: 12.25px; line-height: 1.58; color: #3b362f; letter-spacing: -0.002em; }
+
+    .era { margin-top: 26px; }
+    .era-track { position: relative; height: 18px; }
+    .era-line { position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: var(--rule-strong); }
+    .era-tick { position: absolute; top: 6px; width: 1px; height: 7px; background: var(--rule-strong); }
+    .era-span { position: absolute; top: 8px; height: 3px; background: rgba(184, 88, 42, 0.18); }
+    .era-mark { position: absolute; top: 2px; width: 2px; height: 15px; background: var(--accent); transform: translateX(-1px); }
+    .era-year { position: absolute; top: -13px; transform: translateX(-50%); font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; color: var(--accent); }
+    .era-labels { display: flex; justify-content: space-between; margin-top: 5px; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-4); }
+
+    .block { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .rows { margin-top: 8px; }
+    .row { display: grid; grid-template-columns: 16px auto 1fr; align-items: center; column-gap: 9px; height: 27px; border-bottom: 1px solid var(--rule-soft); }
+    .row:last-child { border-bottom: 0; }
+    .row svg { width: 14px; height: 14px; color: var(--ink-3); }
+    .row-k { font-size: 11.75px; color: var(--ink-3); }
+    .row-v { text-align: right; font-size: 11.75px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.003em; }
+    .prov { margin-top: 9px; display: grid; grid-template-columns: 16px 1fr; column-gap: 9px; align-items: start; }
+    .prov svg { width: 14px; height: 14px; margin-top: 1px; color: var(--ink-3); }
+    .prov p { font-size: 11.75px; line-height: 1.5; color: #3b362f; }
+    .prov-view { margin-top: 8px; }
+
+    .closeup {
+      margin-top: auto; display: grid; grid-template-columns: 66px 1fr 14px; align-items: center; column-gap: 12px;
+      width: 100%; padding: 9px 12px 9px 9px; text-align: left;
+      background: var(--card-hi); border: 1px solid var(--rule); border-radius: 2px;
+      transition: border-color .2s ease, transform .3s var(--ease-out);
+    }
+    .closeup:hover { border-color: var(--rule-strong); }
+    .closeup:hover .chev { transform: translateX(2px); color: var(--accent); }
+    .closeup-img { width: 66px; height: 66px; border-radius: 1px; overflow: hidden; background: #e2d9c8; }
+    .closeup-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .closeup-title { font-family: var(--serif); font-size: 19px; line-height: 1; color: var(--ink); }
+    .closeup-desc { margin-top: 5px; font-size: 10.75px; line-height: 1.4; color: var(--ink-3); }
+    .chev { width: 14px; height: 14px; color: var(--ink-3); transition: transform .3s var(--ease-out), color .2s; }
+
+    /* ================= MODAL ================= */
+    .modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(28, 24, 19, 0.58); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+    .modal.is-open { opacity: 1; pointer-events: auto; }
+    .modal-card { width: min(560px, 88vw); background: var(--card-hi); border: 1px solid var(--rule); border-radius: 2px; padding: 14px; box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.45); transform: translateY(8px) scale(.985); transition: transform .45s var(--ease-out); }
+    .modal.is-open .modal-card { transform: none; }
+    .modal-img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 1px; }
+    .modal-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px 4px 4px; }
+    .modal-title { font-family: var(--serif); font-size: 26px; line-height: 1; }
+    .modal-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--ink-2); max-width: 400px; }
+    .modal-close { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; border: 1px solid var(--rule-strong); border-radius: 2px; }
+    .modal-close:hover { border-color: var(--ink); }
+
+    /* capture cursor (only with ?capture=1) */
+    #cursor { position: fixed; top: 0; left: 0; width: 40px; height: 40px; margin: -4.5px 0 0 -7px; z-index: 9999; pointer-events: none; display: none; will-change: transform; transform-origin: 7px 4.5px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.32)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+    body.is-capture #cursor { display: block; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- LEFT RAIL -->
+    <aside class="rail" aria-label="Archive navigation">
+      <div>
+        <div class="brand-title">Horologia<br />Codex</div>
+        <div class="brand-sub mono-label">Vienna · Vol. II</div>
+        <nav class="nav" id="nav">
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"><path d="M2.5 7.3 8 2.9l5.5 4.4v6.2H9.7V9.9H6.3v3.6H2.5z"/></svg>
+            <span><span class="nav-name">Home</span><span class="nav-count">Overview</span></span>
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"><path d="m8 2.3 1.6 3.6 3.9.4-2.9 2.6.8 3.9L8 10.8l-3.4 2 .8-3.9-2.9-2.6 3.9-.4z"/></svg>
+            <span><span class="nav-name">Featured</span><span class="nav-count">12 objects</span></span>
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><circle cx="8" cy="8.6" r="5.2"/><path d="M8 5.8v2.8l1.9 1.2M6.4 1.9h3.2M8 1.9v1.5"/></svg>
+            <span><span class="nav-name">Timepieces</span><span class="nav-count">38 objects</span></span>
+          </button>
+          <button class="nav-item is-active" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.9v1.8M8 12.3v1.8M1.9 8h1.8M12.3 8h1.8M3.7 3.7 5 5M11 11l1.3 1.3M12.3 3.7 11 5M5 11l-1.3 1.3"/><circle cx="8" cy="8" r="4.4" stroke-dasharray="1.4 1.6"/></svg>
+            <span><span class="nav-name">Automatons</span><span class="nav-count">14 objects</span></span>
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15"><circle cx="8" cy="8" r="1.7"/><ellipse cx="8" cy="8" rx="6.2" ry="2.6" transform="rotate(-22 8 8)"/><circle cx="13" cy="6" r=".95" fill="currentColor" stroke="none"/></svg>
+            <span><span class="nav-name">Orreries</span><span class="nav-count">9 objects</span></span>
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><rect x="2.4" y="4.4" width="11.2" height="7.6" rx=".8"/><path d="M5.2 6.8v3M7.1 6.8v3.6M9 6.8v2.6M10.9 6.8v3.2"/></svg>
+            <span><span class="nav-name">Music boxes</span><span class="nav-count">21 objects</span></span>
+          </button>
+          <button class="nav-item" type="button">
+            <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h7.2L13 5.3v8.2H3z"/><path d="M10 2.5v3h3M5.4 8.4h5.2M5.4 10.8h3.4"/></svg>
+            <span><span class="nav-name">Blueprints</span><span class="nav-count">46 sheets</span></span>
+          </button>
+        </nav>
+      </div>
+
+      <button class="essay" id="essayBtn" type="button">
+        <div class="mono-label">Featured essay</div>
+        <div class="essay-img"><img src="assets/automaton_closeup.jpg" alt="Macro detail of gilded brass gears meeting carved ivory" /></div>
+        <div class="essay-title">Gears beneath carved ivory.</div>
+        <div class="essay-meta">Inside Lindner’s 1784 escapement, plate by plate.</div>
+        <span class="essay-link">Read essay <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M1.5 5h7M5.8 2.3 8.5 5 5.8 7.7"/></svg></span>
+      </button>
+    </aside>
+
+    <!-- STAGE -->
+    <main class="stage" id="stage" aria-label="Interactive 360 degree turntable">
+      <canvas id="turntable"></canvas>
+
+      <div class="tabs" role="tablist" aria-label="Specimens">
+        <button class="tab" type="button" role="tab" aria-selected="false" data-key="owl">
+          <span class="tab-idx">01</span>
+          <img class="tab-img" src="assets/thumb_owl.png" alt="" />
+          <span class="tab-name">Clockwork Owl</span>
+          <span class="tab-latin">Noctua mechanica</span>
+        </button>
+        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-key="equus">
+          <span class="tab-idx">02</span>
+          <img class="tab-img" src="assets/thumb_equus.png" alt="" />
+          <span class="tab-name">Equus Solaris</span>
+          <span class="tab-latin">Machina equina</span>
+        </button>
+      </div>
+
+      <div class="hints">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M11.6 5.4A4.9 4.9 0 0 0 2.7 4.5M2.4 8.6a4.9 4.9 0 0 0 8.9.9"/><path d="M11.8 2.6v2.9H8.9M2.2 11.4V8.5h2.9"/></svg>
+        <span>Drag to turn</span><span class="sep">·</span><span>Scroll to zoom</span><span class="sep">·</span>
+        <button class="reset" id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <div class="dock" aria-label="Stage tools">
+        <button class="tool is-primary" id="spinBtn" type="button" title="Auto-rotate" aria-label="Auto-rotate" aria-pressed="false">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 6.6A5.4 5.4 0 0 0 3.6 5"/><path d="M13.4 3.4v3.3h-3.3"/><path d="M2.8 9.4a5.4 5.4 0 0 0 9.6 1.6"/><path d="M2.6 12.6V9.3h3.3"/></svg>
+        </button>
+        <button class="tool" id="zoomInBtn" type="button" title="Zoom in" aria-label="Zoom in">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="7" cy="7" r="4.4"/><path d="m10.3 10.3 3.3 3.3M7 5v4M5 7h4"/></svg>
+        </button>
+        <button class="tool" id="zoomOutBtn" type="button" title="Fit to stage" aria-label="Fit to stage">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+        </button>
+        <button class="tool" id="pinsBtn" type="button" title="Mechanism notes" aria-label="Mechanism notes" aria-pressed="false">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4"/></svg>
+        </button>
+      </div>
+
+      <div class="pins" id="pins" aria-hidden="true">
+        <div class="pin" data-fx="0.50" data-fy="0.44"><i></i><span>Fusee &amp; 42-gear train</span></div>
+        <div class="pin" data-fx="0.72" data-fy="0.27"><i></i><span>Carved ivory crest</span></div>
+        <div class="pin" data-fx="0.685" data-fy="0.615"><i></i><span>Cam-driven foreleg</span></div>
+      </div>
+
+      <div class="scale"><div class="scale-rule" id="scaleRule"></div><span class="scale-text">10 cm</span></div>
+
+      <div class="foot">
+        <div class="orbit">
+          <button type="button" id="stepLeft" aria-label="Turn left 30 degrees"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 5.4A4.6 4.6 0 1 1 2.6 8.6"/><path d="M2.6 2.4v3.1h3.1"/></svg></button>
+          <span class="orbit-val" id="angle">360° · +90°</span>
+          <button type="button" id="stepRight" aria-label="Turn right 30 degrees"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.8 5.4A4.6 4.6 0 1 0 11.4 8.6"/><path d="M11.4 2.4v3.1H8.3"/></svg></button>
+        </div>
+        <p class="caption" id="caption">Wind the mainspring, and forty-two gears wake in silence.</p>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector" aria-label="Specimen record">
+      <div class="topbar">
+        <div class="search"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="m9 9 3 3"/></svg><span>Search makers, eras, mechanisms</span></div>
+        <button class="icon-btn" type="button" aria-label="Notifications"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.1 1.2H2.9z"/><path d="M6.6 13.8a1.5 1.5 0 0 0 2.8 0"/></svg></button>
+        <div class="avatar" aria-hidden="true">HC</div>
+      </div>
+
+      <section class="sheet">
+        <div class="sheet-head">
+          <span class="mono-label" id="recEyebrow">Automaton · Object HC-1784.02</span>
+          <div class="sheet-tools">
+            <button class="icon-btn" id="saveBtn" type="button" aria-label="Save to collection" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4.3 2.5h7.4v11L8 10.9l-3.7 2.6z"/></svg></button>
+            <button class="icon-btn" id="expandBtn" type="button" aria-label="Open close-up plate"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 6.2V2.6h3.6M13.4 9.8v3.6H9.8M9.8 2.6h3.6v3.6M6.2 13.4H2.6V9.8"/></svg></button>
+          </div>
+        </div>
+
+        <h1 class="title" id="recTitle">Equus Solaris</h1>
+        <div class="latin" id="recLatin">Machina equina horologia</div>
+        <div class="tags" id="recTags"></div>
+        <p class="desc" id="recDesc"></p>
+
+        <div class="era" aria-label="Period">
+          <div class="era-track" id="eraTrack">
+            <div class="era-line"></div>
+            <div class="era-span" style="left: 20%; width: 26.67%"></div>
+            <div class="era-tick" style="left: 0"></div>
+            <div class="era-tick" style="left: 20%"></div>
+            <div class="era-tick" style="left: 46.67%"></div>
+            <div class="era-tick" style="left: 86.67%"></div>
+            <div class="era-tick" style="left: calc(100% - 1px)"></div>
+            <div class="era-mark" id="eraMark" style="left: 56%"><span class="era-year" id="eraYear">1784</span></div>
+          </div>
+          <div class="era-labels"><span>Baroque</span><span>Rococo</span><span>Neoclassical</span></div>
+        </div>
+
+        <div class="block">
+          <div class="mono-label">Key specs</div>
+          <div class="rows" id="recSpecs"></div>
+        </div>
+
+        <div class="block">
+          <div class="mono-label">Provenance</div>
+          <div class="prov">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.6 8 2.4l6 3.2M3.2 6.4v5.6M6.4 6.4v5.6M9.6 6.4v5.6M12.8 6.4v5.6M2 13.6h12"/></svg>
+            <p id="recProv"></p>
+          </div>
+          <div class="prov prov-view">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.2s4.4-4.3 4.4-7.6a4.4 4.4 0 0 0-8.8 0c0 3.3 4.4 7.6 4.4 7.6z"/><circle cx="8" cy="6.6" r="1.5"/></svg>
+            <p id="recView"></p>
+          </div>
+        </div>
+
+        <button class="closeup" id="closeupBtn" type="button">
+          <span class="closeup-img"><img id="closeupImg" src="assets/detail_barrel.jpg" alt="Close-up of the gear train inside the barrel" /></span>
+          <span>
+            <span class="closeup-title" style="display:block">Close-up detail</span>
+            <span class="closeup-desc" id="closeupDesc" style="display:block">Fusee train and blued pivots behind the ivory girth plate.</span>
+          </span>
+          <svg class="chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 2.5 4.5 4.5L5 11.5"/></svg>
+        </button>
+      </section>
+    </aside>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <img class="modal-img" id="modalImg" src="assets/detail_barrel.jpg" alt="" />
+      <div class="modal-foot">
+        <div>
+          <div class="modal-title" id="modalTitle">Escapement &amp; ivory girth</div>
+          <p class="modal-note" id="modalNote">Hand-filed brass arbors and blued steel pivots behind a carved ivory plate. Atelier Lindner, Vienna, 1784.</p>
+        </div>
+        <button class="modal-close" id="modalClose" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <svg id="cursor" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path d="M7 4.5 31.5 21.8l-11.1 1.6 4.4 9.8-4.7 2.2-4.4-9.9-7.5 6.3z" fill="#fff" stroke="#000" stroke-width="2.4" stroke-linejoin="round" />
+  </svg>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ---------------- constants ---------------- */
+    const N = 120;                 // turntable frames, 3 degrees apart (frame 0 = right profile)
+    const DEG = 360 / N;
+    const DUR = 7.4;               // capture timeline length (s)
+    const FRAME_SRC = (i) => `assets/turn/t${String(i).padStart(3, '0')}.webp`;
+    // where the specimen sits inside each square frame (fractions of the frame side)
+    const HOOF_Y = 0.927, AXIS_X = 0.506, PIVOT_Y = 0.62;
+
+    const params = new URLSearchParams(location.search);
+    const isCapture = params.get('capture') === '1';
+    if (isCapture) document.body.classList.add('is-capture');
+
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage'), canvas = $('turntable');
+    // WebGL2 warps the two neighbouring photographs toward the in-between angle; plain 2D canvas is the fallback
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: isCapture });
+    const ctx = gl ? null : canvas.getContext('2d');
+    const angleEl = $('angle'), scaleRule = $('scaleRule'), pinsEl = $('pins'), cursorEl = $('cursor');
+
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const wrap = (f) => ((f % N) + N) % N;
+    const smooth = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    /* ---------------- catalogue records ---------------- */
+    const ICON = {
+      height: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><path d="M8 2v12M5.6 4.2 8 1.9l2.4 2.3M5.6 11.8 8 14.1l2.4-2.3"/></svg>',
+      weight: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"><path d="M4.4 6h7.2l1.6 7.6H2.8z"/><circle cx="8" cy="3.9" r="1.6"/></svg>',
+      gear: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><circle cx="8" cy="8" r="3.4"/><circle cx="8" cy="8" r="1.1"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9 5 5M11 11l1.1 1.1M12.1 3.9 11 5M5 11l-1.1 1.1"/></svg>',
+      maker: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 2.6 13.4 5.4 6.2 12.6l-3.4.6.6-3.4z"/><path d="M9.2 4l2.8 2.8"/></svg>',
+      clock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.8V8l2.2 1.4"/></svg>',
+    };
+    const RECORDS = {
+      equus: {
+        eyebrow: 'Automaton · Object HC-1784.02', title: 'Equus Solaris', latin: 'Machina equina horologia',
+        tags: ['Automaton', 'Brass & ivory', 'Key-wound'],
+        desc: 'Commissioned for an imperial Viennese Kunstkammer, Equus Solaris pairs a gilded brass chassis with hand-carved relief ivory plates. A concealed key-wound fusee drives forty-two gearwheels that lift the stride and turn the neck.',
+        specs: [['height', 'Height', '48 cm'], ['weight', 'Weight', '14.2 kg'], ['gear', 'Mechanism', '42 brass gears'], ['clock', 'Run time', '6 min per winding'], ['maker', 'Maker', 'Atelier Lindner, Vienna']],
+        prov: 'Habsburg Mechanical Cabinet, 1784–1891. Transferred to the Horologia Codex Archive, Vienna.',
+        onview: 'On view in Gallery IV, case 12',
+        caption: 'Wind the mainspring, and forty-two gears wake in silence.', year: 1784,
+      },
+      owl: {
+        eyebrow: 'Automaton · Object HC-1776.01', title: 'Clockwork Owl', latin: 'Noctua mechanica aurelia',
+        tags: ['Automaton', 'Gilded bronze', 'Fusee chain'],
+        desc: 'A companion cabinet piece to Equus Solaris. Twin verge escapements turn the head and lift the layered brass plumage on the hour, while a chest window shows the copper wheelwork at rest.',
+        specs: [['height', 'Height', '31 cm'], ['weight', 'Weight', '6.8 kg'], ['gear', 'Mechanism', '28 brass gears'], ['clock', 'Run time', '4 min per winding'], ['maker', 'Maker', 'K. Halden, Augsburg']],
+        prov: 'Augsburg Guild Treasury, 1776–1864. Paired with the Lindner collection in Vienna.',
+        onview: 'On view in Gallery IV, case 9',
+        caption: 'A single brass cam turns the gaze before the hour strikes.', year: 1776,
+      },
+    };
+    const ERA0 = 1700, ERA1 = 1850;
+
+    function fillRecord(key) {
+      const r = RECORDS[key];
+      $('recEyebrow').textContent = r.eyebrow;
+      $('recTitle').textContent = r.title;
+      $('recLatin').textContent = r.latin;
+      $('recTags').innerHTML = r.tags.map((t) => `<span class="tag">${t.replace('&', '&amp;')}</span>`).join('');
+      $('recDesc').textContent = r.desc;
+      $('recSpecs').innerHTML = r.specs.map(([ic, k, v]) => `<div class="row">${ICON[ic]}<span class="row-k">${k}</span><span class="row-v">${v}</span></div>`).join('');
+      $('recProv').textContent = r.prov;
+      $('recView').textContent = r.onview;
+      $('caption').textContent = r.caption;
+      $('eraMark').style.left = `${((r.year - ERA0) / (ERA1 - ERA0)) * 100}%`;
+      $('eraYear').textContent = String(r.year);
+    }
+
+    /* ---------------- assets ---------------- */
+    let fontsReady = false;
+    Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 5000))]).then(() => { fontsReady = true; });
+
+    const frames = new Array(N);
+    let loaded = 0, queued = 0;
+    function loadFrame(i, attempt) {
+      const img = new Image();
+      img.decoding = 'async';
+      frames[i] = img;
+      img.onload = () => {
+        loaded++;
+        if (i === 0 || i === Math.round(state.pos) % N) requestDraw();
+        pump();
+      };
+      img.onerror = () => {
+        if (attempt < 3) setTimeout(() => loadFrame(i, attempt + 1), 100 * (attempt + 1));
+        else pump();
+      };
+      img.src = attempt ? `${FRAME_SRC(i)}?r=${attempt}` : FRAME_SRC(i);
+    }
+    // load in an order that makes the viewer usable early: every 8th frame, then every 4th, 2nd, rest
+    const ORDER = [];
+    for (const step of [8, 4, 2, 1]) for (let i = 0; i < N; i += step) if (!ORDER.includes(i)) ORDER.push(i);
+    function pump() { if (queued < N) loadFrame(ORDER[queued++], 0); }
+    for (let k = 0; k < 6; k++) pump();
+
+    const owlImg = new Image();
+    owlImg.src = 'assets/owl.jpg';
+    owlImg.onload = () => requestDraw();
+    // optical flow from frame i to i+1: 12 x 10 tiles of 128 x 128, R = dx, G = dy in px of the 1536 px frame, 128 = still
+    const flowImg = new Image();
+    flowImg.src = 'assets/turn/flow.webp';
+    flowImg.onload = () => requestDraw();
+    const domImgs = Array.from(document.querySelectorAll('img'));
+    function framesReady() {
+      for (let i = 0; i < N; i++) { const im = frames[i]; if (!im || !im.complete || !im.naturalWidth) return false; }
+      return owlImg.complete && owlImg.naturalWidth > 0 && (!gl || (flowImg.complete && flowImg.naturalWidth > 0));
+    }
+    // nearest loaded frame (so early interaction never shows a blank)
+    function frameAt(i) {
+      const im = frames[i];
+      if (im && im.complete && im.naturalWidth) return im;
+      for (let d = 1; d < N / 2; d++) {
+        for (const j of [wrap(i - d), wrap(i + d)]) { const f = frames[j]; if (f && f.complete && f.naturalWidth) return f; }
+      }
+      return null;
+    }
+
+    /* ---------------- geometry ---------------- */
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      const r = stage.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+      needsDraw = true;
+    }
+    function frameRect(zoom) {
+      const F = Math.min(H * 0.80, W * 0.9);
+      const top = H * 0.858 - HOOF_Y * F;
+      const left = W * 0.5 - AXIS_X * F;
+      // zoom about a pivot low on the body so the hooves stay clear of the caption
+      const px = W * 0.5, py = top + PIVOT_Y * F;
+      return { x: px + (left - px) * zoom, y: py + (top - py) * zoom, s: F * zoom, F };
+    }
+
+    /* ---------------- render ---------------- */
+    const state = { pos: 0, target: 0, omega: 0, zoom: 1, targetZoom: 1, dragging: false, spin: false, easing: false, easeTo: 0, pins: false, specimen: 'equus', mix: 1, mixTarget: 1 };
+    let needsDraw = true;
+    function requestDraw() { needsDraw = true; }
+
+    /* WebGL2: the in-between of frames i and i+1 at fraction t samples frame i at uv - t*d and frame i+1 at
+       uv + (1-t)*d (d = precomputed flow i -> i+1) and blends them by t, so the head and legs travel instead of doubling */
+    const VS = `#version 300 es
+      in vec2 aPos; out vec2 vUv; uniform vec4 uRect; uniform vec2 uView;
+      void main() { vUv = aPos; vec2 p = uRect.xy + aPos * uRect.zw;
+        gl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0); }`;
+    const FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv; out vec4 o;
+      uniform sampler2D uA, uB, uFlow, uOwl;
+      uniform vec2 uTile; uniform float uT, uMix;
+      void main() {
+        vec2 q = clamp(vUv, vec2(0.5 / 128.0), vec2(1.0 - 0.5 / 128.0));
+        vec2 d = (texture(uFlow, uTile + q * vec2(1.0 / 12.0, 1.0 / 10.0)).rg * 255.0 - 128.0) / 1536.0;
+        vec4 h = mix(texture(uA, vUv - uT * d), texture(uB, vUv + (1.0 - uT) * d), uT);
+        o = mix(texture(uOwl, vUv), h, uMix);
+      }`;
+    let prog = null, U = {}, flowTex = null, owlTex = null;
+    const texCache = new Map();          // frame index -> mipmapped texture, least recently used first
+    const TEX_MAX = 12;
+    function makeTex(src, raw) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, raw ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (raw) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      else { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      return t;
+    }
+    function initGL() {
+      const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+      gl.bindAttribLocation(prog, 0, 'aPos'); gl.linkProgram(prog); gl.useProgram(prog);
+      for (const k of ['uRect', 'uView', 'uA', 'uB', 'uFlow', 'uOwl', 'uTile', 'uT', 'uMix']) U[k] = gl.getUniformLocation(prog, k);
+      gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1); gl.uniform1i(U.uFlow, 2); gl.uniform1i(U.uOwl, 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
+    function frameTex(i) {
+      let t = texCache.get(i);
+      if (t) { texCache.delete(i); texCache.set(i, t); return t; }
+      const im = frameAt(i);
+      if (!im) return null;
+      t = makeTex(im, false);
+      if (im === frames[i]) texCache.set(i, t);          // a stand-in for a frame still loading is not cached
+      while (texCache.size > TEX_MAX) { const [k, old] = texCache.entries().next().value; gl.deleteTexture(old); texCache.delete(k); }
+      return t;
+    }
+    function drawGL(r, m) {
+      if (!prog) initGL();
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const haveFlow = flowImg.complete && flowImg.naturalWidth > 0, haveOwl = owlImg.complete && owlImg.naturalWidth > 0;
+      if (haveFlow && !flowTex) flowTex = makeTex(flowImg, true);
+      if (haveOwl && !owlTex) owlTex = makeTex(owlImg, false);
+      const p = wrap(state.pos), i0 = Math.floor(p) % N, i1 = (i0 + 1) % N;
+      let t = p - Math.floor(p);
+      const ta = m > 0.001 ? frameTex(i0) : null;
+      if (!ta && !(owlTex && m < 0.999)) return;
+      const tb = t > 0.0005 && m > 0.001 ? frameTex(i1) : null;
+      if (!tb || !flowTex) t = 0;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ta || owlTex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tb || ta || owlTex);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, flowTex || ta || owlTex);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, owlTex || ta);
+      gl.uniform4f(U.uRect, r.x, r.y, r.s, r.s);
+      gl.uniform2f(U.uView, W, H);
+      gl.uniform2f(U.uTile, (i0 % 12) / 12, Math.floor(i0 / 12) / 10);
+      gl.uniform1f(U.uT, t);
+      gl.uniform1f(U.uMix, ta ? (owlTex ? m : 1) : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    function draw2D(r, m) {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingQuality = 'high';
+      if (m > 0.001) {
+        // without WebGL each 3-degree step is held as one photograph and only dissolves to the next across the middle
+        // 30% of the step, so the fast-moving head never shows a long double image
+        const p = wrap(state.pos);
+        const i0 = Math.floor(p), f = smooth((p - i0 - 0.35) / 0.3), i1 = (i0 + 1) % N;
+        const a = frameAt(i0);
+        if (a) {
+          ctx.globalAlpha = m;
+          ctx.drawImage(a, r.x, r.y, r.s, r.s);
+          const b = f > 0.002 ? frames[i1] : null;
+          if (b && b.complete && b.naturalWidth) { ctx.globalAlpha = m * f; ctx.drawImage(b, r.x, r.y, r.s, r.s); }
+        }
+      }
+      if (m < 0.999 && owlImg.complete && owlImg.naturalWidth) {
+        ctx.globalAlpha = 1 - m;
+        ctx.drawImage(owlImg, r.x, r.y, r.s, r.s);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function draw() {
+      needsDraw = false;
+      const r = frameRect(state.zoom);
+      const m = state.mix; // 1 = horse, 0 = owl
+      if (gl) drawGL(r, m); else draw2D(r, m);
+
+      // readouts
+      let yaw = Math.round(90 - wrap(state.pos) * DEG);
+      while (yaw > 180) yaw -= 360; while (yaw <= -180) yaw += 360;
+      angleEl.textContent = state.specimen === 'owl' ? '360° · still' : `360° · ${yaw > 0 ? '+' : yaw < 0 ? '−' : ''}${Math.abs(yaw)}°`;
+      // both specimens are photographed at one scale: the 48 cm horse spans 0.85 of the frame side
+      scaleRule.style.width = `${(10 * 0.85 * r.s / 48).toFixed(1)}px`;
+      // mechanism notes ride on the profile view only
+      const nearProfile = Math.max(0, 1 - Math.min(wrap(state.pos), N - wrap(state.pos)) / 2.5);
+      const pinAlpha = state.pins && state.specimen === 'equus' ? nearProfile : 0;
+      pinsEl.style.opacity = pinAlpha.toFixed(3);
+      if (pinAlpha > 0) {
+        for (const pin of pinsEl.children) {
+          pin.style.left = `${r.x + parseFloat(pin.dataset.fx) * r.s}px`;
+          pin.style.top = `${r.y + parseFloat(pin.dataset.fy) * r.s}px`;
+        }
+      }
+    }
+
+    /* ---------------- controls ---------------- */
+    function setSpin(on) { state.spin = on; $('spinBtn').classList.toggle('is-spinning', on); $('spinBtn').setAttribute('aria-pressed', String(on)); }
+    function easeTo(frame) {
+      frame = 2 * Math.round(frame / 2);
+      let d = wrap(frame) - wrap(state.pos);
+      if (d > N / 2) d -= N; if (d < -N / 2) d += N;
+      state.easeTo = state.pos + d; state.easing = true; state.omega = 0; setSpin(false);
+    }
+    function setPins(on) { state.pins = on; $('pinsBtn').classList.toggle('is-on', on); $('pinsBtn').setAttribute('aria-pressed', String(on)); if (on) easeTo(0); requestDraw(); }
+    function selectSpecimen(key) {
+      state.specimen = key; state.mixTarget = key === 'equus' ? 1 : 0;
+      document.querySelectorAll('.tab').forEach((t) => { const on = t.dataset.key === key; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', String(on)); });
+      fillRecord(key); setSpin(false); state.targetZoom = 1; requestDraw();
+    }
+    const modal = $('modal');
+    function openModal(kind) {
+      if (kind === 'essay') {
+        $('modalImg').src = 'assets/automaton_closeup.jpg';
+        $('modalTitle').textContent = 'Gears beneath carved ivory';
+        $('modalNote').textContent = 'How Lindner’s workshop hid a fusee and forty-two wheels inside a carved ivory body, plate by plate.';
+      } else {
+        $('modalImg').src = 'assets/detail_barrel.jpg';
+        $('modalTitle').textContent = 'Escapement & ivory girth';
+        $('modalNote').textContent = 'Hand-filed brass arbors and blued steel pivots behind a carved ivory plate. Atelier Lindner, Vienna, 1784.';
+      }
+      modal.classList.add('is-open');
+    }
+    const live = (fn) => (e) => { if (!manual) fn(e); };
+
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', live((e) => { e.stopPropagation(); selectSpecimen(t.dataset.key); })));
+    document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', live(() => { document.querySelectorAll('.nav-item').forEach((n) => n.classList.remove('is-active')); b.classList.add('is-active'); })));
+    $('resetBtn').addEventListener('click', live((e) => { e.stopPropagation(); easeTo(0); state.targetZoom = 1; }));
+    $('spinBtn').addEventListener('click', live((e) => { e.stopPropagation(); state.easing = false; setSpin(!state.spin); }));
+    $('zoomInBtn').addEventListener('click', live((e) => { e.stopPropagation(); state.targetZoom = clamp(state.targetZoom + 0.15, 1, 1.45); }));
+    $('zoomOutBtn').addEventListener('click', live((e) => { e.stopPropagation(); state.targetZoom = 1; }));
+    $('pinsBtn').addEventListener('click', live((e) => { e.stopPropagation(); setPins(!state.pins); }));
+    $('stepLeft').addEventListener('click', live((e) => { e.stopPropagation(); easeTo((state.easing ? state.easeTo : state.pos) - 10); }));
+    $('stepRight').addEventListener('click', live((e) => { e.stopPropagation(); easeTo((state.easing ? state.easeTo : state.pos) + 10); }));
+    $('saveBtn').addEventListener('click', live(() => { const on = $('saveBtn').classList.toggle('is-saved'); $('saveBtn').setAttribute('aria-pressed', String(on)); }));
+    $('essayBtn').addEventListener('click', live(() => openModal('essay')));
+    $('closeupBtn').addEventListener('click', live(() => openModal('detail')));
+    $('expandBtn').addEventListener('click', live(() => openModal('detail')));
+    $('modalClose').addEventListener('click', () => modal.classList.remove('is-open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('is-open'); });
+
+    // drag to turn: about 15.5 px of travel per 3-degree frame, dragging left brings the head round to face you
+    let lastX = 0, lastT = 0;
+    const PX_PER_FRAME = 15.5;
+    stage.addEventListener('pointerdown', (e) => {
+      if (manual || e.target.closest('button') || state.specimen !== 'equus') return;
+      state.dragging = true; state.easing = false; setSpin(false);
+      state.target = state.pos; state.omega = 0;
+      lastX = e.clientX; lastT = performance.now();
+      stage.classList.add('is-dragging'); stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (manual || !state.dragging) return;
+      const now = performance.now(), dt = Math.max(0.004, (now - lastT) / 1000);
+      const df = -(e.clientX - lastX) / PX_PER_FRAME;
+      lastX = e.clientX; lastT = now;
+      state.target += df;
+      state.omega = state.omega * 0.5 + clamp(df / dt, -90, 90) * 0.5;
+    });
+    const endDrag = () => { if (!state.dragging) return; state.dragging = false; stage.classList.remove('is-dragging'); };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('wheel', (e) => {
+      if (manual) return;
+      e.preventDefault();
+      const k = e.deltaMode === 1 ? 24 : 1;
+      state.targetZoom = clamp(state.targetZoom - e.deltaY * k * 0.0011, 1, 1.45);
+    }, { passive: false });
+    window.addEventListener('keydown', (e) => {
+      if (manual) return;
+      if (e.key === 'Escape') modal.classList.remove('is-open');
+      else if (e.key === 'ArrowLeft') easeTo((state.easing ? state.easeTo : state.pos) + 4);
+      else if (e.key === 'ArrowRight') easeTo((state.easing ? state.easeTo : state.pos) - 4);
+    });
+
+    /* ---------------- live loop ---------------- */
+    let manual = false, lastTs = 0;
+    function tick(ts) {
+      if (!manual) {
+        const dt = clamp(lastTs ? (ts - lastTs) / 1000 : 1 / 60, 0.001, 0.05);
+        lastTs = ts;
+        const before = state.pos, zBefore = state.zoom, mBefore = state.mix;
+        if (state.dragging) {
+          state.pos += (state.target - state.pos) * (1 - Math.exp(-14 * dt));
+        } else if (state.easing) {
+          state.pos += (state.easeTo - state.pos) * (1 - Math.exp(-6.5 * dt));
+          if (Math.abs(state.easeTo - state.pos) < 0.01) { state.pos = state.easeTo; state.easing = false; }
+        } else if (state.spin) {
+          state.pos += 4.5 * dt; // 13.5 degrees per second
+        } else if (Math.abs(state.omega) > 0.05) {
+          state.pos += state.omega * dt;               // weighted pedestal: velocity decays e^(-3.8 t)
+          state.omega *= Math.exp(-3.8 * dt);
+        } else {
+          state.omega = 0;
+          // settle on the nearest even frame: every even frame is a re-photographed keyframe, so the rest pose is always crisp
+          const goal = 2 * Math.round(state.pos / 2);
+          state.pos += (goal - state.pos) * (1 - Math.exp(-5 * dt));
+          if (Math.abs(goal - state.pos) < 0.002) state.pos = goal;
+        }
+        state.zoom += (state.targetZoom - state.zoom) * (1 - Math.exp(-9 * dt));
+        if (Math.abs(state.targetZoom - state.zoom) < 0.0005) state.zoom = state.targetZoom;
+        state.mix += (state.mixTarget - state.mix) * (1 - Math.exp(-7 * dt));
+        if (Math.abs(state.mixTarget - state.mix) < 0.002) state.mix = state.mixTarget;
+        if (needsDraw || state.pos !== before || state.zoom !== zBefore || state.mix !== mBefore) draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* ---------------- capture timeline (pure function of t) ---------------- */
+    // 0.00-0.80  rest on the right profile; cursor comes in onto the shoulder and presses at 0.78
+    // 0.80-2.70  drag right-to-left across the body: frame 0 -> 24 (72 degrees)
+    // 2.70-4.40  release; momentum coasts on past dead-front to frame 32 (-6 degrees) and settles
+    // 4.40-5.20  cursor drifts down to the near forefoot
+    // 5.20-6.50  two scroll ticks zoom the stage 1.00 -> 1.16; hold to 7.40
+    const T_PRESS = 0.8, T_REL = 2.7, F_REL = 24, F_END = 32, K = 2.6;
+    const COAST = F_END - F_REL;
+    const V_REL = COAST * K / (1 - Math.exp(-K * 1.7));    // release velocity (frames/s) so the coast ends on F_END
+    function hermite(s, y0, m0, y1, m1, h) {
+      const s2 = s * s, s3 = s2 * s;
+      return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1;
+    }
+    function capturePos(t) {
+      if (t <= T_PRESS) return 0;
+      if (t <= T_REL) return hermite((t - T_PRESS) / (T_REL - T_PRESS), 0, 0, F_REL, V_REL, T_REL - T_PRESS);
+      const tau = Math.min(t - T_REL, 1.7);
+      return F_REL + COAST * (1 - Math.exp(-K * tau)) / (1 - Math.exp(-K * 1.7));
+    }
+    function captureZoom(t) {
+      // two wheel notches, each eased like the live zoom spring
+      const a = smooth((t - 5.2) / 0.55), b = smooth((t - 5.85) / 0.6);
+      return 1 + 0.08 * a + 0.08 * b;
+    }
+    // cursor path in frame-relative coordinates (fx, fy of the square frame at zoom 1).
+    // While dragging, the hand moves exactly with the turn (15.5 px per frame), so the release is a real flick.
+    const FX0 = 0.70, FX_PER_FRAME = 15.5 / 720;
+    function captureCursor(t) {
+      let fx, fy, down = false;
+      if (t < T_PRESS) {
+        const s = smooth(t / 0.74); fx = lerp(0.97, FX0, s); fy = lerp(0.68, 0.46, s); down = t >= 0.78;
+      } else if (t <= T_REL) {
+        const p = capturePos(t) / F_REL;
+        fx = FX0 - F_REL * FX_PER_FRAME * p; fy = 0.46 - 0.035 * Math.sin(Math.PI * p) + 0.02 * p; down = true;
+      } else {
+        const fxRel = FX0 - F_REL * FX_PER_FRAME, v = V_REL * FX_PER_FRAME, k = 7;
+        const tau = t - T_REL;
+        fx = fxRel - v * (1 - Math.exp(-k * tau)) / k; fy = 0.48 + 0.01 * smooth(tau / 0.6);
+        if (t > 4.4) { const s = smooth((t - 4.4) / 0.85); fx = lerp(fx, 0.37, s); fy = lerp(fy, 0.78, s); }
+      }
+      return { fx, fy, down };
+    }
+
+    function seek(t) {
+      const tc = clamp(Number(t) || 0, 0, DUR);
+      modal.classList.remove('is-open');
+      state.pins = false; setSpin(false);
+      state.specimen = 'equus'; state.mix = state.mixTarget = 1;
+      state.pos = state.target = capturePos(tc);
+      state.omega = 0; state.easing = false;
+      state.zoom = state.targetZoom = captureZoom(tc);
+      const c = captureCursor(tc);
+      const sr = stage.getBoundingClientRect(), r = frameRect(1);
+      const vx = sr.left + r.x + c.fx * r.s, vy = sr.top + r.y + c.fy * r.s;
+      cursorEl.style.transform = `translate3d(${vx.toFixed(2)}px, ${vy.toFixed(2)}px, 0) scale(${c.down ? 0.9 : 1})`;
+      stage.classList.toggle('is-dragging', c.down);
+      draw();
+    }
+
+    fillRecord('equus');
+    window.__ready = () => Boolean(fontsReady && framesReady() && domImgs.every((im) => im.complete && im.naturalWidth > 0));
+    window.__seek = (t) => { manual = true; seek(t); };
+
+    window.addEventListener('resize', () => { resize(); if (manual) draw(); });
+    resize();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Forma — Interactive 3D &amp; Motion Design Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --emerald: #0D4132;
+    --emerald-deep: #092E23;
+    --cream: #F6F3EC;
+    --ink: #12221C;
+    --muted: #52665E;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: var(--emerald); color: #F7F5F0; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── FULL-BLEED MOUSE-TRACKING 3D CHARACTER STUDIO HERO ── */
+  .hero {
+    position: relative; width: 100%; height: 100vh; min-height: 760px;
+    background: var(--emerald); overflow: hidden; user-select: none;
+  }
+  canvas#gazeCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2;
+    will-change: transform;
+  }
+  /* Subtle seamless color blend on far-left edge so left copy reads cleanly across any ultrawide monitor */
+  .left-blend {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 46%; z-index: 5; pointer-events: none;
+    background: linear-gradient(90deg, rgba(13,65,50,0.88) 0%, rgba(13,65,50,0.52) 68%, rgba(13,65,50,0) 100%);
+  }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+    height: 82px; padding: 0 54px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #F7F5F0; text-decoration: none; }
+  nav { display: flex; gap: 30px; font-size: 15px; font-weight: 500; }
+  nav a { color: rgba(247,245,240,0.86); text-decoration: none; transition: color 0.2s; }
+  nav a:hover { color: #fff; }
+  .nav-cta {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(247,245,240,0.34);
+    background: rgba(255,255,255,0.08); color: #F7F5F0; text-decoration: none;
+    font: 600 13.5px/1 'DM Sans', sans-serif; backdrop-filter: blur(8px);
+  }
+
+  .studio-copy {
+    position: absolute; left: 56px; top: 50%; transform: translateY(-48%); z-index: 25;
+    max-width: 580px;
+  }
+  .intro-muted {
+    font-size: 18px; line-height: 1.5; color: rgba(247,245,240,0.56);
+    margin-bottom: 24px; font-weight: 400;
+  }
+  .intro-main {
+    font-size: 30px; line-height: 1.32; letter-spacing: -0.02em; font-weight: 500;
+    color: #F7F5F0; margin-bottom: 30px;
+  }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  .action-pill {
+    padding: 11px 20px; border-radius: 999px; border: none;
+    background: #F7F5F0; color: #0F2B21;
+    font: 600 14.5px/1 'DM Sans', sans-serif; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(5,24,18,0.28);
+    transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .action-pill:hover, .action-pill.hovered {
+    transform: translateY(-2px) scale(1.03); background: #FFFFFF;
+    box-shadow: 0 14px 28px rgba(5,24,18,0.38);
+  }
+  .action-pill.active { background: #E9C77B; color: #12221C; }
+  .reach-inline {
+    font-size: 14.5px; color: rgba(247,245,240,0.72); margin-left: 8px;
+  }
+  .reach-inline a { color: #F7F5F0; text-decoration: underline; text-underline-offset: 3px; }
+
+  .reply-box {
+    background: rgba(8, 36, 27, 0.72); border: 1px solid rgba(247,245,240,0.16);
+    border-radius: 12px; padding: 18px 22px; backdrop-filter: blur(12px);
+    font-size: 15px; line-height: 1.55; color: rgba(247,245,240,0.92);
+    max-width: 500px; min-height: 76px; transition: opacity 0.25s;
+  }
+  .reply-box strong { color: #E9C77B; font-weight: 600; }
+
+  .gaze-hint {
+    position: absolute; left: 56px; bottom: 34px; z-index: 25;
+    font-size: 13.5px; color: rgba(247,245,240,0.58);
+  }
+
+  /* Animated demo pointer cursor visible only during automated capture */
+  .demo-cursor {
+    position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none;
+    width: 26px; height: 26px; opacity: 0; will-change: transform, opacity;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.42));
+  }
+
+  /* ── COMPLETE STUDIO WEBSITE BELOW THE FOLD ── */
+  .paper-band { background: var(--cream); color: var(--ink); }
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 { font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 16px; }
+  .sec-lead { font-size: 17px; color: var(--muted); max-width: 540px; line-height: 1.6; margin-bottom: 52px; }
+
+  .work-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .work-card {
+    background: #fff; border-radius: 16px; padding: 32px;
+    border: 1px solid rgba(18,34,28,0.09); display: flex; flex-direction: column;
+  }
+  .work-tag { font-size: 13px; font-weight: 600; color: #0D4132; margin-bottom: 14px; }
+  .work-card h3 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+  .work-card p { font-size: 15px; color: var(--muted); line-height: 1.6; flex: 1; margin-bottom: 20px; }
+  .work-metric { padding-top: 16px; border-top: 1px solid rgba(18,34,28,0.08); font-size: 14px; font-weight: 600; color: var(--ink); }
+
+  .approach-band { background: var(--emerald-deep); color: #F7F5F0; }
+  .approach-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .approach-col { padding-top: 24px; border-top: 1px solid rgba(247,245,240,0.18); }
+  .approach-col h3 { font-size: 22px; font-weight: 600; margin-bottom: 10px; }
+  .approach-col p { font-size: 15px; color: rgba(247,245,240,0.72); line-height: 1.6; }
+
+  .contact-card {
+    background: #fff; border-radius: 18px; padding: 48px;
+    border: 1px solid rgba(18,34,28,0.1); display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center;
+  }
+  .field {
+    width: 100%; padding: 13px 16px; border-radius: 8px; border: 1px solid rgba(18,34,28,0.18);
+    font: 500 15px 'DM Sans', sans-serif; margin-bottom: 12px; background: var(--cream);
+  }
+  .send-btn {
+    width: 100%; padding: 15px; border-radius: 8px; border: none; background: var(--emerald); color: #fff;
+    font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  footer { background: #062119; color: rgba(247,245,240,0.62); padding: 48px; font-size: 14px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; }
+
+  @media (max-width: 960px) {
+    .work-grid, .approach-cols, .contact-card { grid-template-columns: 1fr; }
+    nav { display: none; }
+    .studio-copy { left: 24px; right: 24px; top: auto; bottom: 54px; transform: none; }
+    .intro-main { font-size: 22px; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<section class="hero" id="hero">
+  <canvas id="gazeCanvas" width="1440" height="900"></canvas>
+  <div class="left-blend"></div>
+
+  <header>
+    <a class="logo" href="#">Forma®</a>
+    <nav>
+      <a href="#work">Work</a>
+      <a href="#approach">Approach</a>
+      <a href="#contact">Openings</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="nav-cta" href="#contact">Start a project</a>
+  </header>
+
+  <div class="studio-copy">
+    <div class="intro-muted">
+      Hey there, meet Milo.<br/>
+      Forma's Creative Director &amp; Interactive Guide
+    </div>
+    <h1 class="intro-main">
+      Glad you stopped in. Good craft tends to find us. Now, what are we building?
+    </h1>
+    <div class="pill-row">
+      <button class="action-pill active" data-k="pitch">Pitch us an idea</button>
+      <button class="action-pill" data-k="work">See selected work</button>
+      <button class="action-pill" data-k="hello">Send a brief hello</button>
+      <button class="action-pill" data-k="how">How we operate</button>
+      <span class="reach-inline">Reach us <a href="#contact">hello@forma.studio</a></span>
+    </div>
+    <div class="reply-box" id="replyBox">
+      <strong>Milo:</strong> Move your cursor anywhere on screen — I track your pointer in real time across 120 Google Flow frames. Pick a button above or tell us what you want to launch.
+    </div>
+  </div>
+
+  <div class="gaze-hint">Move your cursor across the screen to guide Milo's gaze</div>
+
+  <svg class="demo-cursor" id="demoCursor" viewBox="0 0 24 24">
+    <path d="M4 2 L4 20 L9 15.5 L13.2 22 L15.6 20.6 L11.4 14.2 L18.5 14.2 Z" fill="#141816" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>
+</section>
+
+<div class="paper-band">
+  <section class="section" id="work">
+    <h2 class="sec-h2">Selected Interactive Launches</h2>
+    <p class="sec-lead">We pair custom 3D motion, Google Flow video pipelines, and 60 fps browser engineering for flagship product drops.</p>
+    <div class="work-grid">
+      <article class="work-card">
+        <div class="work-tag">Hardware · Stockholm</div>
+        <h3>Knurl Field Launch Film</h3>
+        <p>Interactive overhead anodized synthesizer with real rotating photographed encoders and live WebAudio sound engine.</p>
+        <div class="work-metric">3.4× preorder conversion lift</div>
+      </article>
+      <article class="work-card">
+        <div class="work-tag">Culinary · New York</div>
+        <h3>Sora Kitchen Vertical Drop</h3>
+        <p>One-continuous-shot vertical scroll noodle twirl dropping onto stoneware built from 120 Flow Omni 1.2 Flash frames.</p>
+        <div class="work-metric">68% average scroll completion</div>
+      </article>
+      <article class="work-card">
+        <div class="work-tag">Identity · Tokyo</div>
+        <h3>Miso &amp; Mochi Shoji System</h3>
+        <p>Spring-overshoot Japanese shutter interface with 38° rotating ceramic trays and live box builder.</p>
+        <div class="work-metric">Awwwards Site of the Day</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="approach-band" id="approach">
+    <div class="section">
+      <h2 class="sec-h2" style="color:#F7F5F0;">How We Build Living Interfaces</h2>
+      <p class="sec-lead" style="color:rgba(247,245,240,0.72);">No heavy bloated 3D bundles that choke mobile browsers. Just crisp studio art direction and frame-accurate motion.</p>
+      <div class="approach-cols">
+        <div class="approach-col">
+          <h3>Art-directed cinema capture</h3>
+          <p>We direct clean locked-off studio sweeps in Google Flow (Omni 1.2 Flash) with calibrated neutral lighting and exact color matching.</p>
+        </div>
+        <div class="approach-col">
+          <h3>Polar frame scrubbing</h3>
+          <p>120 predecoded JPEG frames paint directly to HTML5 Canvas on mouse or scroll input for zero-latency 60 fps bidirectional tracking.</p>
+        </div>
+        <div class="approach-col">
+          <h3>Zero-bloat production code</h3>
+          <p>Clean semantic HTML, tactile spring physics, instant load speed, and zero visual AI clichés.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="contact-card">
+      <div>
+        <h2 class="sec-h2" style="font-size:40px;">Tell Us What You're Launching</h2>
+        <p class="sec-lead" style="margin-bottom:0;">Two new client slots open for Q1. Share your product link, timeline, and ambition — Milo and our lead engineers respond within 24 hours.</p>
+      </div>
+      <div>
+        <input class="field" type="text" placeholder="Your name & studio" value="Maya Chen · Orbit Labs" />
+        <input class="field" type="email" placeholder="Email address" value="maya@orbitlabs.co" />
+        <input class="field" type="text" placeholder="What are we building?" value="Interactive product drop + Flow hero" />
+        <button class="send-btn" id="sendBrief">Send project brief</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="foot-row">
+    <strong style="color:#F7F5F0;">Forma® Studio</strong>
+    <span>© 2026 Forma Interactive · Copenhagen · Brooklyn · Tokyo</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const TOTAL_FRAMES = 120;
+  const canvas = document.getElementById('gazeCanvas');
+  const ctx = canvas.getContext('2d');
+  const demoCursor = document.getElementById('demoCursor');
+  const replyBox = document.getElementById('replyBox');
+  const pills = [...document.querySelectorAll('.action-pill')];
+
+  const REPLIES = {
+    pitch: '<strong>Milo:</strong> Drop your concept below — we turn raw ideas into living 60 fps launch sites in 3 weeks flat.',
+    work:  '<strong>Milo:</strong> Scroll down to explore our recent Flow-powered launches for Knurl Field, Stackhouse, and Miso & Mochi.',
+    hello: '<strong>Milo:</strong> Always down for a quick coffee or 15-minute Loom critique. Write us at hello@forma.studio.',
+    how:   '<strong>Milo:</strong> Fixed-scope sprints, zero account-manager telephone, direct access to our motion directors and engineers.'
+  };
+
+  pills.forEach((p) => p.onclick = () => {
+    pills.forEach((x) => x.classList.remove('active'));
+    p.classList.add('active');
+    replyBox.innerHTML = REPLIES[p.dataset.k];
+    if (p.dataset.k === 'work') document.getElementById('work').scrollIntoView({ behavior: 'smooth' });
+  });
+  document.getElementById('sendBrief').onclick = (e) => { e.target.textContent = 'Brief sent — Milo will reply within 24h'; };
+
+  // Preload all 120 Google Flow Omni 1.2 Flash 3D clay character gaze frames
+  const frames = new Array(TOTAL_FRAMES);
+  let loadedCount = 0;
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    const im = new Image();
+    im.onload = () => { loadedCount++; if (i === 0) drawFrame(0); };
+    im.src = `./assets/frames/frame_${String(i + 1).padStart(3, '0')}.jpg`;
+    frames[i] = im;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', () => { resize(); drawFrame(Math.round(curF)); });
+  resize();
+
+  function drawFrame(idx) {
+    const fi = ((Math.round(idx) % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
+    const im = frames[fi] || frames[0];
+    if (!im || !im.complete || !im.naturalWidth) return;
+    const cw = canvas.width, ch = canvas.height;
+    const ir = im.naturalWidth / im.naturalHeight;
+    const cr = cw / ch;
+    let dw, dh, dx, dy;
+    if (cr > ir) { dw = cw; dh = cw / ir; dx = 0; dy = (ch - dh) * 0.5; }
+    else { dh = ch; dw = ch * ir; dx = (cw - dw) * 0.5; dy = 0; }
+    ctx.drawImage(im, dx, dy, dw, dh);
+  }
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+
+  // Calibrated directly from our 16-frame Omni 1.2 Flash gaze map:
+  // frame 0/119 = CENTER | frame 24 = FAR LEFT | frame 34 = UP-LEFT | frame 48 = UP | frame 98 = DOWN-LEFT
+  function targetFrameForPointer(nx, ny) {
+    // Character's eyes sit at (0.685, 0.38) in viewport coordinates
+    const dx = clamp((nx - 0.685) / 0.56, -1.0, 0.35);
+    const dy = clamp((ny - 0.380) / 0.48, -1.0, 1.0);
+    const leftAmt = Math.max(0, -dx);
+    const dist = clamp(Math.hypot(leftAmt, dy), 0, 1);
+
+    let targetF = 0;
+    if (dy <= 0) {
+      // Upper arc: Center (0) -> Left (24) -> Up-Left (35) -> Straight Up (48)
+      const upRatio = (-dy) / (leftAmt + (-dy) + 0.001);
+      const edgeFrame = lerp(24, 48, upRatio);
+      targetF = edgeFrame * dist;
+    } else {
+      // Lower arc: Center (119) -> Down-Left (98) -> Low-Mid Left (82)
+      const downRatio = dy / (leftAmt + dy + 0.001);
+      const edgeFrame = lerp(84, 100, downRatio);
+      targetF = lerp(119, edgeFrame, dist);
+    }
+
+    // Subtle complementary 3D micro-shift so far-right mouse movement still feels alive & responsive
+    const shiftX = dx * 8;
+    const shiftY = dy * 5;
+    return { targetF, shiftX, shiftY };
+  }
+
+  let curF = 0, targetF = 0, curSX = 0, curSY = 0, tgtSX = 0, tgtSY = 0;
+
+  window.addEventListener('pointermove', (e) => {
+    if (CAPTURE) return;
+    const res = targetFrameForPointer(e.clientX / window.innerWidth, e.clientY / window.innerHeight);
+    targetF = res.targetF; tgtSX = res.shiftX; tgtSY = res.shiftY;
+  });
+
+  // Deterministic 8.4s cursor-tracking demo choreography for Chrome capture!
+  // Sweeps visible studio pointer: Center -> Far Left Headline -> Top Nav (Up!) -> Bottom-Left Pills (Down-Left!) -> Direct Eye Contact
+  const WAYPOINTS = [
+    { t: 0.0, x: 0.68, y: 0.38, pill: -1 }, // Direct eye contact
+    { t: 1.4, x: 0.14, y: 0.40, pill: -1 }, // Looks far left at headline
+    { t: 3.1, x: 0.44, y: 0.06, pill: -1 }, // Looks straight up at top nav!
+    { t: 5.0, x: 0.14, y: 0.66, pill:  0 }, // Looks down-left directly at "Pitch us an idea" pill!
+    { t: 6.4, x: 0.31, y: 0.66, pill:  1 }, // Glances across to "See selected work" pill!
+    { t: 8.4, x: 0.68, y: 0.38, pill: -1 }, // Returns smoothly to warm eye contact!
+  ];
+
+  window.__seek = (t) => {
+    const cyc = ((t % 8.4) + 8.4) % 8.4;
+    let a = WAYPOINTS[0], b = WAYPOINTS[1];
+    for (let i = 0; i < WAYPOINTS.length - 1; i++) {
+      if (cyc >= WAYPOINTS[i].t && cyc <= WAYPOINTS[i + 1].t) { a = WAYPOINTS[i]; b = WAYPOINTS[i + 1]; break; }
+    }
+    const segP = ease((cyc - a.t) / Math.max(0.01, b.t - a.t));
+    const nx = lerp(a.x, b.x, segP);
+    const ny = lerp(a.y, b.y, segP);
+
+    const res = targetFrameForPointer(nx, ny);
+    drawFrame(res.targetF);
+    canvas.style.transform = `translate3d(${res.shiftX.toFixed(1)}px, ${res.shiftY.toFixed(1)}px, 0) scale(1.03)`;
+
+    demoCursor.style.opacity = '1';
+    demoCursor.style.transform = `translate3d(${(nx * window.innerWidth).toFixed(1)}px, ${(ny * window.innerHeight).toFixed(1)}px, 0)`;
+
+    const activePill = segP > 0.65 ? b.pill : a.pill;
+    pills.forEach((p, idx) => p.classList.toggle('hovered', idx === activePill));
+  };
+  window.__ready = () => loadedCount >= TOTAL_FRAMES;
+
+  if (CAPTURE) {
+    window.__seek(0.0);
+  } else {
+    (function loop() {
+      let diff = targetF - curF;
+      if (diff > TOTAL_FRAMES / 2) diff -= TOTAL_FRAMES;
+      if (diff < -TOTAL_FRAMES / 2) diff += TOTAL_FRAMES;
+      curF = (curF + diff * 0.14 + TOTAL_FRAMES) % TOTAL_FRAMES;
+      curSX += (tgtSX - curSX) * 0.12;
+      curSY += (tgtSY - curSY) * 0.12;
+      drawFrame(curF);
+      canvas.style.transform = `translate3d(${curSX.toFixed(1)}px, ${curSY.toFixed(1)}px, 0) scale(1.03)`;
+      requestAnimationFrame(loop);
+    })();
+  }
+})();
+</script>
+</body>
+</html>

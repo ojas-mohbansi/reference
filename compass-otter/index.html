@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wayward · 404 · Uh-oh! This chart is lost</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23F0C764'/><circle cx='16' cy='16' r='9' fill='none' stroke='%232A2012' stroke-width='2.4'/><polygon points='16,9 19,16 16,23 13,16' fill='%23C45D14'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #FFFFFF;
+    color: #19140D;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Sunlit honey wall that settles into a white studio floor */
+  .stage-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 58% 44% at 50% 20%, rgba(255, 244, 204, 0.70) 0%, rgba(255, 238, 186, 0.18) 55%, transparent 78%),
+      radial-gradient(ellipse 90% 26% at 50% 80%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 45%, transparent 75%),
+      linear-gradient(180deg,
+        #F0C968 0%,
+        #F3D37F 20%,
+        #F6DD98 38%,
+        #F9E8BC 54%,
+        #FCF4DF 64%,
+        #FFFCF5 71%,
+        #FFFFFF 78%,
+        #FFFFFF 100%);
+  }
+
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+  }
+
+  .top-header {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    padding: 30px clamp(20px, 3.2vw, 46px) 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #2A2012;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .brand-icon { width: 26px; height: 26px; display: block; }
+
+  .brand-name {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .signin {
+    pointer-events: auto;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(42, 32, 18, 0.10);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    color: #2A2012;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(92, 64, 18, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: background 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .signin:hover { background: rgba(255, 255, 255, 0.9); transform: translateY(-1px); }
+
+  .bottom-copy {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(28px, 3.3vh);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0 24px;
+    pointer-events: none;
+  }
+
+  .headline {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: clamp(28px, 2.75vw, 42px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.032em;
+    color: #19140D;
+  }
+
+  .subcopy {
+    margin-top: 10px;
+    font-size: clamp(14.5px, 1.1vw, 16.5px);
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: -0.006em;
+    color: #6E655B;
+  }
+
+  .home-cta {
+    margin-top: 22px;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 46px;
+    padding: 0 22px 0 17px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #F9A64F 0%, #EC8429 100%);
+    color: #FFFFFF;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(150, 66, 0, 0.22),
+      0 10px 22px -8px rgba(214, 108, 18, 0.62),
+      0 2px 5px rgba(160, 84, 12, 0.16);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, filter 0.25s ease;
+  }
+
+  .home-cta svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .home-cta:hover, .home-cta.is-hover {
+    transform: translateY(-2px);
+    filter: brightness(1.03);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(150, 66, 0, 0.22),
+      0 14px 26px -8px rgba(214, 108, 18, 0.68),
+      0 3px 7px rgba(160, 84, 12, 0.18);
+  }
+
+  .home-cta:hover svg, .home-cta.is-hover svg { transform: translateX(-2px); }
+
+  .home-cta:active, .home-cta.is-press {
+    transform: translateY(0) scale(0.97);
+    filter: brightness(0.97);
+    transition-duration: 0.08s;
+  }
+
+  /* Scripted pointer for the recording mode only */
+  #capture-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 50px;
+    height: 50px;
+    pointer-events: none;
+    z-index: 99999;
+    display: none;
+    transform: translate3d(-140px, -140px, 0);
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.26));
+    will-change: transform;
+  }
+
+  body.is-capture #capture-cursor { display: block; }
+  body.is-capture .home-cta { transition: none; }
+  body.is-capture .home-cta svg { transition: none; }
+</style>
+</head>
+<body>
+  <div class="stage-bg" aria-hidden="true"></div>
+  <canvas id="scene" aria-label="A sea otter explorer holding a treasure map, its eyes following your pointer"></canvas>
+
+  <header class="top-header">
+    <a class="brand-mark" href="#home" id="brand-mark" aria-label="Wayward home">
+      <svg class="brand-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="11.2" stroke="#2A2012" stroke-width="2.5" />
+        <path d="M14 6.4 L17.0 14 L14 14 L11.0 14 Z" fill="#C45D14" />
+        <path d="M14 21.6 L17.0 14 L14 14 L11.0 14 Z" fill="#2A2012" />
+        <circle cx="14" cy="14" r="2.0" fill="#F2D27C" stroke="#2A2012" stroke-width="1.1" />
+      </svg>
+      <span class="brand-name">Wayward</span>
+    </a>
+    <button type="button" class="signin" id="signin-btn">Sign in</button>
+  </header>
+
+  <main class="bottom-copy">
+    <h1 class="headline">Uh-oh! This chart is lost</h1>
+    <p class="subcopy">We&rsquo;ll steer you back to familiar waters</p>
+    <button type="button" class="home-cta" id="home-cta">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.2 3.2 L5.4 8 L10.2 12.8" />
+      </svg>
+      <span>Take me home</span>
+    </button>
+  </main>
+
+  <svg id="capture-cursor" viewBox="0 0 50 50" width="50" height="50" aria-hidden="true">
+    <path d="M10.5 7.0 L10.5 38.8 L19.1 30.8 L24.8 42.4 L30.4 39.6 L24.7 28.0 L36.6 28.0 Z"
+      fill="#000000" stroke="#FFFFFF" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill" />
+  </svg>
+
+<script type="importmap">
+  { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (CAPTURE) document.body.classList.add('is-capture');
+
+// ---------------------------------------------------------------------------
+// Rig: every landmark of the otter image, in image pixels (otter.webp is 835 x 1624)
+// ---------------------------------------------------------------------------
+const RIG = {
+  size: [835, 1624],
+  visTop: 35, feetY: 1609, midX: 418,          // goggles top, feet line, body centre
+  head:   { mask: [418, 330, 400, 330], neck: [418, 682] },
+  depth:  { head: [418, 400, 330, 330], muzzle: [415, 529, 170, 112], nose: [413.5, 487, 62, 54], z: [1.0, 0.45, 0.25] },
+  earL:   { pivot: [140, 249], c: [90, 204], r: 64 },
+  earR:   { pivot: [695, 249], c: [734, 204], r: 64 },
+  browL:  [215, 235, 92, 40],
+  browR:  [593, 235, 92, 40],
+  tail:   { pivot: [140, 1486], c: [63, 1458], r: 95 },
+  feet:   [[213, 1606], [543, 1606]],
+  eyeMask:{ origin: [173.72, 320.79], size: [488.4, 155.4] },
+  // c = opening centre, half = opening half width, rx/ry = lid ellipse that encloses the opening
+  eyeL:   { c: [263.95, 396.74], half: 75.98, rx: 80.14, ry: 69.30, iris: 59.02, gain: 1.00, mirror: 1 },
+  eyeR:   { c: [570.14, 397.49], half: 75.73, rx: 79.03, ry: 67.78, iris: 59.90, gain: 0.93, mirror: -1 },
+  pupil: 0.579,
+};
+const PAD = 48;                                  // quad padding around the image for warps
+
+// ---------------------------------------------------------------------------
+// Renderer, two scenes: 3D numerals (perspective) + otter rig overlay (ortho, CSS px)
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.autoClear = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+
+const numScene = new THREE.Scene();
+const numCam = new THREE.PerspectiveCamera(22, 1, 1, 400);
+const ovScene = new THREE.Scene();
+const ovCam = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10);
+
+// ---- 3D "404": rounded heavy glyphs, extruded with soft pillow bevels -------
+function roundedPoly(Cls, pts, rad) {
+  const p = new Cls();
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a0 = pts[(i - 1 + n) % n], a1 = pts[i], a2 = pts[(i + 1) % n];
+    const r = Array.isArray(rad) ? rad[i] : rad;
+    const d1 = Math.hypot(a0[0] - a1[0], a0[1] - a1[1]);
+    const d2 = Math.hypot(a2[0] - a1[0], a2[1] - a1[1]);
+    const t1 = Math.min(r / d1, 0.45), t2 = Math.min(r / d2, 0.45);
+    const A = [a1[0] + (a0[0] - a1[0]) * t1, a1[1] + (a0[1] - a1[1]) * t1];
+    const B = [a1[0] + (a2[0] - a1[0]) * t2, a1[1] + (a2[1] - a1[1]) * t2];
+    if (i === 0) p.moveTo(A[0], A[1]); else p.lineTo(A[0], A[1]);
+    p.quadraticCurveTo(a1[0], a1[1], B[0], B[1]);
+  }
+  p.closePath();
+  return p;
+}
+function superellipse(Cls, cx, cy, a, b, n, seg) {
+  const p = new Cls();
+  for (let i = 0; i <= seg; i++) {
+    const t = (i / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    const x = cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+    const y = cy + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
+    if (i === 0) p.moveTo(x, y); else p.lineTo(x, y);
+  }
+  p.closePath();
+  return p;
+}
+function glyphFour() {
+  const s = roundedPoly(THREE.Shape, [
+    [0.1, 2.0], [4.8, 2.0], [4.8, 0], [7.1, 0], [7.1, 2.0], [7.7, 2.0], [7.7, 4.2], [7.1, 4.2], [7.1, 10], [4.5, 10], [0.1, 4.2],
+  ], [0.55, 0.3, 0.55, 0.55, 0.3, 0.45, 0.45, 0.3, 0.6, 0.9, 0.6]);
+  s.holes.push(roundedPoly(THREE.Path, [[2.736, 4.2], [4.8, 4.2], [4.8, 6.922]], 0.32));
+  return s;
+}
+function glyphZero() {
+  const s = superellipse(THREE.Shape, 3.85, 5, 3.85, 5, 2.55, 200);
+  s.holes.push(superellipse(THREE.Path, 3.85, 5, 1.55, 2.85, 2.35, 160));
+  return s;
+}
+const EXTRUDE = { depth: 2.2, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.36, bevelSegments: 12, curveSegments: 28, steps: 1 };
+const numMat = new THREE.MeshPhysicalMaterial({
+  color: 0xFFF9EE, roughness: 0.62, metalness: 0, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xFFE9B8), clearcoat: 0.05, clearcoatRoughness: 0.6,
+});
+const numGroup = new THREE.Group();
+numScene.add(numGroup);
+[[glyphFour(), 0], [glyphZero(), 8.6], [glyphFour(), 17.2]].forEach(([shape, x]) => {
+  const g = new THREE.ExtrudeGeometry(shape, EXTRUDE);
+  g.translate(x - 12.45, 0, -EXTRUDE.depth / 2);
+  const m = new THREE.Mesh(g, numMat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  numGroup.add(m);
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.ShadowMaterial({ color: 0x7A5414, opacity: 0.15 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(0, -0.36, 0);
+floor.receiveShadow = true;
+numGroup.add(floor);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+numScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+numScene.environmentIntensity = 0.42;
+const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xF2CB78, 2.2);
+const glow = new THREE.PointLight(0xFFF4DE, 260, 0, 2);
+glow.position.set(-11, 17, 15);
+numScene.add(glow);
+numScene.add(hemi);
+const key = new THREE.DirectionalLight(0xFFF8EC, 2.6);
+key.position.set(-5, 40, 13);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -17; key.shadow.camera.right = 17;
+key.shadow.camera.top = 15; key.shadow.camera.bottom = -8;
+key.shadow.camera.near = 10; key.shadow.camera.far = 70;
+key.shadow.radius = 18;
+key.shadow.blurSamples = 25;
+key.shadow.bias = -0.0004;
+numGroup.add(key);
+numGroup.add(key.target);
+key.target.position.set(0, 4, 0);
+const fill = new THREE.DirectionalLight(0xFFE7B5, 0.7);
+fill.position.set(18, 8, 14);
+numGroup.add(fill);
+
+// ---- Otter rig overlay -------------------------------------------------------
+const VERT = /* glsl */`
+  varying vec2 vUv;
+  void main() {
+    vUv = vec2(uv.x, 1.0 - uv.y);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const OTTER_FRAG = /* glsl */`
+  varying vec2 vUv;
+  uniform sampler2D uTex, uIris, uMask;
+  uniform vec2 uSize;
+  uniform vec4 uQuad;          // quad rect in image px (x, y, w, h)
+  uniform float uLod;
+  uniform vec2 uFeet, uBodyScale, uBodyT;
+  uniform float uLean;
+  uniform vec4 uTail; uniform float uTailR, uTailAng;
+  uniform vec4 uHeadMask; uniform vec2 uNeck, uHeadT, uYawPitch; uniform float uRoll;
+  uniform vec4 uDHead, uDMuzzle, uDNose; uniform vec3 uDepthZ;
+  uniform vec4 uEarL, uEarR; uniform float uEarRad; uniform vec2 uEarAng;
+  uniform vec4 uBrowL, uBrowR; uniform vec2 uBrowLift;
+  uniform vec4 uMaskRect;
+  uniform vec4 uEyeL, uEyeR;    // cx, cy, rx, ry
+  uniform vec4 uEyePL, uEyePR;  // sphere radius, iris angular radius, gain, mirror
+  uniform vec4 uGazeL, uGazeR;  // gaze dir xyz, pupil radius (fraction of iris)
+  uniform vec4 uCatchL, uCatchR;// catchlight soft-box half extents xy, key strength, fill strength
+  uniform vec2 uBlink;
+
+  vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+  float bump(vec2 p, vec4 e) { vec2 d = (p - e.xy) / e.zw; float k = max(0.0, 1.0 - dot(d, d)); return k * k; }
+
+  vec4 tex(vec2 s) {
+    vec2 uv = s / uSize;
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
+    return textureLod(uTex, uv, uLod);
+  }
+
+  vec2 warp(vec2 q) {
+    // whole body: lean around the feet, breathing scale, hop
+    vec2 v = rot(q - uFeet - uBodyT, -uLean) / uBodyScale;
+    vec2 s = uFeet + v;
+    // tail sway
+    float wt = 1.0 - smoothstep(0.5, 1.0, length((s - uTail.zw) / uTailR));
+    s = uTail.xy + rot(s - uTail.xy, -uTailAng * wt);
+    // head: translate, roll about the neck, depth parallax for yaw and pitch
+    float wh = 1.0 - smoothstep(0.82, 1.22, length((s - uHeadMask.xy) / uHeadMask.zw));
+    if (wh > 0.0) {
+      s -= uHeadT * wh;
+      s = uNeck + rot(s - uNeck, -uRoll * wh);
+      float z = uDepthZ.x * bump(s, uDHead) + uDepthZ.y * bump(s, uDMuzzle) + uDepthZ.z * bump(s, uDNose);
+      s -= uYawPitch * z * wh;
+      float wl = 1.0 - smoothstep(0.45, 1.0, length(s - uEarL.zw) / uEarRad);
+      s = uEarL.xy + rot(s - uEarL.xy, -uEarAng.x * wl);
+      float wr = 1.0 - smoothstep(0.45, 1.0, length(s - uEarR.zw) / uEarRad);
+      s = uEarR.xy + rot(s - uEarR.xy, -uEarAng.y * wr);
+      s.y += (uBrowLift.x * bump(s, uBrowL) + uBrowLift.y * bump(s, uBrowR)) * wh;
+    }
+    return s;
+  }
+
+  vec4 eye(vec2 s, vec4 E, vec4 P, vec4 G, vec4 C, float bl, float md) {
+    vec2 e = (s - E.xy) / E.zw;
+    float sq = sqrt(max(0.0, 1.0 - e.x * e.x));
+    float U = mix(-1.0, 0.62, bl) * sq;           // upper lid edge (rests on the enclosing ellipse)
+    float Lo = mix(1.0, 0.62, smoothstep(0.25, 1.0, bl)) * sq;   // lower lid edge (rises only in a real blink)
+    if (e.y < U) {                                 // upper lid: fur from above the lash crease slides down
+      float D = U + sq, off = min(D, 0.24), band = min(D, 0.3);
+      float sy = e.y >= -sq ? -sq - off - band * (U - e.y) / max(D, 1e-4)
+                            : e.y - (off + band) * max(0.0, 1.0 - (-sq - e.y) / 0.16);
+      vec4 f = tex(vec2(s.x, E.y + sy * E.w));
+      float edge = U - e.y;
+      float w = smoothstep(0.02, 0.18, bl);                     // open eye: the image's own lash line, untouched
+      vec3 c = f.rgb * (1.0 - w * 0.22 * (1.0 - smoothstep(0.0, 0.5, edge)));        // lid curls into shadow at the rim
+      c = mix(c, vec3(0.14, 0.08, 0.045) * f.a, w * 0.92 * (1.0 - smoothstep(0.01, 0.10, edge))); // soft lash line
+      return vec4(c, f.a);
+    }
+    if (e.y > Lo) {                                // lower lid rises a little
+      float D = sq - Lo, off = min(D, 0.06), band = min(D, 0.14);
+      float sy = e.y <= sq ? sq + off + band * (e.y - Lo) / max(D, 1e-4)
+                           : e.y + (off + band) * max(0.0, 1.0 - (e.y - sq) / 0.16);
+      vec4 f = tex(vec2(s.x, E.y + sy * E.w));
+      float edge = e.y - Lo;
+      vec3 c = mix(f.rgb, vec3(0.24, 0.15, 0.10) * f.a, smoothstep(0.30, 0.60, bl) * 0.7 * (1.0 - smoothstep(0.01, 0.08, edge)));
+      return vec4(c, f.a);
+    }
+    vec2 l = (s - E.xy) / P.x;
+    float z = sqrt(max(0.0, 1.0 - dot(l, l)));
+    vec3 n = vec3(l, z);
+    vec3 g = G.xyz;
+    float ca = clamp(dot(n, g), -1.0, 1.0);
+    float r = acos(ca) / P.y;
+    // sclera: warm off-white, lit as a sphere from the upper left, warmer toward its edges
+    const vec3 LD = vec3(-0.45, -0.53, 0.72);
+    float dif = clamp(dot(n, LD), 0.0, 1.0);
+    vec3 col = vec3(0.955, 0.922, 0.882) * P.z * mix(0.80, 1.03, dif);
+    col *= mix(vec3(1.0), vec3(0.985, 0.925, 0.89), smoothstep(0.30, 0.90, length(l)));
+    col *= 1.0 - 0.10 * (1.0 - smoothstep(1.0, 1.15, r));          // soft limbal shadow on the white
+    if (r < 1.08) {
+      vec3 t1 = normalize(vec3(g.z, 0.0, -g.x));
+      vec3 t2 = cross(g, t1);
+      vec3 nd = n - g * ca;
+      float th = atan(dot(nd, t2), dot(nd, t1));
+      float p = G.w;
+      float rt = 0.579 + max(r - p, 0.0) / (1.0 - p) * (1.0 - 0.579);
+      vec3 ic = texture(uIris, 0.5 + 0.5 * 0.9709 * rt * vec2(cos(th) * P.w, sin(th))).rgb;
+      ic *= mix(1.0, 0.48, smoothstep(0.76, 1.0, r));                // darker, wider limbal ring
+      vec2 v = (s - E.xy - P.x * g.xy) / (P.x * sin(P.y));
+      float side = dot(v, vec2(0.52, 0.85));                          // +1 on the side away from the key light
+      ic *= 0.78 + 0.24 * smoothstep(-0.9, 0.9, side);                // the iris sits in a shallow bowl
+      float ann = smoothstep(p - 0.02, p + 0.16, r) * (1.0 - smoothstep(0.66, 0.94, r));
+      ic += ic * vec3(0.26, 0.20, 0.06) * smoothstep(0.05, 0.85, side) * ann;   // faint caustic glow opposite the light
+      vec3 pupil = vec3(0.030, 0.019, 0.013) + vec3(0.07, 0.04, 0.015) * smoothstep(0.1, 0.9, dot(v, vec2(0.3, 0.95)));
+      ic = mix(pupil, ic, smoothstep(p - 0.025, p + 0.02, r));
+      col = mix(col, ic * mix(0.88, 1.0, dif), 1.0 - smoothstep(0.955, 1.045, r));
+    }
+    // occlusion: soft warm shadow from the upper lid and brow, a faint one at the lower lid
+    float t = e.y - U;                                               // depth below the upper lid (follows blinks)
+    float occ = 0.72 * pow(1.0 - smoothstep(0.0, 0.60, t), 1.4) + 0.14 * (1.0 - smoothstep(0.0, 1.1, t));
+    occ = max(occ, 0.28 * pow(1.0 - smoothstep(0.0, 0.26, Lo - e.y), 1.5));
+    col *= mix(vec3(1.0), vec3(0.50, 0.38, 0.31), occ);
+    // rim: feathers into a warm skin tone over ~9 px, darker at the top lash line, lighter at the lower lid
+    float rim = 0.92 * pow(1.0 - clamp(md * 12.0 / 9.0, 0.0, 1.0), 1.6);
+    vec3 rimTone = mix(vec3(0.30, 0.19, 0.13), vec3(0.47, 0.34, 0.26), smoothstep(-0.2, 0.7, e.y));
+    col = mix(col, rimTone, rim);
+    // cornea: a smaller sphere whose centre moves only 22% with the gaze, so reflections stay with the light
+    vec2 lc = l - 0.22 * g.xy;
+    float zc2 = 0.3844 - dot(lc, lc);                                // cornea radius 0.62 eyeball radii
+    if (zc2 > 0.0) {
+      vec3 nc = vec3(lc, sqrt(zc2)) / 0.62;
+      const vec3 HK = vec3(-0.4013, -0.4414, 0.8026);                 // key soft box, upper left
+      vec3 ax = normalize(vec3(HK.z, 0.0, -HK.x));
+      vec3 ay = cross(HK, ax);
+      vec2 tp = vec2(dot(nc, ax), dot(nc, ay)) / C.xy;
+      float box = pow(pow(abs(tp.x), 4.0) + pow(abs(tp.y), 4.0), 0.25);
+      float hk = (1.0 - smoothstep(0.78, 1.04, box)) * step(0.0, dot(nc, HK));
+      float gk = 1.0 - 0.28 * clamp(0.5 + 0.35 * (tp.x + tp.y), 0.0, 1.0);
+      float sheen = pow(max(dot(nc, HK), 0.0), 18.0) * 0.10;          // broad wet sheen around it
+      const vec3 HF = vec3(0.4986, 0.3390, 0.7978);                   // tiny fill highlight, lower right
+      float hf = 1.0 - smoothstep(0.035, 0.075, acos(clamp(dot(nc, HF), -1.0, 1.0)));
+      col = 1.0 - (1.0 - col) * (1.0 - sheen);
+      col = 1.0 - (1.0 - col) * (1.0 - hk * C.z * gk);
+      col = 1.0 - (1.0 - col) * (1.0 - hf * C.w);
+    }
+    return vec4(col, 1.0);
+  }
+
+  void main() {
+    vec2 q = uQuad.xy + vUv * uQuad.zw;
+    vec2 s = warp(q);
+    vec4 base = tex(s);
+    vec2 mUv = (s - uMaskRect.xy) / uMaskRect.zw;
+    if (mUv.x > 0.0 && mUv.y > 0.0 && mUv.x < 1.0 && mUv.y < 1.0) {
+      vec3 md = texture(uMask, mUv).rgb;
+      if (md.b > 0.003) {
+        bool left = s.x < 0.5 * (uEyeL.x + uEyeR.x);
+        vec4 E = left ? uEyeL : uEyeR;
+        float bl = left ? uBlink.x : uBlink.y;
+        vec2 e = (s - E.xy) / E.zw;
+        float sq = sqrt(max(0.0, 1.0 - e.x * e.x));
+        bool lid = e.y < mix(-1.0, 0.62, bl) * sq || e.y > mix(1.0, 0.62, smoothstep(0.25, 1.0, bl)) * sq;
+        float cov = lid ? md.b : md.r;
+        if (cov > 0.003) {
+          vec4 ec = left ? eye(s, uEyeL, uEyePL, uGazeL, uCatchL, bl, md.g)
+                         : eye(s, uEyeR, uEyePR, uGazeR, uCatchR, bl, md.g);
+          base = mix(base, ec, cov);
+        }
+        // socket shadow: the fur just outside the opening darkens softly, so the eye sits in the face
+        float socket = pow(smoothstep(0.05, 1.0, md.b), 1.5) * (1.0 - md.r) * (1.0 - smoothstep(0.24, 0.42, bl));
+        base.rgb *= mix(vec3(1.0), vec3(0.58, 0.45, 0.37), 0.62 * socket);
+      }
+    }
+    gl_FragColor = base;
+  }
+`;
+
+const SHADOW_FRAG = /* glsl */`
+  varying vec2 vUv;
+  uniform vec4 uQuad; uniform vec2 uC, uF1, uF2; uniform float uLift, uSpread;
+  void main() {
+    vec2 q = uQuad.xy + vUv * uQuad.zw;
+    vec2 d0 = (q - uC) / vec2(330.0 * uSpread, 46.0 * uSpread);
+    float broad = exp(-dot(d0, d0) * 2.2) * 0.30;
+    vec2 d1 = (q - uF1) / vec2(118.0, 17.0) ; vec2 d2 = (q - uF2) / vec2(118.0, 17.0);
+    float feet = (exp(-dot(d1, d1) * 2.6) + exp(-dot(d2, d2) * 2.6)) * 0.42 * (1.0 - uLift);
+    vec2 d3 = (q - uC) / vec2(250.0, 20.0);
+    float core = exp(-dot(d3, d3) * 3.0) * 0.22 * (1.0 - uLift);
+    float a = clamp(broad * (1.0 - 0.45 * uLift) + feet + core, 0.0, 0.85);
+    gl_FragColor = vec4(vec3(0.36, 0.24, 0.09) * a, a);
+  }
+`;
+
+const loader = new THREE.TextureLoader();
+function loadTex(url, opts) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, (t) => {
+      t.flipY = false;
+      t.colorSpace = THREE.NoColorSpace;
+      Object.assign(t, opts || {});
+      t.needsUpdate = true;
+      resolve(t);
+    }, undefined, reject);
+  });
+}
+
+const U = {
+  uTex: { value: null }, uIris: { value: null }, uMask: { value: null },
+  uSize: { value: new THREE.Vector2(...RIG.size) },
+  uQuad: { value: new THREE.Vector4(-PAD, -PAD, RIG.size[0] + PAD * 2, RIG.size[1] + PAD * 2) },
+  uLod: { value: 0 },
+  uFeet: { value: new THREE.Vector2(RIG.midX, RIG.feetY) },
+  uBodyScale: { value: new THREE.Vector2(1, 1) }, uBodyT: { value: new THREE.Vector2(0, 0) }, uLean: { value: 0 },
+  uTail: { value: new THREE.Vector4(...RIG.tail.pivot, ...RIG.tail.c) }, uTailR: { value: RIG.tail.r }, uTailAng: { value: 0 },
+  uHeadMask: { value: new THREE.Vector4(...RIG.head.mask) }, uNeck: { value: new THREE.Vector2(...RIG.head.neck) },
+  uHeadT: { value: new THREE.Vector2() }, uYawPitch: { value: new THREE.Vector2() }, uRoll: { value: 0 },
+  uDHead: { value: new THREE.Vector4(...RIG.depth.head) }, uDMuzzle: { value: new THREE.Vector4(...RIG.depth.muzzle) },
+  uDNose: { value: new THREE.Vector4(...RIG.depth.nose) }, uDepthZ: { value: new THREE.Vector3(...RIG.depth.z) },
+  uEarL: { value: new THREE.Vector4(...RIG.earL.pivot, ...RIG.earL.c) }, uEarR: { value: new THREE.Vector4(...RIG.earR.pivot, ...RIG.earR.c) },
+  uEarRad: { value: RIG.earL.r }, uEarAng: { value: new THREE.Vector2() },
+  uBrowL: { value: new THREE.Vector4(...RIG.browL) }, uBrowR: { value: new THREE.Vector4(...RIG.browR) }, uBrowLift: { value: new THREE.Vector2() },
+  uMaskRect: { value: new THREE.Vector4(...RIG.eyeMask.origin, ...RIG.eyeMask.size) },
+  uEyeL: { value: new THREE.Vector4(...RIG.eyeL.c, RIG.eyeL.rx, RIG.eyeL.ry) },
+  uEyeR: { value: new THREE.Vector4(...RIG.eyeR.c, RIG.eyeR.rx, RIG.eyeR.ry) },
+  uEyePL: { value: new THREE.Vector4() }, uEyePR: { value: new THREE.Vector4() },
+  uGazeL: { value: new THREE.Vector4(0, 0, 1, RIG.pupil) }, uGazeR: { value: new THREE.Vector4(0, 0, 1, RIG.pupil) },
+  uCatchL: { value: new THREE.Vector4() }, uCatchR: { value: new THREE.Vector4() },
+  uBlink: { value: new THREE.Vector2() },
+};
+for (const [E, P, C, strength] of [[RIG.eyeL, U.uEyePL, U.uCatchL, 0.97], [RIG.eyeR, U.uEyePR, U.uCatchR, 0.9]]) {
+  const Rs = 1.24 * E.half;
+  P.value.set(Rs, Math.asin(E.iris / Rs), E.gain, E.mirror);
+  C.value.set(0.20, 0.16, strength, 0.32);   // soft-box half extents (cornea normal space), key and fill strength
+}
+
+const otterMat = new THREE.ShaderMaterial({
+  uniforms: U, vertexShader: VERT, fragmentShader: OTTER_FRAG,
+  transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+});
+const shadowU = {
+  uQuad: { value: new THREE.Vector4(RIG.midX - 520, RIG.feetY - 110, 1040, 220) },
+  uC: { value: new THREE.Vector2(RIG.midX + 6, RIG.feetY - 4) },
+  uF1: { value: new THREE.Vector2(...RIG.feet[0]) }, uF2: { value: new THREE.Vector2(...RIG.feet[1]) },
+  uLift: { value: 0 }, uSpread: { value: 1 },
+};
+const shadowMat = new THREE.ShaderMaterial({
+  uniforms: shadowU, vertexShader: VERT, fragmentShader: SHADOW_FRAG,
+  transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+});
+const otterMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), otterMat);
+const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadowMat);
+ovScene.add(shadowMesh);
+ovScene.add(otterMesh);
+
+// ---------------------------------------------------------------------------
+// Layout (CSS px)
+// ---------------------------------------------------------------------------
+const L = { vw: 1, vh: 1, k: 1, ox: 0, oy: 0, dpr: 1, ppu: 1, cta: null, eyeL: [0, 0], eyeR: [0, 0], head: [0, 0] };
+function layout() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  L.vw = vw; L.vh = vh; L.dpr = dpr;
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(vw, vh, false);
+  // otter: 72.5% of the viewport height (goggles to feet), feet at 76%
+  const visH = RIG.feetY - RIG.visTop;
+  L.k = Math.min((0.725 * vh) / visH, (0.9 * vw) / RIG.size[0]);
+  const feetCss = vh * 0.76;
+  // narrow screens: if the ears would reach the wordmark or Sign in, keep the head below the header
+  const bR = document.getElementById('brand-mark').getBoundingClientRect();
+  const sR = document.getElementById('signin-btn').getBoundingClientRect();
+  if (vw / 2 - 386 * L.k < bR.right + 12 || vw / 2 + 386 * L.k > sR.left - 12) {
+    L.k = Math.min(L.k, (feetCss - (sR.bottom + 14)) / visH);
+  }
+  L.ox = vw / 2 - RIG.midX * L.k;
+  L.oy = feetCss - RIG.feetY * L.k;
+  const toCss = (p) => [L.ox + p[0] * L.k, L.oy + p[1] * L.k];
+  L.eyeL = toCss(RIG.eyeL.c); L.eyeR = toCss(RIG.eyeR.c); L.head = toCss([RIG.midX, 400]);
+  ovCam.left = 0; ovCam.right = vw; ovCam.top = 0; ovCam.bottom = -vh; ovCam.updateProjectionMatrix();
+  const place = (mesh, quad) => {
+    mesh.scale.set(quad.z * L.k, quad.w * L.k, 1);
+    mesh.position.set(L.ox + (quad.x + quad.z / 2) * L.k, -(L.oy + (quad.y + quad.w / 2) * L.k), 0);
+  };
+  place(otterMesh, U.uQuad.value);
+  place(shadowMesh, shadowU.uQuad.value);
+  U.uLod.value = Math.max(0, Math.log2(1 / (L.k * dpr)) - 0.35);
+  // numerals: "404" 24.9 units wide, cap height 10, baseline at 70.5% of the viewport height
+  const Hn = Math.min(vh * 0.5, (vw * (vw < 600 ? 0.94 : 0.82)) / 24.9 * 10);
+  L.ppu = Hn / 10;
+  numCam.aspect = vw / vh;
+  numCam.updateProjectionMatrix();
+  L.camD = (vh / L.ppu) / (2 * Math.tan(THREE.MathUtils.degToRad(numCam.fov / 2)));
+  numGroup.position.set(0, (vh / 2 - vh * 0.705) / L.ppu, 0);
+  const r = document.getElementById('home-cta').getBoundingClientRect();
+  L.cta = { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+
+// ---------------------------------------------------------------------------
+// Motion model: springs integrated in fixed 1/120 s steps
+// ---------------------------------------------------------------------------
+const DT = 1 / 120;
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smoother = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * t * (t * (t * 6 - 15) + 10); };
+function spring(o, target, k, c) { o.v += ((target - o.x) * k - o.v * c) * DT; o.x += o.v * DT; }
+function newState(px, py) {
+  return {
+    t: 0,
+    ex: { x: px, v: 0 }, ey: { x: py, v: 0 },      // eye look point (fast)
+    hx: { x: px, v: 0 }, hy: { x: py, v: 0 },      // head look point (heavier)
+    cam: { x: 0, v: 0 },                            // 1 = look straight at the viewer
+    earL: { x: 0, v: 0 }, earR: { x: 0, v: 0 },
+    lean: { x: 0, v: 0 }, brow: { x: 0, v: 0 }, joy: { x: 0, v: 0 }, pupil: { x: RIG.pupil, v: 0 },
+    lastHead: null,
+  };
+}
+// inputs: { px, py, cam (0/1), kick: {ear: [l, r], joy} }
+function step(S, inp) {
+  S.t += DT;
+  spring(S.ex, inp.px, 280, 26); spring(S.ey, inp.py, 280, 26);
+  spring(S.hx, inp.px, 110, 18); spring(S.hy, inp.py, 110, 18);
+  spring(S.cam, inp.cam, 70, 16);
+  const head = headYawNorm(S);
+  const headVel = S.lastHead === null ? 0 : (head - S.lastHead) / DT; S.lastHead = head;
+  S.earL.v += (-headVel * 1.6 + (inp.kick ? inp.kick.earL || 0 : 0)) * DT * 60;
+  S.earR.v += (headVel * 1.6 + (inp.kick ? inp.kick.earR || 0 : 0)) * DT * 60;
+  spring(S.earL, 0, 85, 9); spring(S.earR, 0, 85, 9);
+  spring(S.lean, Math.max(-1, Math.min(1, (inp.px - L.vw / 2) / (L.vw * 0.5))) * 0.032 * (1 - S.cam.x * 0.6), 40, 12);
+  if (inp.kick && inp.kick.joy) S.joy.v += inp.kick.joy;
+  spring(S.joy, 0, 60, 7.5);
+  const up = Math.max(0, -(S.hy.x - L.head[1]) / 420);
+  spring(S.brow, Math.min(1, up) * 0.6 + Math.max(0, S.joy.x) * 1.2 + S.cam.x * 0.25, 120, 16);
+  spring(S.pupil, RIG.pupil + 0.07 * Math.min(1, Math.max(0, S.joy.x)) + 0.02 * S.cam.x, 90, 14);
+}
+function headYawNorm(S) { return Math.tanh((S.hx.x - L.head[0]) / 480) * (1 - S.cam.x * 0.85); }
+
+// blink curve: fast close, short hold, slower open
+function blinkAt(t, t0) {
+  const d = t - t0;
+  if (d < 0 || d > 0.2) return 0;
+  if (d < 0.06) return smooth(0, 0.06, d);
+  if (d < 0.085) return 1;
+  return 1 - smooth(0.085, 0.2, d);
+}
+
+// ---------------------------------------------------------------------------
+// Apply a state to the uniforms and draw
+// ---------------------------------------------------------------------------
+function apply(S, blink, time) {
+  const vw = L.vw;
+  const hyN = headYawNorm(S);
+  const hpN = Math.tanh((S.hy.x - L.head[1]) / 420) * (1 - S.cam.x * 0.85);
+  // head
+  const joy = S.joy.x;
+  U.uHeadT.value.set(hyN * 12, hpN * 8 - Math.max(0, joy) * 3);
+  U.uYawPitch.value.set(hyN * 20, hpN * 12);
+  U.uRoll.value = hyN * 0.07 + Math.sin(time * 0.9) * 0.008 + joy * 0.02;
+  U.uEarAng.value.set(S.earL.x * 0.09 - Math.max(0, joy) * 0.10, S.earR.x * 0.09 + Math.max(0, joy) * 0.10);
+  U.uBrowLift.value.set(S.brow.x * 7.5, S.brow.x * 7.5);
+  // body
+  const breath = Math.sin(time * Math.PI * 2 * 0.28);
+  const hop = Math.max(0, joy);
+  U.uLean.value = S.lean.x;
+  U.uBodyScale.value.set(1 - 0.002 * breath - 0.006 * hop, 1 + 0.0055 * breath + 0.012 * hop);
+  U.uBodyT.value.set(0, -hop * 14);
+  U.uTailAng.value = 0.05 * Math.sin(time * Math.PI * 2 * 0.45 + 0.6) + S.lean.x * 0.6;
+  shadowU.uLift.value = Math.min(0.6, hop * 0.9);
+  shadowU.uSpread.value = 1 + hop * 0.1;
+  shadowU.uC.value.set(RIG.midX + 6 + S.lean.x * 260, RIG.feetY - 4);
+  // eyes: aim each eye at the look point, minus what the head already turned
+  const headYaw = hyN * 0.22, headPitch = hpN * 0.16;
+  const Dz = 640;
+  for (const [ec, G, side] of [[L.eyeL, U.uGazeL, 1], [L.eyeR, U.uGazeR, -1]]) {
+    let yaw = Math.atan2(S.ex.x - ec[0], Dz) - headYaw;
+    let pitch = Math.atan2(S.ey.x - ec[1], Dz) - headPitch;
+    yaw = 0.52 * Math.tanh(yaw / 0.52);
+    pitch = 0.36 * Math.tanh(pitch / 0.36);
+    yaw *= 1 - S.cam.x; pitch *= 1 - S.cam.x;
+    G.value.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch), S.pupil.x);
+  }
+  const look = Math.atan2(S.ey.x - (L.eyeL[1] + L.eyeR[1]) / 2, Dz) - headPitch;
+  const droop = 0.22 * smooth(0.06, 0.36, look * (1 - S.cam.x));
+  const b = Math.max(blink, droop);
+  U.uBlink.value.set(b, b);
+  // numerals: camera drifts with the head so the 404 parallaxes behind the otter
+  const camX = Math.tanh((S.hx.x - vw / 2) / (vw * 0.5)) * 2.2;
+  const camY = Math.tanh((S.hy.x - L.vh * 0.45) / (L.vh * 0.5)) * 1.1;
+  numCam.position.set(camX, -camY + 0.0, L.camD);
+  numCam.lookAt(0, 0, 9);
+}
+
+function render() {
+  renderer.clear();
+  renderer.render(numScene, numCam);
+  renderer.render(ovScene, ovCam);
+}
+
+// ---------------------------------------------------------------------------
+// Recording mode: scripted pointer path, 7.4 s
+// ---------------------------------------------------------------------------
+const KEYS = [  // t, x, y (viewport fractions), arc
+  [0.00, 0.240, 0.745, 0],
+  [0.30, 0.262, 0.738, 0],
+  [1.25, 0.815, 0.700, 0.05],
+  [1.45, 0.822, 0.696, 0],
+  [2.40, 0.300, 0.300, -0.035],
+  [2.62, 0.294, 0.306, 0],
+  [3.60, 0.884, 0.235, -0.03],
+  [3.92, 0.886, 0.240, 0],
+  [4.95, 0.506, 0.598, 0.035],
+  [5.50, 0.512, 0.604, 0],
+  [6.22, 0.503, 0.0, 0],      // y filled from the button at layout time
+  [6.62, 0.503, 0.0, 0],
+  [7.40, 0.545, 0.0, 0],
+];
+const CLICK_T = 6.40;
+const BLINKS = [1.47, 4.02, 6.98];
+function ctaPoint(dx, dy) { return [L.cta.x + L.cta.w * (0.5 + dx), L.cta.y + L.cta.h * (0.5 + dy)]; }
+function pointerAt(t) {
+  const P = KEYS.map(([kt, x, y, arc], i) => {
+    if (i === 10) { const p = ctaPoint(0.02, 0.05); return [kt, p[0], p[1], arc]; }
+    if (i === 11) { const p = ctaPoint(0.0, 0.08); return [kt, p[0], p[1], arc]; }
+    if (i === 12) { const p = ctaPoint(0.22, -0.9); return [kt, p[0], p[1], arc]; }
+    return [kt, x * L.vw, y * L.vh, arc];
+  });
+  if (t <= P[0][0]) return [P[0][1], P[0][2]];
+  for (let i = 1; i < P.length; i++) {
+    if (t <= P[i][0]) {
+      const a = P[i - 1], b = P[i];
+      const u = smoother(a[0], b[0], t);
+      const x = a[1] + (b[1] - a[1]) * u, y = a[2] + (b[2] - a[2]) * u;
+      const s = Math.sin(u * Math.PI) * b[3] * L.vh;
+      const dx = b[1] - a[1], dy = b[2] - a[2], len = Math.hypot(dx, dy) || 1;
+      return [x - (dy / len) * s, y + (dx / len) * s];
+    }
+  }
+  const z = P[P.length - 1];
+  return [z[1], z[2]];
+}
+function captureInput(t) {
+  const [px, py] = pointerAt(t);
+  const inp = { px, py, cam: t > CLICK_T + 0.08 ? 1 : 0, kick: null };
+  const near = (t0) => Math.abs(t - t0) < DT / 2;
+  if (near(2.93)) inp.kick = { earL: 2.6 };
+  if (near(5.32)) inp.kick = { earR: -2.4 };
+  if (near(CLICK_T + 0.06)) inp.kick = { joy: 9, earL: 1.5, earR: -1.5 };
+  return inp;
+}
+function simulateTo(t) {
+  const p0 = pointerAt(0);
+  const S = newState(p0[0], p0[1]);
+  const n = Math.round(t / DT);
+  for (let i = 0; i < n; i++) step(S, captureInput((i + 1) * DT));
+  return S;
+}
+const cursorEl = document.getElementById('capture-cursor');
+const ctaEl = document.getElementById('home-cta');
+window.__seek = (t) => {
+  t = Math.max(0, Number(t) || 0);
+  const S = simulateTo(t);
+  let blink = 0;
+  for (const b of BLINKS) blink = Math.max(blink, blinkAt(t, b));
+  apply(S, blink, t);
+  const [px, py] = pointerAt(t);
+  cursorEl.style.transform = `translate3d(${(px - 10.5).toFixed(2)}px, ${(py - 7).toFixed(2)}px, 0)`;
+  const r = L.cta, over = px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h;
+  ctaEl.classList.toggle('is-hover', over);
+  ctaEl.classList.toggle('is-press', t > CLICK_T && t < CLICK_T + 0.16);
+  render();
+};
+
+// ---------------------------------------------------------------------------
+// Live mode: real pointer, idle glances, random blinks, click reactions
+// ---------------------------------------------------------------------------
+const live = { S: null, px: 0, py: 0, lastMove: -10, time: 0, acc: 0, nextBlink: 2.2, blinkT: -10, camUntil: -1, kick: null };
+window.addEventListener('pointermove', (e) => { live.px = e.clientX; live.py = e.clientY; live.lastMove = live.time; });
+window.addEventListener('pointerdown', (e) => { live.px = e.clientX; live.py = e.clientY; live.lastMove = live.time; });
+document.documentElement.addEventListener('pointerleave', () => { live.lastMove = live.time - 3.5; });
+ctaEl.addEventListener('click', () => { live.kick = { joy: 9, earL: 1.5, earR: -1.5 }; live.camUntil = live.time + 1.4; live.blinkT = live.time + 0.5; });
+document.getElementById('signin-btn').addEventListener('click', () => { live.kick = { earR: -2.6 }; });
+document.getElementById('brand-mark').addEventListener('click', (e) => { e.preventDefault(); live.kick = { earL: 2.6 }; });
+
+function liveInput() {
+  const idle = live.time - live.lastMove > 4;
+  let px = live.px, py = live.py, cam = live.time < live.camUntil ? 1 : 0;
+  if (idle) {
+    const ph = (live.time - live.lastMove - 4) % 7;
+    if (ph < 2.6) { px = L.vw * 0.5 + Math.sin(live.time * 0.7) * 30; py = L.oy + 1980 * L.k * 0.5; }
+    else cam = 1;
+  }
+  return { px, py, cam, kick: null };
+}
+function tick(now) {
+  if (live.S) {
+    const dt = Math.min(0.1, (now - (live.last || now)) / 1000);
+    live.last = now;
+    live.acc += dt;
+    while (live.acc >= DT) {
+      live.acc -= DT;
+      live.time += DT;
+      const inp = liveInput();
+      if (live.kick) { inp.kick = live.kick; live.kick = null; }
+      step(live.S, inp);
+    }
+    if (live.time > live.nextBlink) { live.blinkT = live.time; live.nextBlink = live.time + 2.8 + Math.random() * 2.8; }
+    apply(live.S, blinkAt(live.time, live.blinkT), live.time);
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+let ready = false;
+window.__ready = () => ready;
+const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]);
+Promise.all([
+  loadTex('assets/otter.webp', { premultiplyAlpha: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 }),
+  loadTex('assets/otter-iris.webp', { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }),
+  loadTex('assets/otter-eyes.png', { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }),
+  fontsReady,
+]).then(([otter, iris, mask]) => {
+  U.uTex.value = otter; U.uIris.value = iris; U.uMask.value = mask;
+  layout();
+  renderer.compile(numScene, numCam);
+  renderer.compile(ovScene, ovCam);
+  if (CAPTURE) {
+    window.__seek(0);
+  } else {
+    live.px = L.vw * 0.5; live.py = L.vh * 0.42;
+    live.S = newState(live.px, live.py);
+    live.lastMove = -2;
+    requestAnimationFrame(tick);
+  }
+  ready = true;
+});
+window.addEventListener('resize', () => { if (!U.uTex.value) return; layout(); if (CAPTURE) window.__seek(0); });
+</script>
+</body>
+</html>

@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aurelia Press — Editorial Brand &amp; Packaging House</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235B9EC4'/><circle cx='16' cy='18' r='8' fill='%23E8C455'/><path d='M16 10 C16 6 20 5 22 6 C20 9 18 10 16 10Z' fill='%233F6622'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet" />
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }</script>
+<style>
+  @property --hov { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #14181C;
+    --ink-soft: #2A343D;
+    --ink-muted: #4A5762;
+    --hair: rgba(20, 24, 28, 0.12);
+    --gold: #C9952C;
+    --gold-deep: #7A5512;
+  }
+
+  html { background: #8DC1DF; }
+
+  body {
+    width: 100%;
+    min-height: 620vh;
+    background: #8DC1DF;
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  body.is-capture { height: 100vh; min-height: 100vh; overflow: hidden; }
+  body.is-capture * { transition: none !important; }
+
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #8DC1DF; }
+
+  /* ---------- sky: far plate, sun haze, cloud layers ---------- */
+  .sky-far {
+    position: absolute; left: 50%; top: 0;
+    will-change: transform; z-index: 1;
+    transform-origin: 50% 0;
+  }
+  .sky-far img { display: block; width: 100%; height: 100%; }
+
+  .sun-haze {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    mix-blend-mode: screen;
+    background:
+      radial-gradient(ellipse 60% 70% at 97% -6%, rgba(255, 244, 218, 0.78) 0%, rgba(255, 238, 205, 0.34) 30%, rgba(255, 236, 200, 0) 62%),
+      radial-gradient(ellipse 30% 30% at 98% -2%, rgba(255, 252, 240, 0.9) 0%, rgba(255, 250, 235, 0) 70%);
+  }
+  .sun-rays {
+    position: absolute; left: 97%; top: -6%; width: 260vmax; height: 260vmax;
+    z-index: 2; pointer-events: none; mix-blend-mode: screen;
+    background: conic-gradient(from 180deg,
+      rgba(255,248,228,0) 0deg, rgba(255,248,228,.20) 4deg, rgba(255,248,228,0) 9deg,
+      rgba(255,248,228,0) 15deg, rgba(255,248,228,.13) 18deg, rgba(255,248,228,0) 22deg,
+      rgba(255,248,228,0) 29deg, rgba(255,248,228,.24) 34deg, rgba(255,248,228,0) 41deg,
+      rgba(255,248,228,0) 48deg, rgba(255,248,228,.11) 51deg, rgba(255,248,228,0) 55deg,
+      rgba(255,248,228,0) 62deg, rgba(255,248,228,.18) 67deg, rgba(255,248,228,0) 73deg,
+      rgba(255,248,228,0) 360deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 9%, rgba(0,0,0,0) 26%);
+            mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 9%, rgba(0,0,0,0) 26%);
+    will-change: transform, opacity;
+  }
+
+  .clouds {
+    position: absolute; left: 50%; top: 0; z-index: 3; pointer-events: none;
+    will-change: transform;
+  }
+  .clouds img { display: block; width: 100%; height: 100%; }
+  .clouds--near { z-index: 26; filter: blur(2px); }
+
+  /* ---------- nav ---------- */
+  .top-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+    padding: 28px 6.5vw 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand-mark { width: 28px; height: 24px; flex-shrink: 0; }
+  .brand-name { font-family: 'Instrument Serif', Georgia, serif; font-size: 23px; letter-spacing: -0.015em; line-height: 1; }
+  .nav-links { display: flex; align-items: center; gap: 36px; list-style: none; }
+  .nav-links button {
+    background: none; border: none; cursor: pointer; padding: 4px 2px;
+    font-family: 'Instrument Serif', Georgia, serif; font-size: 16px; letter-spacing: 0.005em;
+    color: var(--ink); opacity: 0.86; transition: opacity .2s ease;
+  }
+  .nav-links button:hover { opacity: 1; }
+
+  /* ---------- display type + masked line reveals ---------- */
+  .display {
+    font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+    color: var(--ink); letter-spacing: -0.024em; line-height: 0.9;
+  }
+  .ln { display: block; overflow: hidden; padding: 0.2em 0.32em 0.26em; margin: -0.2em -0.32em -0.26em; }
+  .li { display: block; will-change: transform; }
+  .swash {
+    font-family: 'Pinyon Script', 'Instrument Serif', cursive; font-weight: 400;
+    font-size: 1.16em; line-height: 0.6; display: inline-block;
+    padding-right: 0.12em; margin-right: 0.02em; transform: translateY(0.05em);
+  }
+
+  /* ---------- glass ---------- */
+  .glass {
+    background: rgba(255, 255, 255, 0.56);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+            backdrop-filter: blur(18px) saturate(1.35);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 18px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 1px 2px rgba(18, 44, 64, 0.06),
+      0 26px 50px -22px rgba(18, 44, 64, 0.34);
+  }
+
+  /* ---------- ACT 1: hero ---------- */
+  .hero { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+  .hero-copy { position: absolute; left: 6.8vw; bottom: 10vh; max-width: 40vw; }
+  .hero-h { font-size: clamp(54px, 5.3vw, 80px); }
+  .hero-sub {
+    margin-top: 24px; max-width: 318px; font-size: 12.5px; line-height: 1.55;
+    color: var(--ink-soft); letter-spacing: -0.004em; will-change: transform, opacity;
+  }
+  .hero-card { position: absolute; right: 6.4vw; top: 19.5vh; width: 252px; pointer-events: auto; will-change: transform, opacity; }
+  .hero-card .glass { padding: 20px 18px 16px; }
+  .hero-card h2 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.06; letter-spacing: -0.012em; }
+  .cadence { list-style: none; margin-top: 14px; display: flex; flex-direction: column; }
+  .cadence li {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6px 0; border-top: 1px solid var(--hair);
+    font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+  }
+  .cadence li:first-child { border-top: none; }
+  .cadence li strong { font-weight: 500; color: var(--ink); }
+  .scope-btn {
+    margin-top: 12px; width: 100%; height: 38px; border-radius: 9px; cursor: pointer;
+    border: 1px solid rgba(20, 24, 28, calc(0.10 + var(--hov) * 0.08));
+    background: rgb(255 255 255 / calc(0.86 + var(--hov) * 0.14));
+    color: var(--ink); font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    transform: translateY(calc(var(--hov) * -1px));
+    box-shadow: 0 calc(var(--hov) * 8px) calc(var(--hov) * 20px) rgba(24, 52, 72, calc(var(--hov) * 0.16));
+    transition: --hov .22s ease;
+  }
+  .scope-btn:hover { --hov: 1; }
+  .hero-card-note { margin-top: 11px; text-align: center; font-size: 10.5px; line-height: 1.5; color: var(--ink-soft); padding: 0 8px; }
+  .hero-cta { position: absolute; right: 6.4vw; bottom: 6.4vh; pointer-events: auto; will-change: transform, opacity; }
+  .hero-cta button {
+    height: 46px; padding: 0 22px; border-radius: 9px; border: none; cursor: pointer;
+    background: #111; color: #fff; font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 12px;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.42), 0 16px 34px rgba(15, 26, 36, 0.24);
+    transition: transform .2s cubic-bezier(.22,1,.36,1);
+  }
+  .hero-cta button:hover { transform: translateY(-1px); }
+
+  /* ---------- branch + hand (photographic cut-outs) ---------- */
+  .branch { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+  .branch img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 16px rgba(20, 52, 76, 0.14)); }
+  .hand { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+  .hand img { display: block; width: 100%; height: 100%; filter: drop-shadow(-6px 16px 22px rgba(20, 52, 76, 0.16)); }
+
+  /* ---------- 3D pear canvas + contact shadow ---------- */
+  #pear-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 23; pointer-events: none; display: block; }
+  .contact {
+    position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; opacity: 0;
+    width: 200px; height: 64px; margin: -32px 0 0 -100px; border-radius: 50%;
+    background:
+      radial-gradient(28% 34% at 50% 46%, rgba(38, 20, 2, 0.78), rgba(38, 20, 2, 0.34) 55%, rgba(38, 20, 2, 0) 100%),
+      radial-gradient(closest-side, rgba(52, 30, 4, 0.40), rgba(52, 30, 4, 0.16) 58%, rgba(52, 30, 4, 0) 100%);
+    mix-blend-mode: multiply; will-change: transform, opacity;
+  }
+
+  /* ---------- ACT 3-5: mid headline ---------- */
+  .mid { position: absolute; left: 0; right: 0; top: 12.5vh; z-index: 12; text-align: center; pointer-events: none; }
+  .mid-h { font-size: clamp(54px, 5.4vw, 80px); }
+
+  /* cards ride inside a band that never reaches the nav */
+  .cards-band {
+    position: absolute; inset: 0; z-index: 28; pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 74px, #000 118px);
+            mask-image: linear-gradient(180deg, transparent 0, transparent 74px, #000 118px);
+  }
+  .lc { position: absolute; left: 5.4vw; top: 40vh; width: 25.5vw; max-width: 380px; will-change: transform; }
+  .lc-card { display: grid; grid-template-columns: 41% 59%; overflow: hidden; padding: 8px; gap: 0; }
+  .lc-photos { display: flex; flex-direction: column; gap: 8px; }
+  .lc-photos figure { position: relative; border-radius: 11px; overflow: hidden; aspect-ratio: 5 / 6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+  .lc-photos img, .pc-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .lc-copy { padding: 10px 6px 6px 16px; display: flex; flex-direction: column; }
+  .lc-copy h3 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.04; letter-spacing: -0.014em; }
+  .lc-item { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--hair); }
+  .lc-item h4 { font-size: 11px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  .lc-item p { margin-top: 4px; font-size: 10.4px; line-height: 1.5; color: var(--ink-soft); }
+  .lc-note {
+    margin-top: auto; padding-top: 12px; font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
+    font-size: 14px; line-height: 1.2; color: var(--gold-deep);
+  }
+  .lc-caption { margin-top: 14px; padding: 0 4px; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); max-width: 330px; }
+
+  .rs { position: absolute; right: 5.4vw; top: 17.5vh; width: 22.4vw; max-width: 336px; }
+  .rs-head { margin-bottom: 16px; padding: 0 4px; }
+  .rs-h { font-size: 27px; line-height: 0.98; letter-spacing: -0.016em; }
+  .rs-sub { margin-top: 8px; font-size: 11px; line-height: 1.45; color: var(--ink-soft); will-change: transform, opacity; }
+  .pc { padding: 8px 8px 12px; margin-bottom: 14px; pointer-events: auto; will-change: transform; }
+  .pc-inner { transform: translateY(calc(var(--hov) * -3px)); transition: --hov .3s ease; }
+  .pc:hover { --hov: 1; }
+  .pc-photo { position: relative; border-radius: 11px; overflow: hidden; aspect-ratio: 3 / 2; }
+  .pc-photo img { transform: scale(calc(1 + var(--hov) * 0.045)); transform-origin: 50% 60%; }
+  .pc-cap { display: flex; align-items: baseline; justify-content: space-between; margin-top: 10px; padding: 0 5px; }
+  .pc-cap span:first-child { font-size: 12.5px; font-weight: 600; letter-spacing: -0.014em; color: var(--ink); }
+  .pc-cap span:last-child { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 13px; color: var(--gold-deep); opacity: calc(0.55 + var(--hov) * 0.45); }
+
+  /* ---------- ACT 6: harvest finale ---------- */
+  .heap { position: absolute; left: 0; top: 0; z-index: 21; pointer-events: none; will-change: transform; }
+  .heap img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 -8px 22px rgba(24, 52, 76, 0.14)); }
+  /* the front pear of the heap, cut along its rim, laid over the 3D pear so it rests inside the heap */
+  .heap--front { z-index: 24; }
+  .heap--front img { filter: none; }
+  .finale { position: absolute; left: 0; right: 0; top: 9vh; z-index: 42; text-align: center; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+  .finale-h { font-size: clamp(52px, 5.1vw, 76px); }
+  .finale-sub { margin-top: 18px; max-width: 352px; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); will-change: transform, opacity; }
+  .email {
+    margin-top: 16px; background: none; border: none; cursor: pointer; pointer-events: auto;
+    font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(38px, 3.9vw, 58px); letter-spacing: -0.018em; line-height: 1.1;
+    display: inline-flex; align-items: baseline; gap: 10px; padding: 2px 12px 8px; color: var(--ink);
+    will-change: transform, opacity; transition: --hov .25s ease;
+  }
+  .email:hover { --hov: 1; }
+  .email .paren { color: rgba(20, 24, 28, 0.55); font-size: 0.92em; }
+  .email .addr {
+    position: relative;
+    background: linear-gradient(180deg, #5A3E0E 0%, #2C1E08 70%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .email .addr::after {
+    content: ''; position: absolute; left: 2%; right: 2%; bottom: 0.06em; height: 1px;
+    background: linear-gradient(90deg, rgba(201,149,44,0), #C9952C 18%, #E9C56A 50%, #C9952C 82%, rgba(201,149,44,0));
+    transform: scaleX(var(--hov)); transform-origin: 50% 50%;
+  }
+  .copied { height: 14px; margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-deep); opacity: 0; transition: opacity .25s ease; }
+  .copied.is-on { opacity: 1; }
+  .legal { margin-top: 6px; display: flex; gap: 22px; font-size: 11px; font-weight: 500; color: var(--ink-soft); will-change: transform, opacity; }
+
+  /* ---------- capture cursor / live cue ---------- */
+  #capture-cursor { display: none; position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 99999; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.26)); will-change: transform; }
+  body.is-capture #capture-cursor { display: block; }
+  .scroll-cue { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 55; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(20,24,28,.56); pointer-events: none; transition: opacity .35s ease; }
+  body.is-capture .scroll-cue { display: none; }
+</style>
+</head>
+<body>
+
+<nav class="top-nav" aria-label="Aurelia Press">
+  <a class="brand-link" href="#top" id="brand-home">
+    <svg class="brand-mark" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+      <path d="M16 2.5C19.8 2.5 22.8 5.9 22.8 10.2C22.8 15.6 19.7 21.8 16 23.5C12.3 21.8 9.2 15.6 9.2 10.2C9.2 5.9 12.2 2.5 16 2.5Z" fill="#14181C" />
+      <path d="M3.5 13.8C7.2 10.4 11.7 11.2 14.3 15.4C11.4 18.8 6.8 19.6 3.5 13.8Z" fill="#14181C" />
+      <path d="M28.5 13.8C24.8 10.4 20.3 11.2 17.7 15.4C20.6 18.8 25.2 19.6 28.5 13.8Z" fill="#14181C" />
+      <circle cx="16" cy="9.2" r="2.2" fill="#EBF5FA" />
+    </svg>
+    <span class="brand-name">Aurelia</span>
+  </a>
+  <ul class="nav-links">
+    <li><button type="button" data-jump="0">Home</button></li>
+    <li><button type="button" data-jump="0.30">Studio</button></li>
+    <li><button type="button" data-jump="0.58">Craft</button></li>
+    <li><button type="button" data-jump="1">Contact</button></li>
+  </ul>
+</nav>
+
+<main class="stage" id="stage">
+  <div class="sky-far" id="sky-far"><img src="assets/sky.jpg" alt="" decoding="async" /></div>
+  <div class="sun-rays" id="sun-rays" aria-hidden="true"></div>
+  <div class="sun-haze" id="sun-haze" aria-hidden="true"></div>
+  <div class="clouds" id="clouds-mid"><img src="assets/clouds.webp" alt="" decoding="async" /></div>
+
+  <!-- ACT 3-5: headline sits behind the pear -->
+  <section class="mid" id="mid" aria-label="Manifesto">
+    <h2 class="display mid-h">
+      <span class="ln"><span class="li">You think Craft is</span></span>
+      <span class="ln"><span class="li">Made in a</span></span>
+      <span class="ln"><span class="li"><span class="swash">S</span>ingle <span class="swash">D</span>raft?</span></span>
+    </h2>
+  </section>
+
+  <div class="heap" id="heap" aria-hidden="true"><img src="assets/heap.webp" alt="" decoding="async" /></div>
+  <div class="branch" id="branch" aria-hidden="true"><img src="assets/branch.webp" alt="" decoding="async" /></div>
+  <div class="contact" id="contact" aria-hidden="true"></div>
+  <canvas id="pear-canvas" aria-hidden="true"></canvas>
+  <div class="heap heap--front" id="heap-front" aria-hidden="true"><img src="assets/heap_front.webp" alt="" decoding="async" /></div>
+  <div class="hand" id="hand" aria-hidden="true"><img src="assets/hand.webp" alt="" decoding="async" /></div>
+  <div class="clouds clouds--near" id="clouds-near"><img src="assets/clouds.webp" alt="" decoding="async" style="transform: scaleX(-1)" /></div>
+
+  <!-- ACT 1: hero -->
+  <section class="hero" id="hero" aria-label="Aurelia Press">
+    <div class="hero-copy">
+      <h1 class="display hero-h" id="hero-h">
+        <span class="ln"><span class="li">We craft your</span></span>
+        <span class="ln"><span class="li">Brand like</span></span>
+        <span class="ln"><span class="li"><span class="swash">B</span>urnished <span class="swash">G</span>old</span></span>
+      </h1>
+      <p class="hero-sub" id="hero-sub">From quiet conviction to unforgettable identities, we shape every surface of your brand with editorial rigor and tactile precision.</p>
+    </div>
+    <aside class="hero-card" id="hero-card" aria-label="Studio cadence">
+      <div class="glass">
+        <h2 id="tier-title">Craft shaped to endure</h2>
+        <ul class="cadence" id="cadence">
+          <li><span>Direction</span><strong>1 wk</strong></li>
+          <li><span>Identity</span><strong>3 wks</strong></li>
+          <li><span>Packaging</span><strong>4 wks</strong></li>
+          <li><span>Print &amp; Foil</span><strong>2 wks</strong></li>
+          <li><span>Launch</span><strong>1 wk</strong></li>
+        </ul>
+        <button type="button" class="scope-btn" id="scope-btn">Estimate Scope</button>
+      </div>
+      <p class="hero-card-note">Measure the cadence behind your next edition, from first concept to gilded press proof.</p>
+    </aside>
+    <div class="hero-cta" id="hero-cta"><button type="button" id="cta-btn"><span>Let's Start</span><span aria-hidden="true">→</span></button></div>
+  </section>
+
+  <!-- ACT 4-5: editorial cards -->
+  <div class="cards-band">
+    <aside class="lc" id="lc" aria-label="Gilding study">
+      <div class="glass lc-card">
+        <div class="lc-photos">
+          <figure><img src="assets/card_gild.jpg" alt="A gilder brushing gold leaf onto a pear" decoding="async" style="object-position: 58% 50%" /></figure>
+          <figure><img src="assets/card_box.jpg" alt="White gift box with a gold-foil pear emblem" decoding="async" style="object-position: 46% 50%" /></figure>
+        </div>
+        <div class="lc-copy">
+          <h3>Laid by hand, leaf by leaf</h3>
+          <div class="lc-item">
+            <h4>Close-ups catch every seam</h4>
+            <p>Twenty-four-karat leaf, pressed with a soft brush until the surface reads as one burnished skin.</p>
+          </div>
+          <div class="lc-item">
+            <h4>Packaging that keeps the promise</h4>
+            <p>Foil, emboss and cotton board carry the same finish from the first proof to the shelf.</p>
+          </div>
+          <p class="lc-note">A living archive of burnished forms.</p>
+        </div>
+      </div>
+      <p class="lc-caption">From concept to finished edition, we shape every detail of your brand with strategy, craft, and editorial precision.</p>
+    </aside>
+
+    <aside class="rs" id="rs" aria-label="Perspectives">
+      <div class="rs-head">
+        <h3 class="display rs-h" id="rs-h">
+          <span class="ln"><span class="li">Great identities</span></span>
+          <span class="ln"><span class="li">aren't rushed.</span></span>
+        </h3>
+        <p class="rs-sub" id="rs-sub">Sculpted through patience, press proofs and luminous finish.</p>
+      </div>
+      <article class="glass pc" id="pc1">
+        <div class="pc-inner">
+          <div class="pc-photo"><img src="assets/card_grove.jpg" alt="A crate of gilded pears in an olive grove" decoding="async" /></div>
+          <p class="pc-cap"><span>Harvested at the right light</span><span>Grove</span></p>
+        </div>
+      </article>
+      <article class="glass pc" id="pc2">
+        <div class="pc-inner">
+          <div class="pc-photo"><img src="assets/card_plinth.jpg" alt="A gilded pear on a limestone block" decoding="async" style="object-position: 50% 46%" /></div>
+          <p class="pc-cap"><span>Light reveals true finish</span><span>Studio</span></p>
+        </div>
+      </article>
+    </aside>
+  </div>
+
+  <!-- ACT 6: finale -->
+  <section class="finale" id="finale" aria-label="Contact">
+    <h2 class="display finale-h" id="finale-h">
+      <span class="ln"><span class="li">Hopefully, We've</span></span>
+      <span class="ln"><span class="li">Won You Over.</span></span>
+      <span class="ln"><span class="li"><span class="swash">L</span>et's <span class="swash">C</span>onnect</span></span>
+    </h2>
+    <p class="finale-sub" id="finale-sub">From quiet mark to finished print edition, we shape every detail of your brand with conviction and lasting finish.</p>
+    <button type="button" class="email" id="email" aria-label="Copy hello@aureliapress.co">
+      <span class="paren">(</span><span class="addr">hello@aureliapress.co</span><span class="paren">)</span>
+    </button>
+    <div class="copied" id="copied" role="status" aria-live="polite">Email copied</div>
+    <div class="legal" id="legal"><span>© 2026 Aurelia Press · All rights reserved</span><span>Privacy</span><span>Terms</span></div>
+  </section>
+</main>
+
+<div class="scroll-cue" id="scroll-cue">Scroll to explore</div>
+
+<svg id="capture-cursor" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <path d="M11 6.5 L11 37.5 L18.8 30.2 L24.2 41.2 L29.4 38.7 L23.9 27.9 L34.6 27.6 Z" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+</svg>
+
+<script type="module">
+import * as THREE from 'three';
+
+const DUR = 7.4;
+const RELEASE = 1.95;
+const CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (CAPTURE) document.body.classList.add('is-capture');
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  skyFar: $('sky-far'), rays: $('sun-rays'), haze: $('sun-haze'), cloudsMid: $('clouds-mid'), cloudsNear: $('clouds-near'),
+  mid: $('mid'), heap: $('heap'), heapFront: $('heap-front'), branch: $('branch'), contact: $('contact'), hand: $('hand'),
+  hero: $('hero'), heroSub: $('hero-sub'), heroCard: $('hero-card'), heroCta: $('hero-cta'),
+  lc: $('lc'), rs: $('rs'), rsSub: $('rs-sub'), pc1: $('pc1'), pc2: $('pc2'),
+  finale: $('finale'), finaleSub: $('finale-sub'), email: $('email'), legal: $('legal'),
+  scope: $('scope-btn'), cursor: $('capture-cursor'), cue: $('scroll-cue'),
+};
+const lines = (id) => Array.from($(id).querySelectorAll('.li'));
+const L = { hero: lines('hero-h'), mid: lines('mid'), rs: lines('rs-h'), fin: lines('finale-h') };
+
+// ---------- math ----------
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const inv = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+const sstep = (a, b, v) => { const x = inv(a, b, v); return x * x * (3 - 2 * x); };
+const eIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eOut3 = (x) => 1 - Math.pow(1 - x, 3);
+const eOut4 = (x) => 1 - Math.pow(1 - x, 4);
+const eIn3 = (x) => x * x * x;
+const eIOs = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
+// smooth monotone "descent" of the camera: erf-shaped steps, so speed never stutters between segments
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+const Phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
+const DESC_RAW = (t) => 0.05 * (t / DUR) + 0.40 * Phi((t - 2.45) / 0.36) + 0.13 * Phi((t - 4.15) / 0.62) + 0.42 * Phi((t - 5.78) / 0.40);
+const D0 = DESC_RAW(0), D1 = DESC_RAW(DUR);
+const descend = (t) => (DESC_RAW(t) - D0) / (D1 - D0);
+
+// pear yaw: twist while hanging, then spin integrated from an angular-speed curve (table, deterministic)
+const PSI_HZ = 240;
+const PSI = new Float32Array(Math.ceil(DUR * PSI_HZ) + 2);
+(() => {
+  const twist = (t) => 0.30 * Math.sin(0.9 * t) + 0.42 * sstep(1.7, 1.95, t);
+  let acc = twist(RELEASE);
+  for (let i = 0; i < PSI.length; i++) {
+    const t = i / PSI_HZ;
+    if (t <= RELEASE) { PSI[i] = twist(t); continue; }
+    const w = 2.3 * sstep(RELEASE, 2.35, t) * (1 - 0.5 * sstep(2.85, 3.7, t)) * (1 - sstep(5.85, 6.45, t));
+    acc += w / PSI_HZ;
+    PSI[i] = acc;
+  }
+})();
+const psiAt = (t) => { const f = clamp(t, 0, DUR) * PSI_HZ; const i = Math.floor(f); return lerp(PSI[i], PSI[i + 1], f - i); };
+
+// ---------- layout ----------
+const BRANCH_AR = 1166 / 2400, SPUR_U = 0.8144, SPUR_V = 0.9893;
+const HAND_AR = 1406 / 2100, TIP_U = 0.0033, TIP_V = 0.3065;
+const HEAP_AR = 1217 / 3200, DIP_U = 0.5531, DIP_V = 0.7190; // the nest between the back pears and the front pear
+const SKY_AR = 2160 / 3840;
+let G = {};
+function layout() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const bw = Math.min(vw * 0.5, 800);
+  const hw = Math.min(vw * 0.52, 820);
+  const heapW = Math.max(vw * 1.12, 1130);
+  const skyW = Math.max(vw * 1.1, vh * 1.16 / SKY_AR);
+  const cloudW = Math.max(vw * 1.06, 1100);
+  G = {
+    vw, vh, bw, bh: bw * BRANCH_AR, hw, hh: hw * HAND_AR,
+    heapW, heapH: heapW * HEAP_AR, heapX: vw * 0.5 - DIP_U * heapW, heapTop: vh * 0.968 - DIP_V * heapW * HEAP_AR,
+    skyW, skyH: skyW * SKY_AR, cloudW,
+    body0: vh * 0.235,   // pear body height on the branch
+    bodyMid: vh * 0.34,  // floating, centre stage
+    bodyLand: vh * 0.27, // resting in the heap
+  };
+  for (const [e, w, h] of [[el.branch, G.bw, G.bh], [el.hand, G.hw, G.hh], [el.heap, G.heapW, G.heapH], [el.heapFront, G.heapW, G.heapH], [el.skyFar, G.skyW, G.skyH], [el.cloudsMid, G.cloudW, G.cloudW], [el.cloudsNear, G.cloudW * 1.55, G.cloudW * 1.55]]) {
+    e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`;
+  }
+  // cursor targets measured at rest
+  const rect = (e) => { const prev = e.style.transform; e.style.transform = 'none'; const r = e.getBoundingClientRect(); e.style.transform = prev; return r; };
+  const rsPrev = el.rs.style.transform, lcPrev = el.lc.style.transform, p1Prev = el.pc1.style.transform;
+  el.rs.style.transform = 'none'; el.pc1.style.transform = 'none';
+  const s = rect(el.scope), p1 = el.pc1.querySelector('.pc-photo').getBoundingClientRect(), em = rect(el.email);
+  el.rs.style.transform = rsPrev; el.lc.style.transform = lcPrev; el.pc1.style.transform = p1Prev;
+  G.tScope = [s.left + s.width * 0.62, s.top + s.height * 0.55];
+  G.tCard = [p1.left + p1.width * 0.6, p1.top + p1.height * 0.62];
+  G.tEmail = [em.left + em.width * 0.78, em.top + em.height * 0.62];
+  if (three.ready) three.resize();
+}
+
+// branch pose: box origin, rotation (deg), scale; camera push-in folded in
+function branchPose(t, amb) {
+  const { vw, vh, bw, bh } = G;
+  const push = eIO(inv(0.9, RELEASE, t));
+  const zoom = 1 + 0.17 * push;
+  const relief = t > RELEASE ? Math.exp(-(t - RELEASE) * 5.5) * Math.sin((t - RELEASE) * 15) : 0;
+  const exit = eIn3(inv(2.0, 2.7, t));
+  let x = -0.02 * vw, y = 0.085 * vh;
+  let rot = -5.0 + 0.7 * Math.sin(amb * 1.5) * (1 - exit) - 2.2 * relief - 16 * exit;
+  // camera push-in around the spur
+  const fx = x + SPUR_U * bw, fy = y + SPUR_V * bh;
+  x = fx + (x - fx) * zoom + 0.03 * vw * push; y = fy + (y - fy) * zoom + 0.035 * vh * push;
+  x -= exit * 0.5 * vw; y -= exit * 0.62 * vh;
+  const s = zoom;
+  const r = rot * Math.PI / 180;
+  const lx = SPUR_U * bw * s, ly = SPUR_V * bh * s;
+  return { x, y, rot, s, spurX: x + lx * Math.cos(r) - ly * Math.sin(r), spurY: y + lx * Math.sin(r) + ly * Math.cos(r), push, zoom };
+}
+
+// ---------- three.js gilded pear ----------
+const three = { ready: false };
+const STEM_TIP = new THREE.Vector3(0.31, 2.80, 0.03);
+const BODY_H = 3.07;
+const BODY_BOTTOM = 1.12;
+const FOV = 20, CAM_Z = 40;
+const GOLD_NS = 1.0;          // normal-map strength (the map itself is gentle)
+const ENV_SPIN = 0.6;         // reflections turn with 60% of the pear's yaw, so highlights glide across it as it spins
+const SUN_DIR = new THREE.Vector3(6, 8, 7).normalize();
+const SH_FOCUS = new THREE.Vector3(0.45, 2.05, 0.05); // shadow camera centre in pear space (stem, leaf, shoulder)
+const HW = 2 * CAM_Z * Math.tan((FOV / 2) * Math.PI / 180);
+
+function pearGeometry() {
+  const prof = [[0.0, 0.10], [0.13, 0.055], [0.30, 0.03], [0.58, 0.11], [0.84, 0.33], [0.985, 0.70], [0.97, 1.06], [0.84, 1.40], [0.67, 1.70], [0.545, 2.00], [0.475, 2.30], [0.43, 2.56], [0.355, 2.82], [0.22, 3.02], [0.08, 3.10], [0.0, 3.06]];
+  const curve = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y)));
+  const RINGS = 200, SEG = 160;
+  const pts = curve.getSpacedPoints(RINGS);
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= RINGS; i++) {
+    const { x: r0, y } = pts[i];
+    const bulb = Math.exp(-Math.pow((y - 0.8) / 0.7, 2));
+    const lean = 0.13 * Math.pow(Math.max(0, (y - 1.1) / 2.0), 1.6);
+    for (let j = 0; j <= SEG; j++) {
+      const th = (j / SEG) * Math.PI * 2;
+      const r = r0 * (1 + 0.035 * Math.cos(2 * th + 0.6) + 0.022 * Math.sin(3 * th + 1.3 * y) * bulb + 0.012 * Math.sin(5 * th - 2.1 * y) + 0.01 * Math.sin(7 * th + 4 * y));
+      pos.push(r * Math.cos(th) + lean, y - 1.15, r * Math.sin(th));
+      uv.push(j / SEG, i / RINGS);
+    }
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
+    const a = i * (SEG + 1) + j, b = a + SEG + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const n = g.attributes.normal;
+  for (let i = 0; i <= RINGS; i++) { // weld the lathe seam
+    const a = i * (SEG + 1), b = a + SEG;
+    const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b);
+    const l = Math.hypot(x, y, z) || 1;
+    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+  }
+  for (const i of [0, RINGS]) for (let j = 0; j <= SEG; j++) n.setXYZ(i * (SEG + 1) + j, 0, i === 0 ? -1 : 1, 0);
+  return g;
+}
+const STEM_CURVE = new THREE.CatmullRomCurve3([new THREE.Vector3(0.125, 1.80, 0), new THREE.Vector3(0.135, 2.15, 0.0), new THREE.Vector3(0.19, 2.50, 0.02), new THREE.Vector3(0.31, 2.80, 0.03)]);
+function stemGeometry() {
+  const c = STEM_CURVE;
+  const SEGS = 40, RAD = 14;
+  const g = new THREE.TubeGeometry(c, SEGS, 0.052, RAD, false);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const s = Math.floor(i / (RAD + 1)) / SEGS;
+    const ctr = c.getPoint(s);
+    v.set(p.getX(i), p.getY(i), p.getZ(i)).sub(ctr).multiplyScalar(1.45 - 0.6 * s + 0.25 * Math.exp(-s * 18)).add(ctr);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+// leaf: a short petiole tube grows out of the stem; the blade is a bent sheet (V-fold along the midrib,
+// drooping tip, soft edge wave) that starts where the petiole ends. The texture's own flat stalk is cropped off.
+const LEAF_U0 = 0.165, PET_AT = 0.62, LEAF_TURN = 0.47; // leaf side, turned 0.47 rad toward the camera so it shows in profile on the branch, at 4.6 s and in the heap
+const _Y = new THREE.Vector3(0, 1, 0);
+function petioleCurve() {
+  const S = STEM_CURVE.getPoint(PET_AT);
+  const off = (x, y, z) => S.clone().add(new THREE.Vector3(x, y, z).applyAxisAngle(_Y, -LEAF_TURN));
+  return new THREE.CatmullRomCurve3([S.clone(), off(0.07, 0.07, 0.03), off(0.17, 0.10, 0.09), off(0.27, 0.11, 0.15)]);
+}
+function petioleGeometry(c) {
+  const SEGS = 20, RAD = 8;
+  const g = new THREE.TubeGeometry(c, SEGS, 0.02, RAD, false);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const s = Math.floor(i / (RAD + 1)) / SEGS;
+    const ctr = c.getPoint(s);
+    v.set(p.getX(i), p.getY(i), p.getZ(i)).sub(ctr).multiplyScalar(1.25 - 0.45 * s).add(ctr);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function leafGeometry(texAspect) {
+  const Lb = 1.22, Wd = Lb * texAspect / (1 - LEAF_U0);
+  const g = new THREE.PlaneGeometry(Lb, Wd, 36, 16);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    const s = (x + Lb / 2) / Lb, e = Math.abs(y) / (Wd / 2);
+    const z = 0.30 * Math.abs(y) - 0.20 * Lb * s * s + 0.012 * Math.sin(s * Math.PI * 6) * e;
+    p.setXYZ(i, x + Lb / 2, y + 0.04 * Lb * s * s, z);
+    uv.setX(i, LEAF_U0 + (1 - LEAF_U0) * uv.getX(i));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+// HDR-ish environment from the grove panorama: sky graded to warm white with cloud structure,
+// darkened warm ground, a hot sun spot + halo. Built once into a float equirect -> PMREM.
+async function buildEnv(renderer) {
+  const img = await loadImg('assets/env.jpg');
+  const w = 1024, h = 512;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data;
+  const f = new Float32Array(w * h * 4);
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  let sx = 0, sy = 0, best = 0;
+  for (let y = 0; y < h / 2; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; const l = d[i] + d[i + 1] + d[i + 2]; if (l > best) { best = l; sx = x; sy = y; } }
+  // ground rows are mostly replaced by their own row average, so the lower half of the pear mirrors a smooth bronze
+  const rowMean = new Float32Array(h * 3);
+  for (let y = 0; y < h; y++) { let R = 0, Gg = 0, B = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; R += lin(d[i]); Gg += lin(d[i + 1]); B += lin(d[i + 2]); } rowMean[y * 3] = R / w; rowMean[y * 3 + 1] = Gg / w; rowMean[y * 3 + 2] = B / w; }
+  const ZB = 0.60, ZH = 0.90, CW = 2.4, PM = 0.3, GSM = 0.72;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, o = ((h - 1 - y) * w + x) * 4;
+    const r0 = lin(d[i]), g0 = lin(d[i + 1]), b0 = lin(d[i + 2]);
+    // sky: warm white base brightening to the horizon, clouds pushed to white, two dark azimuth bands
+    const hz = Math.min(1, y / (h * 0.5));
+    const Lm = 0.25 * r0 + 0.6 * g0 + 0.15 * b0;
+    const cl = clamp((Lm - 0.42) / 0.4, 0, 1), cls = cl * cl * (3 - 2 * cl);
+    const base = ZB + ZH * hz * hz;
+    const az = x / w, flag = 1 - 0.7 * Math.exp(-Math.pow((az - 0.25) / 0.06, 2)) - 0.49 * Math.exp(-Math.pow((az - 0.86) / 0.04, 2));
+    const sr = (r0 * PM + (1 - PM) * 0.95 * base + 1.0 * CW * cls) * flag, sg = (g0 * PM + (1 - PM) * 0.90 * base + 0.95 * CW * cls) * flag, sb = (b0 * PM + (1 - PM) * 0.80 * base + 0.86 * CW * cls) * flag;
+    // ground: smoothed, desaturated, darkened with depth, a sunlit band just under the horizon
+    const gnd = clamp((y - h * 0.5) / (h * 0.25), 0, 1);
+    let gr = r0 + (rowMean[y * 3] - r0) * GSM, gg = g0 + (rowMean[y * 3 + 1] - g0) * GSM, gb = b0 + (rowMean[y * 3 + 2] - b0) * GSM;
+    const gL = 0.3 * gr + 0.55 * gg + 0.15 * gb, dk = (1 - 0.78 * gnd) * (1 + 1.0 * Math.exp(-Math.pow((y - h * 0.5) / (h * 0.06), 2)));
+    gr = (gr + (gL - gr) * 0.6 * gnd) * dk; gg = (gg + (gL - gg) * 0.6 * gnd) * dk; gb = (gb + (gL - gb) * 0.6 * gnd) * dk;
+    // soft horizon: blend over 5% of the height
+    const tH = sstep(h * 0.48, h * 0.53, y);
+    const r = lerp(sr, gr, tH), g = lerp(sg, gg, tH), b = lerp(sb, gb, tH);
+    const dx = Math.min(Math.abs(x - sx), w - Math.abs(x - sx)), dy = y - sy, dd = dx * dx + dy * dy;
+    const k = 1 + 40 * Math.exp(-dd / (2 * 3.5 * 3.5)) + 2.5 * Math.exp(-dd / (2 * 60 * 60));
+    f[o] = r * k; f[o + 1] = g * k; f[o + 2] = b * k * 0.96; f[o + 3] = 1;
+  }
+  const tex = new THREE.DataTexture(f, w, h, THREE.RGBAFormat, THREE.FloatType);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.needsUpdate = true;
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromEquirectangular(tex).texture;
+  pm.dispose(); tex.dispose();
+  return env;
+}
+
+async function initThree() {
+  const canvas = $('pear-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.85;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
+  camera.position.set(0, 0, CAM_Z);
+  const tl = new THREE.TextureLoader();
+  const [env, nrm, rough, leafTex] = await Promise.all([
+    buildEnv(renderer), tl.loadAsync('assets/gold_normal.jpg'), tl.loadAsync('assets/gold_rough.jpg'), tl.loadAsync('assets/leaf.webp'),
+  ]);
+  scene.environment = env;
+  for (const t of [nrm, rough]) { t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; }
+  leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 8;
+  // smooth mirror gold: the maps only add a fine gold-leaf layer (seams, crinkles), roughness ~0.075
+  const gold = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color().setRGB(1.0, 0.66, 0.22, THREE.LinearSRGBColorSpace),
+    metalness: 1, roughness: 1, roughnessMap: rough, normalMap: nrm, normalScale: new THREE.Vector2(GOLD_NS, GOLD_NS), envMapIntensity: 1,
+  });
+  // the sun's shadow (leaf and stem only) also dims the environment reflection, so it reads on mirror gold
+  const shadowEnv = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    #if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )
+      if ( receiveShadow ) {
+        float envSh = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
+        reflectedLight.indirectSpecular *= mix( 1.0, envSh, 0.72 );
+        reflectedLight.indirectDiffuse *= mix( 1.0, envSh, 0.72 );
+      }
+    #endif`);
+  };
+  gold.onBeforeCompile = shadowEnv;
+  const stemMat = gold.clone();
+  stemMat.roughness = 2.2;
+  stemMat.color = new THREE.Color().setRGB(0.85, 0.6, 0.25, THREE.LinearSRGBColorSpace);
+  stemMat.onBeforeCompile = shadowEnv;
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, roughness: 0.42, metalness: 0 });
+  const petMat = new THREE.MeshStandardMaterial({ color: 0x93ae45, roughness: 0.5, metalness: 0 });
+  const pear = new THREE.Group();
+  const body = new THREE.Mesh(pearGeometry(), gold);
+  body.receiveShadow = true;
+  const stem = new THREE.Mesh(stemGeometry(), stemMat);
+  stem.castShadow = stem.receiveShadow = true;
+  const pc = petioleCurve();
+  const petiole = new THREE.Mesh(petioleGeometry(pc), petMat);
+  petiole.castShadow = true;
+  const leaf = new THREE.Mesh(leafGeometry(leafTex.image.height / leafTex.image.width), leafMat);
+  leaf.castShadow = true;
+  { // blade base at the petiole tip, midrib along the petiole's end tangent, top face turned up and to the camera
+    const d = pc.getTangent(1).normalize();
+    const up = new THREE.Vector3(0, 1, 0.9).applyAxisAngle(_Y, -LEAF_TURN);
+    const n = up.sub(d.clone().multiplyScalar(up.dot(d))).normalize();
+    const b = new THREE.Vector3().crossVectors(n, d);
+    leaf.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, b, n));
+    leaf.position.copy(pc.getPoint(1)).addScaledVector(d, -0.01);
+  }
+  pear.add(body, stem, petiole, leaf);
+  pear.rotation.order = 'ZXY';
+  scene.add(pear);
+  const sun = new THREE.DirectionalLight(0xfff3dc, 2.2);
+  sun.position.copy(SUN_DIR);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.0004;
+  scene.add(sun, sun.target);
+  Object.assign(three, {
+    renderer, scene, camera, pear, sun,
+    resize() {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(G.vw, G.vh, false);
+      camera.aspect = G.vw / G.vh; camera.updateProjectionMatrix();
+    },
+  });
+  three.resize();
+  renderer.compile(scene, camera);
+  three.ready = true;
+}
+
+const _e = new THREE.Euler(0, 0, 0, 'ZXY');
+const _v = new THREE.Vector3(), _f = new THREE.Vector3();
+// screen px -> world units at z = 0
+const toWX = (px) => (px - G.vw / 2) * (HW / G.vh);
+const toWY = (py) => (G.vh / 2 - py) * (HW / G.vh);
+
+// pear state in screen space: centre (px), body height (px), euler (rad)
+function pearHang(t, amb) {
+  const br = branchPose(t, amb);
+  const body = G.body0 * br.zoom;
+  const touch = Math.sin(sstep(1.80, RELEASE, t) * Math.PI) * 0.22 + sstep(1.84, RELEASE, t) * 0.10;
+  const roll = 0.111 + (br.rot + 5) * Math.PI / 180 * 0.4 + 0.045 * Math.sin(amb * 1.7 - 0.6) - touch;
+  _e.set(0, 0, roll, 'ZXY');
+  const s = body / BODY_H;
+  _v.copy(STEM_TIP).multiplyScalar(-s).applyEuler(_e); // tip -> centre, world units scaled by px
+  return { x: br.spurX + _v.x, y: br.spurY - _v.y, body, roll, pitch: 0, yaw: psiAt(t), br };
+}
+function pearState(t, amb) {
+  const { vw, vh } = G;
+  const midX = vw * 0.5, midY = vh * 0.435 + (STEM_TIP.y / BODY_H) * G.bodyMid; // stem tip just under the last line
+  const landX = G.heapX + DIP_U * G.heapW;
+  const heapFinalTop = G.heapTop;
+  const landBottom = heapFinalTop + DIP_V * G.heapH;
+  if (t <= RELEASE) return pearHang(t, amb);
+  const r0 = pearHang(RELEASE, RELEASE);
+  const tumble = sstep(RELEASE, 2.6, t);
+  const settle = sstep(5.45, 6.35, t);
+  let roll = lerp(r0.roll, 0.17 * Math.sin(1.25 * amb + 0.4) - 0.04, tumble);
+  let pitch = 0.13 * Math.sin(1.05 * amb) * tumble;
+  roll = lerp(roll, -0.07, settle);
+  pitch = lerp(pitch, 0.06, settle);
+  const u = inv(RELEASE, 3.0, t);
+  let x = lerp(r0.x, midX, eIO(u));
+  let y = lerp(r0.y, midY, eIOs(u)) + Math.sin(Math.PI * u) * vh * 0.05;
+  let body = lerp(r0.body, G.bodyMid, eIO(u));
+  // floating: tiny bob
+  const bob = Math.sin(amb * 1.3) * vh * 0.006 * sstep(2.8, 3.3, t) * (1 - settle);
+  y += bob;
+  // descent into the heap
+  const u2 = inv(5.25, 6.35, t);
+  const k2 = eIO(u2);
+  body = lerp(body, G.bodyLand, k2);
+  const landY = landBottom - (BODY_BOTTOM / BODY_H) * G.bodyLand;
+  x = lerp(x, landX, k2);
+  y = lerp(y, landY, k2);
+  // settle bounce + rock after touchdown
+  if (t > 6.35) {
+    const dt = t - 6.35;
+    y -= Math.exp(-dt * 7.5) * Math.abs(Math.sin(dt * 13)) * vh * 0.012;
+    roll += 0.05 * Math.exp(-dt * 5) * Math.sin(dt * 11);
+  }
+  return { x, y, body, roll, pitch, yaw: psiAt(t) };
+}
+function renderPear(st, amb, extraYaw) {
+  if (!three.ready) return;
+  const k = HW / G.vh;
+  const p = three.pear;
+  p.position.set(toWX(st.x), toWY(st.y), 0);
+  p.scale.setScalar((st.body * k) / BODY_H);
+  p.rotation.set(st.pitch, st.yaw + extraYaw, st.roll, 'ZXY');
+  three.scene.environmentRotation.set(0, ENV_SPIN * (st.yaw + extraYaw), 0);
+  // the shadow camera follows the stem and leaf (only they cast)
+  p.updateMatrixWorld(true);
+  const sc = p.scale.x, f = p.localToWorld(_f.copy(SH_FOCUS)), sun = three.sun, cam = sun.shadow.camera;
+  sun.target.position.copy(f); sun.target.updateMatrixWorld();
+  sun.position.copy(f).addScaledVector(SUN_DIR, 14 * sc);
+  cam.left = cam.bottom = -1.6 * sc; cam.right = cam.top = 1.6 * sc; cam.near = 4 * sc; cam.far = 26 * sc;
+  cam.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.012 * sc;
+  three.renderer.render(three.scene, three.camera);
+}
+
+// ---------- line reveals ----------
+function setLines(arr, tIn, durIn, stIn, tOut, durOut, stOut, t, fromBelow = true) {
+  arr.forEach((n, i) => {
+    let y;
+    const a = tIn === null ? 1 : eOut4(inv(tIn + i * stIn, tIn + i * stIn + durIn, t));
+    const b = tOut === null ? 0 : eIn3(inv(tOut + i * stOut, tOut + i * stOut + durOut, t));
+    y = (1 - a) * (fromBelow ? 150 : -150) - b * 150;
+    n.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0)`;
+  });
+}
+const vis = (e, on) => { e.style.visibility = on ? 'visible' : 'hidden'; };
+
+// ---------- master timeline ----------
+let live = { clock: 0, target: 0, smooth: 0 };
+function renderAt(t, amb, extraYaw = 0) {
+  const time = clamp(t, 0, DUR);
+  const { vw, vh } = G;
+  const desc = descend(time);
+  const push = eIO(inv(0.9, RELEASE, time));
+  const reachGlow = Math.sin(sstep(0.9, 2.6, time) * Math.PI);
+
+  // sky far plate: slow rise + gentle push-in zoom
+  const skyTravel = G.skyH - vh;
+  const skyZ = 1 + 0.035 * push * (1 - sstep(2.0, 3.0, time));
+  el.skyFar.style.transform = `translate3d(-50%, ${(-skyTravel * (0.08 + 0.84 * desc)).toFixed(2)}px, 0) scale(${skyZ.toFixed(4)})`;
+  el.haze.style.opacity = (0.72 + 0.28 * reachGlow - 0.25 * sstep(2.6, 3.4, time) + 0.1 * sstep(5.6, 6.6, time)).toFixed(3);
+  el.rays.style.opacity = (0.35 + 0.65 * reachGlow) * (1 - 0.6 * sstep(2.8, 3.6, time)) + '';
+  el.rays.style.transform = `translate(-50%, -50%) rotate(${(-4 + amb * 0.9 + push * 3).toFixed(2)}deg)`;
+  // cloud layers: the mid plate streams up as we fall; the near one sweeps past once
+  const cw = G.cloudW;
+  el.cloudsMid.style.transform = `translate3d(-50%, ${(vh * 0.30 - (cw + vh * 0.05) * desc).toFixed(2)}px, 0)`;
+  const nearK = inv(1.7, 2.56, time);
+  el.cloudsNear.style.visibility = nearK > 0 && nearK < 1 ? 'visible' : 'hidden';
+  el.cloudsNear.style.transform = `translate3d(-50%, ${(vh * 1.02 - (cw * 1.55 + vh * 1.1) * (1 - Math.cos(nearK * Math.PI / 2))).toFixed(2)}px, 0)`;
+
+  // ACT 1 hero
+  setLines(L.hero, null, 0, 0, 0.92, 0.42, 0.05, time);
+  const heroOut = sstep(0.92, 1.3, time);
+  el.heroSub.style.opacity = (1 - heroOut).toFixed(3);
+  el.heroSub.style.transform = `translate3d(0, ${(-18 * heroOut).toFixed(2)}px, 0)`;
+  const cardOut = eIn3(inv(0.95, 1.4, time));
+  el.heroCard.style.opacity = (1 - sstep(0.95, 1.32, time)).toFixed(3);
+  el.heroCard.style.transform = `translate3d(0, ${(-40 * cardOut).toFixed(2)}px, 0)`;
+  el.heroCta.style.opacity = (1 - sstep(0.95, 1.25, time)).toFixed(3);
+  el.heroCta.style.transform = `translate3d(0, ${(24 * cardOut).toFixed(2)}px, 0)`;
+  vis(el.hero, time < 1.45);
+  el.hero.style.pointerEvents = 'none';
+  el.heroCard.style.pointerEvents = time < 0.95 ? 'auto' : 'none';
+  el.heroCta.style.pointerEvents = time < 0.95 ? 'auto' : 'none';
+
+  // branch
+  const br = branchPose(time, amb);
+  vis(el.branch, time < 2.72);
+  el.branch.style.transform = `translate3d(${br.x.toFixed(2)}px, ${br.y.toFixed(2)}px, 0) rotate(${br.rot.toFixed(3)}deg) scale(${br.s.toFixed(4)})`;
+
+  // pear
+  const ps = pearState(time, amb);
+  renderPear(ps, amb, extraYaw);
+
+  // hand: reaches in, nudges the pear, withdraws
+  {
+    const contactT = 1.86;
+    const pc = pearHang(contactT, contactT);
+    const sc = pc.body / BODY_H;
+    const tipX = pc.x + 0.97 * sc * Math.cos(pc.roll) + 0.45 * sc * Math.sin(pc.roll);
+    const tipY = pc.y + 0.45 * sc * Math.cos(pc.roll) - 0.97 * sc * Math.sin(pc.roll);
+    const hz = 1 + 0.12 * push;
+    const P0x = vw * 0.655, P0y = vh * 0.69;
+    const reach = eIO(inv(0.85, contactT, time));
+    const nudge = Math.sin(sstep(contactT, 2.02, time) * Math.PI) * 0.012 * vw;
+    const exit = eIn3(inv(2.0, 2.6, time));
+    const fx = lerp(P0x, tipX + 4, reach) - nudge + exit * vw * 0.55;
+    const fy = lerp(P0y, tipY + 2, reach) + Math.sin(amb * 1.6 + 0.8) * vh * 0.004 * (1 - reach) + exit * vh * 0.62;
+    const rot = -2.5 * reach + 10 * exit;
+    const hw = G.hw * hz, hh = G.hh * hz;
+    // place the fingertip at (fx, fy): rotate around the fingertip
+    const ox = TIP_U * hw, oy = TIP_V * hh;
+    el.hand.style.transformOrigin = `${(ox / hz).toFixed(2)}px ${(oy / hz).toFixed(2)}px`;
+    el.hand.style.transform = `translate3d(${(fx - ox / hz).toFixed(2)}px, ${(fy - oy / hz).toFixed(2)}px, 0) rotate(${rot.toFixed(3)}deg) scale(${hz.toFixed(4)})`;
+    vis(el.hand, time < 2.62);
+  }
+
+  // ACT 3-5 mid headline (behind the pear)
+  setLines(L.mid, 2.58, 0.62, 0.09, 5.1, 0.38, 0.06, time);
+  vis(el.mid, time > 2.56 && time < 5.62);
+
+  // cards: slide in from below, drift, slide out above (masked band keeps them off the nav)
+  {
+    const inL = eOut3(inv(3.0, 3.7, time)), outL = eIn3(inv(5.02, 5.5, time));
+    el.lc.style.transform = `translate3d(0, ${((1 - inL) * 72 - 2.2 * inv(3.7, 5.0, time) - outL * 92).toFixed(3)}vh, 0)`;
+    vis(el.lc, time > 3.0 && time < 5.5);
+    setLines(L.rs, 3.28, 0.6, 0.08, 4.8, 0.3, 0.04, time); // out before the cards rise past it
+    const subK = sstep(3.5, 3.9, time) * (1 - sstep(4.74, 4.88, time));
+    el.rsSub.style.opacity = subK.toFixed(3);
+    el.rsSub.style.transform = `translate3d(0, ${(10 * (1 - sstep(3.5, 3.9, time))).toFixed(2)}px, 0)`;
+    // the header leaves through its own line masks; only the photo cards slide away
+    const inR = eOut3(inv(3.36, 4.05, time)), inR2 = eOut3(inv(3.5, 4.2, time));
+    const outR = eIn3(inv(5.04, 5.46, time)), outR2 = eIn3(inv(5.12, 5.54, time));
+    el.rs.style.transform = `translate3d(0, ${(-1.6 * inv(4.05, 5.0, time)).toFixed(3)}vh, 0)`;
+    el.pc1.style.transform = `translate3d(0, ${((1 - inR) * 70 - outR * 95).toFixed(3)}vh, 0)`;
+    el.pc2.style.transform = `translate3d(0, ${((1 - inR2) * 70 - outR2 * 95).toFixed(3)}vh, 0)`;
+    vis(el.rs, time > 3.28 && time < 5.56);
+    el.lc.style.pointerEvents = 'none';
+    el.pc1.style.pointerEvents = el.pc2.style.pointerEvents = time > 4.0 && time < 5.0 ? 'auto' : 'none';
+  }
+
+  // ACT 6 heap + finale
+  {
+    const up = eOut3(inv(5.3, 6.3, time));
+    el.heap.style.transform = el.heapFront.style.transform = `translate3d(${G.heapX.toFixed(2)}px, ${(G.heapTop + (1 - up) * vh * 0.62).toFixed(2)}px, 0)`;
+    vis(el.heap, time > 5.3); vis(el.heapFront, time > 5.3);
+    setLines(L.fin, 5.68, 0.62, 0.08, null, 0, 0, time);
+    vis(el.finale, time > 5.66);
+    const fade = (e, a) => { const k = eOut3(inv(a, a + 0.5, time)); e.style.opacity = k.toFixed(3); e.style.transform = `translate3d(0, ${(14 * (1 - k)).toFixed(2)}px, 0)`; };
+    fade(el.finaleSub, 5.98); fade(el.email, 6.06); fade(el.legal, 6.14);
+    el.email.style.pointerEvents = time > 6.2 ? 'auto' : 'none';
+    // contact shadow under the resting pear
+    const sh = sstep(6.0, 6.36, time);
+    const bottomX = ps.x, bottomY = ps.y + (BODY_BOTTOM / BODY_H) * ps.body;
+    const lift = time > 6.35 ? Math.exp(-(time - 6.35) * 7.5) * Math.abs(Math.sin((time - 6.35) * 13)) : 0;
+    const shW = ps.body * 1.2 * (1 - 0.15 * lift);
+    el.contact.style.opacity = (sh * (1 - 0.5 * lift)).toFixed(3);
+    el.contact.style.transform = `translate3d(${(bottomX - ps.body * 0.06).toFixed(2)}px, ${(bottomY + ps.body * 0.035).toFixed(2)}px, 0) scale(${(shW / 200).toFixed(4)}, ${(shW / 200).toFixed(4)})`;
+    vis(el.contact, sh > 0.001);
+  }
+
+  // capture cursor + scripted hovers
+  if (CAPTURE) {
+    const path = [
+      [0.0, vw * 0.655, vh * 0.6], [0.55, G.tScope[0], G.tScope[1]], [0.95, G.tScope[0] + 2, G.tScope[1] + 1],
+      [2.3, vw * 0.66, vh * 0.42], [4.05, G.tCard[0], G.tCard[1]], [4.95, G.tCard[0] - 6, G.tCard[1] + 4],
+      [5.4, vw * 0.62, vh * 0.56], [6.62, G.tEmail[0], G.tEmail[1]], [7.4, G.tEmail[0] - 4, G.tEmail[1] + 1],
+    ];
+    let i = 0; while (i < path.length - 2 && time > path[i + 1][0]) i++;
+    const [ta, xa, ya] = path[i], [tb, xb, yb] = path[i + 1];
+    const k = eIO(inv(ta, tb, time));
+    const cx = lerp(xa, xb, k), cy = lerp(ya, yb, k) - Math.sin(k * Math.PI) * (tb - ta > 1 ? vh * 0.02 : 0);
+    el.cursor.style.transform = `translate3d(${(cx - 10.5).toFixed(2)}px, ${(cy - 6.2).toFixed(2)}px, 0)`;
+    el.scope.style.setProperty('--hov', (sstep(0.42, 0.6, time) * (1 - sstep(0.95, 1.1, time))).toFixed(3));
+    el.pc1.style.setProperty('--hov', (sstep(3.95, 4.2, time) * (1 - sstep(4.92, 5.12, time))).toFixed(3));
+    el.email.style.setProperty('--hov', sstep(6.5, 6.75, time).toFixed(3));
+  }
+  el.cue.style.opacity = time < 0.25 ? '1' : '0';
+}
+
+// ---------- interaction ----------
+const TIERS = [
+  ['Craft shaped to endure', [['Direction', '1 wk'], ['Identity', '3 wks'], ['Packaging', '4 wks'], ['Print & Foil', '2 wks'], ['Launch', '1 wk']]],
+  ['Flagship house edition', [['Direction', '2 wks'], ['Identity', '4 wks'], ['Packaging', '6 wks'], ['Bespoke Type', '3 wks'], ['Press Run', '2 wks']]],
+  ['Focused mark sprint', [['Direction', '4 days'], ['Identity', '2 wks'], ['Packaging', '2 wks'], ['Print & Foil', '1 wk'], ['Launch', '3 days']]],
+];
+let tier = 0;
+el.scope.addEventListener('click', () => {
+  tier = (tier + 1) % TIERS.length;
+  $('tier-title').textContent = TIERS[tier][0];
+  $('cadence').innerHTML = TIERS[tier][1].map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('');
+});
+const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+const jump = (p) => { if (!CAPTURE) window.scrollTo({ top: clamp(p, 0, 1) * maxScroll(), behavior: 'smooth' }); };
+$('cta-btn').addEventListener('click', () => jump(1));
+$('brand-home').addEventListener('click', (e) => { e.preventDefault(); jump(0); });
+document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(parseFloat(b.dataset.jump))));
+let copiedTimer = 0;
+el.email.addEventListener('click', () => {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('hello@aureliapress.co').catch(() => {});
+  $('copied').classList.add('is-on');
+  clearTimeout(copiedTimer); copiedTimer = setTimeout(() => $('copied').classList.remove('is-on'), 2400);
+});
+window.addEventListener('scroll', () => { if (!CAPTURE) live.target = clamp(window.scrollY / maxScroll(), 0, 1); }, { passive: true });
+window.addEventListener('resize', () => { layout(); if (!CAPTURE) renderAt(live.smooth * DUR, live.clock); });
+
+// ---------- capture contract ----------
+let fontsReady = false;
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fontsReady = true; layout(); });
+setTimeout(() => { fontsReady = true; }, 5000);
+const imgs = Array.from(document.querySelectorAll('img'));
+let imgsReady = false;
+Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = r; i.onerror = r; })).then(() => (i.decode ? i.decode().catch(() => {}) : null)))).then(() => { imgsReady = true; });
+window.__ready = () => fontsReady && imgsReady && three.ready;
+window.__seek = (t) => { renderAt(Number(t) || 0, Number(t) || 0); };
+
+// ---------- live loop (Lenis-style damped scroll) ----------
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  last = now;
+  if (!CAPTURE) {
+    live.clock += dt;
+    live.smooth += (live.target - live.smooth) * (1 - Math.exp(-7.5 * dt));
+    const t = live.smooth * DUR;
+    const floating = sstep(2.9, 3.3, t) * (1 - sstep(5.2, 5.6, t));
+    renderAt(t, live.clock, live.clock * 0.35 * floating);
+  }
+  requestAnimationFrame(tick);
+}
+layout();
+initThree().then(() => { layout(); renderAt(0, 0); }).catch((e) => console.warn('pear renderer unavailable', e));
+renderAt(0, 0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

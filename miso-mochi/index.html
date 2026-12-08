@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Miso &amp; Mochi — Artisanal Tokyo Daifuku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+JP:wght@400&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', -apple-system, sans-serif; color: #24191D; background: #FAF7F4; overflow-x: hidden; }
+
+  /* ── V4 SHOJI ACCORDION SHUTTER HERO (100vh) ── */
+  .stage { position: relative; width: 100%; height: 100vh; min-height: 760px; display: flex; overflow: hidden; user-select: none; }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+    height: 86px; padding: 0 46px; display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none;
+  }
+  .logo-bar { font-weight: 700; font-size: 32px; letter-spacing: -0.025em; color: #24191D; pointer-events: auto; text-decoration: none; }
+  .box-bar  {
+    font-weight: 500; font-size: 16px; color: #F4EFE8; pointer-events: auto;
+    background: rgba(24,24,29,0.52); padding: 10px 18px; border-radius: 8px; backdrop-filter: blur(8px);
+    text-decoration: none;
+  }
+
+  .shutter {
+    position: relative; height: 100%; overflow: hidden; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    will-change: width;
+  }
+  .shutter::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.04) 46%, rgba(0,0,0,0.09) 100%);
+  }
+
+  .sh-kanji {
+    position: absolute; top: 16%; left: 50%; transform: translateX(-50%); z-index: 12;
+    font-family: 'Noto Serif JP', serif; font-weight: 400; font-size: 62px; opacity: 0.42;
+    pointer-events: none; will-change: opacity, transform;
+  }
+
+  .sh-vert {
+    position: absolute; left: 46px; bottom: 44px; z-index: 14;
+    transform: rotate(-90deg); transform-origin: left bottom;
+    white-space: nowrap; font-size: 26px; font-weight: 400; letter-spacing: -0.01em;
+    will-change: opacity;
+  }
+
+  .tray-img {
+    position: absolute; left: 50%; top: 45%; z-index: 16; pointer-events: none;
+    filter: brightness(1.03) contrast(1.06) drop-shadow(24px 28px 30px rgba(32, 12, 18, 0.30));
+    will-change: transform, opacity, width;
+  }
+
+  .sh-info { position: relative; z-index: 22; padding: 0 46px 46px; max-width: 680px; will-change: transform, opacity; }
+  .title-mask { overflow: hidden; margin-bottom: 14px; }
+  .sh-title { font-size: 62px; font-weight: 600; line-height: 1.04; letter-spacing: -0.025em; will-change: transform; }
+  .sh-desc  { font-size: 19px; font-weight: 400; line-height: 1.45; max-width: 540px; margin-bottom: 26px; opacity: 0.88; }
+  .sh-cta   {
+    display: inline-block; padding: 15px 30px; border-radius: 8px; border: none;
+    font: 500 17px/1 'Inter', sans-serif; cursor: pointer;
+  }
+
+  canvas.dust { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+  .cursor {
+    position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none; will-change: transform;
+    width: 24px; height: 24px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.32));
+  }
+
+  /* ── COMPLETE KYOTO DAIFUKU BOX BUILDER & TEA ROOM BELOW THE FOLD ── */
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 { font-size: 48px; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 14px; }
+  .sec-lead { font-size: 17px; color: #61555A; max-width: 520px; line-height: 1.6; margin-bottom: 52px; }
+
+  .builder-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: start; }
+  .flavor-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .f-card {
+    background: #fff; border-radius: 14px; padding: 24px; border: 1px solid rgba(36,25,29,0.08);
+    display: flex; flex-direction: column;
+  }
+  .f-thumb { height: 190px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 16px; }
+  .f-thumb img { width: 160px; height: auto; filter: drop-shadow(0 14px 18px rgba(32,12,18,0.22)); }
+  .f-card h3 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .f-card p { font-size: 14px; color: #61555A; line-height: 1.5; flex: 1; margin-bottom: 16px; }
+  .f-foot { display: flex; justify-content: space-between; align-items: center; }
+  .f-foot button {
+    padding: 10px 18px; border-radius: 8px; border: none; background: #24191D; color: #FAF7F4;
+    font: 500 14px/1 'Inter', sans-serif; cursor: pointer;
+  }
+
+  .box-panel {
+    background: #23242B; color: #F4EFE8; border-radius: 16px; padding: 36px; position: sticky; top: 32px;
+  }
+  .box-panel h3 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+  .box-panel p { font-size: 14.5px; color: rgba(244,239,232,0.72); margin-bottom: 24px; }
+  .slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 24px; }
+  .slot {
+    background: rgba(255,255,255,0.07); border-radius: 12px; padding: 16px; text-align: center;
+    min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 13px; color: rgba(244,239,232,0.85);
+  }
+  .slot img { width: 68px; height: auto; margin-bottom: 8px; }
+  .box-checkout {
+    width: 100%; padding: 15px; border-radius: 8px; border: none; background: #F4EFE8; color: #1E1F25;
+    font: 600 15px/1 'Inter', sans-serif; cursor: pointer;
+  }
+
+  .craft-band { background: #EFE9E2; }
+  .craft-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .craft-cols h3 { font-size: 22px; font-weight: 600; margin-bottom: 10px; }
+  .craft-cols p { font-size: 15px; color: #5C5256; line-height: 1.6; }
+
+  footer { background: #1B1C22; color: rgba(244,239,232,0.65); padding: 48px; font-size: 14px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; }
+
+  @media (max-width: 960px) {
+    .builder-grid, .flavor-cards, .craft-cols { grid-template-columns: 1fr; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<section class="stage" id="stage">
+  <header>
+    <a class="logo-bar" href="#">Miso &amp; Mochi</a>
+    <a class="box-bar" href="#builder" id="boxHeader">Box of four — $28</a>
+  </header>
+
+  <div class="shutter" id="sh0" style="background:#F2CCD4;color:#471422">
+    <div class="sh-kanji" id="k0">苺</div>
+    <div class="sh-vert" id="v0">Strawberry</div>
+    <img class="tray-img" id="img0" src="./assets/mochi_strawberry.png" alt="Ichigo Daifuku" />
+    <div class="sh-info" id="inf0">
+      <div class="title-mask"><div class="sh-title" id="t0">Ichigo Daifuku</div></div>
+      <div class="sh-desc">Whole Amaou strawberry folded into hand-pounded silk mochi</div>
+      <button class="sh-cta" data-pick="0" style="background:#471422;color:#F8E9EC">Add to box — $7</button>
+    </div>
+  </div>
+
+  <div class="shutter" id="sh1" style="background:#BED8B4;color:#224429">
+    <div class="sh-kanji" id="k1">茶</div>
+    <div class="sh-vert" id="v1">Matcha</div>
+    <img class="tray-img" id="img1" src="./assets/mochi_matcha.png" alt="Kyoto Matcha" />
+    <div class="sh-info" id="inf1">
+      <div class="title-mask"><div class="sh-title" id="t1">Kyoto Matcha</div></div>
+      <div class="sh-desc">Stone-milled Uji green tea mochi with molten white-chocolate center</div>
+      <button class="sh-cta" data-pick="1" style="background:#1D3D24;color:#E7F2E3">Add to box — $7</button>
+    </div>
+  </div>
+
+  <div class="shutter" id="sh2" style="background:#F8E195;color:#543B0B">
+    <div class="sh-kanji" id="k2">柚</div>
+    <div class="sh-vert" id="v2">Yuzu</div>
+    <img class="tray-img" id="img2" src="./assets/mochi_yuzu.png" alt="Sunlit Yuzu" />
+    <div class="sh-info" id="inf2">
+      <div class="title-mask"><div class="sh-title" id="t2">Sunlit Yuzu</div></div>
+      <div class="sh-desc">Bright Kochi mountain yuzu curd folded into soft rice dough</div>
+      <button class="sh-cta" data-pick="2" style="background:#543B0B;color:#FDF4D5">Add to box — $7</button>
+    </div>
+  </div>
+
+  <div class="shutter" id="sh3" style="background:#23242B;color:#F4EFE8">
+    <div class="sh-kanji" id="k3">胡</div>
+    <div class="sh-vert" id="v3">Black Sesame</div>
+    <img class="tray-img" id="img3" src="./assets/mochi_sesame.png" alt="Black Sesame" />
+    <div class="sh-info" id="inf3">
+      <div class="title-mask"><div class="sh-title" id="t3">Black Sesame</div></div>
+      <div class="sh-desc">Toasted kurogoma praline inside charcoal mochi with gold leaf</div>
+      <button class="sh-cta" data-pick="3" style="background:#F4EFE8;color:#1D1E24">Add to box — $8</button>
+    </div>
+  </div>
+
+  <canvas class="dust" id="dust" width="1440" height="900"></canvas>
+  <svg class="cursor" id="cursor" viewBox="0 0 24 24">
+    <path d="M4 2 L4 20 L9 15.5 L13.2 22 L15.6 20.6 L11.4 14.2 L18.5 14.2 Z" fill="#18181D" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>
+</section>
+
+<section class="section" id="builder">
+  <h2 class="sec-h2">Build Your Gift Box of Four</h2>
+  <p class="sec-lead">Steamed sweet Hakucho rice pounded warm at 6:00 AM daily, dusted in fine katakuriko starch, and boxed in paulownia wood.</p>
+  <div class="builder-grid">
+    <div class="flavor-cards">
+      <article class="f-card">
+        <div class="f-thumb" style="background:#F7DFE4;"><img src="./assets/mochi_strawberry.png" alt="Ichigo Daifuku" /></div>
+        <h3>Ichigo Daifuku</h3>
+        <p>Sweet Fukuoka strawberry wrapped in white Hokkaido shiro-an paste.</p>
+        <div class="f-foot"><strong>$7</strong><button data-pick="0">Add piece</button></div>
+      </article>
+      <article class="f-card">
+        <div class="f-thumb" style="background:#DCEAD6;"><img src="./assets/mochi_matcha.png" alt="Kyoto Matcha" /></div>
+        <h3>Kyoto Matcha</h3>
+        <p>First-harvest Uji matcha shell filled with glossy white chocolate ganache.</p>
+        <div class="f-foot"><strong>$7</strong><button data-pick="1">Add piece</button></div>
+      </article>
+      <article class="f-card">
+        <div class="f-thumb" style="background:#FAF0C8;"><img src="./assets/mochi_yuzu.png" alt="Sunlit Yuzu" /></div>
+        <h3>Sunlit Yuzu</h3>
+        <p>Fragrant Kochi yuzu citrus curd folded into cloud-soft rice dough.</p>
+        <div class="f-foot"><strong>$7</strong><button data-pick="2">Add piece</button></div>
+      </article>
+      <article class="f-card">
+        <div class="f-thumb" style="background:#D8D8DE;"><img src="./assets/mochi_sesame.png" alt="Black Sesame" /></div>
+        <h3>Black Sesame</h3>
+        <p>Roasted black sesame praline, bamboo charcoal dough, and 24k gold flake.</p>
+        <div class="f-foot"><strong>$8</strong><button data-pick="3">Add piece</button></div>
+      </article>
+    </div>
+
+    <aside class="box-panel">
+      <h3>Your Paulownia Box</h3>
+      <p>Pick any 4 handcrafted pieces for same-day Tokyo or NYC tea room pickup.</p>
+      <div class="slots" id="boxSlots"></div>
+      <button class="box-checkout" id="boxOrder">Reserve Box — $29</button>
+    </aside>
+  </div>
+</section>
+
+<section class="craft-band">
+  <div class="section">
+    <h2 class="sec-h2" style="margin-bottom:44px;">The Morning Mochitsuki</h2>
+    <div class="craft-cols">
+      <div>
+        <h3>Single-origin Hakucho rice</h3>
+        <p>Soaked overnight in cold spring water and steamed in cedar baskets for translucent elastic chew.</p>
+      </div>
+      <div>
+        <h3>Zero stabilizers</h3>
+        <p>Best enjoyed within twelve hours while the rice dough stays pillow-soft and lightly perfumed.</p>
+      </div>
+      <div>
+        <h3>Nakameguro &amp; SoHo</h3>
+        <p>Counter tea pairing daily from 10 AM alongside stone-milled Uji matcha and roasted hojicha.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="color:#F4EFE8;">Miso &amp; Mochi</strong>
+    <span>© 2026 Miso &amp; Mochi Confectionery · Tokyo &amp; New York</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const shutters = [0,1,2,3].map((i) => document.getElementById('sh' + i));
+  const imgs     = [0,1,2,3].map((i) => document.getElementById('img' + i));
+  const infos    = [0,1,2,3].map((i) => document.getElementById('inf' + i));
+  const titles   = [0,1,2,3].map((i) => document.getElementById('t' + i));
+  const verts    = [0,1,2,3].map((i) => document.getElementById('v' + i));
+  const kanjis   = [0,1,2,3].map((i) => document.getElementById('k' + i));
+  const dctx     = document.getElementById('dust').getContext('2d');
+  const cursor   = document.getElementById('cursor');
+
+  const ITEMS = [
+    { name: 'Ichigo Daifuku', price: 7, img: './assets/mochi_strawberry.png' },
+    { name: 'Kyoto Matcha',   price: 7, img: './assets/mochi_matcha.png' },
+    { name: 'Sunlit Yuzu',    price: 7, img: './assets/mochi_yuzu.png' },
+    { name: 'Black Sesame',   price: 8, img: './assets/mochi_sesame.png' },
+  ];
+  const box = [0, 1, 2, 3];
+  function renderBox() {
+    const tot = box.reduce((s, i) => s + ITEMS[i].price, 0);
+    document.getElementById('boxHeader').textContent = `Box of ${box.length} — $${tot}`;
+    document.getElementById('boxOrder').textContent = `Reserve Box — $${tot}`;
+    document.getElementById('boxSlots').innerHTML = box.map((idx, pos) => `
+      <div class="slot"><img src="${ITEMS[idx].img}" alt="" /><span>${ITEMS[idx].name}</span></div>
+    `).join('');
+  }
+  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    box.shift(); box.push(Number(b.dataset.pick)); renderBox();
+  });
+  document.getElementById('boxOrder').onclick = (e) => { e.target.textContent = 'Box reserved for today'; };
+  renderBox();
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+  const springOut = (t) => {
+    t = clamp(t);
+    if (t === 0 || t === 1) return t;
+    return 1 - Math.exp(-6.2 * t) * Math.cos(t * Math.PI * 1.9);
+  };
+
+  const grains = Array.from({ length: 130 }, (_, i) => {
+    const a = (i * 2.39996) % (Math.PI * 2);
+    const rad = 165 + ((i * 79) % 155);
+    return { a, rad, r: 0.9 + (i % 4) * 0.7, op: 0.28 + (i % 5) * 0.11, spd: 0.6 + (i % 4) * 0.35 };
+  });
+
+  const STEP = 2.15, TRANS = 0.74;
+
+  function renderAt(t) {
+    const total = STEP * 4;
+    const cyc = ((t % total) + total) % total;
+    const idx = Math.floor(cyc / STEP);
+    const next = (idx + 1) % 4;
+    const lt = cyc - idx * STEP;
+    const trRaw = clamp((lt - (STEP - TRANS)) / TRANS);
+    const tr = springOut(trRaw);
+
+    const weights = [0, 0, 0, 0];
+    weights[idx] = clamp(1 - tr, 0, 1.06);
+    weights[next] = clamp(tr, 0, 1.06);
+    const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+    const normW = weights.map((w) => w / sumW);
+
+    let accX = 0;
+    const centers = [];
+    shutters.forEach((sh, i) => {
+      const open = normW[i];
+      const pct = lerp(12.5, 62.5, open);
+      sh.style.width = pct + '%';
+      centers.push((accX + pct * 0.5) * 14.4);
+      accX += pct;
+
+      const traySize = lerp(164, 476, open);
+      const rot = (1 - open) * -38 + Math.sin(t * 1.4 + i) * 4;
+      imgs[i].style.width = traySize + 'px';
+      imgs[i].style.transform = `translate(-50%, -50%) translate3d(0, ${lerp(32, -32, open) + Math.sin(t * 1.7 + i) * 5}px, 0) rotate(${rot}deg)`;
+
+      const infOp = ease(clamp((open - 0.38) / 0.52));
+      infos[i].style.opacity = infOp;
+      titles[i].style.transform = `translate3d(0, ${(1 - infOp) * 76}px, 0)`;
+
+      const colVis = clamp((0.46 - open) / 0.46);
+      verts[i].style.opacity = colVis;
+      kanjis[i].style.opacity = colVis * 0.48;
+      kanjis[i].style.transform = `translateX(-50%) translateY(${(1 - colVis) * -20}px)`;
+    });
+
+    dctx.clearRect(0, 0, 1440, 900);
+    const activeIdx = trRaw > 0.45 ? next : idx;
+    const puff = ease(clamp((lt % STEP) / 0.95));
+    const cx = centers[activeIdx], cy = 374;
+    const dustRgb = activeIdx === 1 ? '120, 195, 110' : (activeIdx === 2 ? '255, 240, 175' : (activeIdx === 3 ? '248, 214, 118' : '255, 255, 255'));
+    grains.forEach((g) => {
+      const rr = lerp(g.rad * 0.72, g.rad * 1.08, puff) + Math.sin(t * g.spd + g.a) * 6;
+      dctx.fillStyle = `rgba(${dustRgb}, ${g.op * (0.65 + 0.35 * puff)})`;
+      dctx.beginPath();
+      dctx.arc(cx + Math.cos(g.a + t * 0.08) * rr, cy + Math.sin(g.a + t * 0.08) * rr * 0.92, g.r, 0, Math.PI * 2);
+      dctx.fill();
+    });
+
+    const colTargets = [430, 680, 940, 1160];
+    const curX = lerp(colTargets[idx], colTargets[next], ease(clamp((lt - (STEP - TRANS - 0.14)) / (TRANS + 0.06))));
+    cursor.style.transform = `translate3d(${curX}px, ${485 + Math.sin(t * 1.6) * 26}px, 0)`;
+  }
+
+  let offset = 0, t0 = performance.now();
+  shutters.forEach((sh, i) => sh.onclick = () => { offset = i * STEP - (performance.now() - t0)/1000; });
+
+  window.__seek = (t) => renderAt(t);
+  window.__ready = () => [...document.querySelectorAll('img')].every((im) => im.complete && im.naturalWidth > 0);
+  if (CAPTURE) renderAt(0.4);
+  else (function loop(){ renderAt((performance.now() - t0)/1000 + offset); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

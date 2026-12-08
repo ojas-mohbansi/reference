@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kaelen — Warped Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #101113; color: #F4F5F7;
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; z-index: 1;
+  }
+  /* Tight disciplined 2-column editorial layout matching exact studio proportions */
+  .shell {
+    position: relative; z-index: 5;
+    width: 100%; height: 100%;
+    max-width: 1320px; margin: 0 auto;
+    padding: 28px 60px 44px;
+    display: flex; flex-direction: column;
+    pointer-events: none;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    pointer-events: auto;
+  }
+  .brand-col { display: flex; align-items: baseline; gap: 16px; }
+  .brand { font-size: 13.5px; font-weight: 600; color: #FFFFFF; letter-spacing: -0.01em; }
+  .role { font-size: 12px; color: rgba(255,255,255,0.44); }
+  .nav { display: flex; gap: 24px; font-size: 12px; color: rgba(255,255,255,0.52); }
+  .nav span { cursor: pointer; transition: color 0.2s; }
+  .nav span:hover { color: #FFFFFF; }
+
+  /* Tight 2-column split: Left = Headline + Compact 4-Row Project Table; Right = Featured Preview Card */
+  .main-grid {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: 56px;
+    align-items: center;
+    padding-top: 12px;
+  }
+  .left-col {
+    display: flex; flex-direction: column; justify-content: center;
+    pointer-events: auto;
+  }
+  .headline {
+    font-size: clamp(44px, 4.6vw, 66px);
+    font-weight: 600; line-height: 1.04; letter-spacing: -0.04em;
+    color: #FFFFFF;
+  }
+  .headline span { color: rgba(255,255,255,0.72); }
+
+  /* Compact high-contrast 4-row project index directly beneath headline inside left column! */
+  .works { margin-top: 38px; border-top: 1px solid rgba(255,255,255,0.14); }
+  .work-row {
+    display: grid; grid-template-columns: 40px 148px 1fr 52px;
+    align-items: baseline; gap: 10px;
+    padding: 15px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    cursor: pointer; transition: border-color 0.2s ease;
+  }
+  .work-row:hover { border-bottom-color: rgba(255,255,255,0.26); }
+  .w-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: rgba(255,255,255,0.44);
+  }
+  .w-name { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.62); transition: color 0.2s; }
+  .w-desc {
+    font-size: 13px; color: rgba(255,255,255,0.44);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .w-year {
+    text-align: right; font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: rgba(255,255,255,0.42);
+  }
+  /* Crisp active row highlight matching exact editorial contrast */
+  .work-row.active .w-num  { color: rgba(255,255,255,0.88); }
+  .work-row.active .w-name { color: #FFFFFF; font-weight: 600; }
+  .work-row.active .w-desc { color: rgba(255,255,255,0.62); }
+  .work-row.active .w-year { color: rgba(255,255,255,0.72); }
+
+  /* Right Column Featured Project Card */
+  .right-col { pointer-events: auto; }
+  .preview-card {
+    position: relative; width: 100%; aspect-ratio: 16 / 10;
+    border-radius: 6px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.11);
+    background: #16181D;
+    box-shadow: 0 28px 60px rgba(0,0,0,0.50);
+  }
+  .preview-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transition: transform 0.55s cubic-bezier(0.22,1,0.36,1);
+  }
+  .preview-card:hover .preview-img { transform: scale(1.025); }
+  .preview-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(6,10,18,0.14) 0%, rgba(6,10,18,0.04) 55%, rgba(6,10,18,0.54) 100%);
+  }
+  .preview-label { position: absolute; top: 12%; left: 7%; z-index: 3; }
+  .preview-big {
+    font-size: clamp(38px, 4.4vw, 64px); font-weight: 900;
+    letter-spacing: -0.035em; line-height: 0.86; color: #FFFFFF;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.36);
+  }
+  .preview-ital {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic;
+    font-size: clamp(28px, 3.2vw, 48px); font-weight: 400;
+    color: rgba(255,255,255,0.94); margin-top: -8px; margin-left: 44%;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.40);
+  }
+  .preview-foot {
+    position: absolute; left: 16px; right: 16px; bottom: 13px; z-index: 3;
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+    letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.78);
+  }
+
+  #fakeCursor {
+    position: fixed; left: 0; top: 0; width: 40px; height: 40px;
+    pointer-events: none; z-index: 40; display: none;
+    transform: translate(-4px, -4px);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.55));
+  }
+</style>
+</head>
+<body>
+<canvas id="grid"></canvas>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-col">
+      <div class="brand">Kaelen</div>
+      <div class="role">Product designer &amp; engineer · Tokyo</div>
+    </div>
+    <nav class="nav">
+      <span>Work</span>
+      <span>About</span>
+      <span>Notes</span>
+      <span>Contact</span>
+    </nav>
+  </header>
+
+  <main class="main-grid">
+    <div class="left-col">
+      <h1 class="headline">I design interfaces.<br><span>Then I build them.</span></h1>
+
+      <section class="works" id="works">
+        <div class="work-row active" data-idx="0">
+          <span class="w-num">01</span>
+          <span class="w-name">North House</span>
+          <span class="w-desc">Spatial architectural walkthrough</span>
+          <span class="w-year">2026</span>
+        </div>
+        <div class="work-row" data-idx="1">
+          <span class="w-num">02</span>
+          <span class="w-name">Kineta</span>
+          <span class="w-desc">WebGL fluid distortion editorial</span>
+          <span class="w-year">2026</span>
+        </div>
+        <div class="work-row" data-idx="2">
+          <span class="w-num">03</span>
+          <span class="w-name">Verdant</span>
+          <span class="w-desc">Dual-plane botanical spring hero</span>
+          <span class="w-year">2025</span>
+        </div>
+        <div class="work-row" data-idx="3">
+          <span class="w-num">04</span>
+          <span class="w-name">Sonic Atlas</span>
+          <span class="w-desc">Interactive vinyl listening archive</span>
+          <span class="w-year">2025</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="right-col">
+      <div class="preview-card">
+        <img class="preview-img" id="previewImg" src="./assets/thumb_north.jpg" alt="Featured project" />
+        <div class="preview-scrim"></div>
+        <div class="preview-label">
+          <div class="preview-big" id="pvBig">NORTH</div>
+          <div class="preview-ital" id="pvItal">house</div>
+        </div>
+        <div class="preview-foot">
+          <span id="pvTag">01 · SPATIAL WALKTHROUGH</span>
+          <span>EXPLORE ↗</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<svg id="fakeCursor" viewBox="0 0 32 32" fill="none">
+  <path d="M5 3.5L26 16.5L16.5 18.8L12.2 27.5L5 3.5Z" fill="#0B0C0E" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  const canvas = document.getElementById('grid');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const fakeCursor = document.getElementById('fakeCursor');
+  const isCapture = new URLSearchParams(location.search).has('capture');
+  if (isCapture) fakeCursor.style.display = 'block';
+
+  const PROJECTS = [
+    { img: './assets/thumb_north.jpg',   big: 'NORTH',   ital: 'house',  tag: '01 · SPATIAL WALKTHROUGH' },
+    { img: './assets/thumb_kineta.jpg',  big: 'KINETA',  ital: 'optics', tag: '02 · FLUID DISTORTION' },
+    { img: './assets/thumb_verdant.jpg', big: 'VERDANT', ital: 'meadow', tag: '03 · BOTANICAL PHYSICS' },
+    { img: './assets/thumb_sonic.jpg',   big: 'SONIC',   ital: 'atlas',  tag: '04 · RECORD ARCHIVE' },
+  ];
+  let loaded = 0;
+  PROJECTS.forEach((p) => { const im = new Image(); im.onload = () => { loaded++; }; im.src = p.img; });
+
+  const previewImg = document.getElementById('previewImg');
+  const pvBig = document.getElementById('pvBig');
+  const pvItal = document.getElementById('pvItal');
+  const pvTag = document.getElementById('pvTag');
+  const rows = [...document.querySelectorAll('.work-row')];
+  function selectProject(idx) {
+    const p = PROJECTS[idx];
+    previewImg.src = p.img;
+    pvBig.textContent = p.big;
+    pvItal.textContent = p.ital;
+    pvTag.textContent = p.tag;
+    rows.forEach((r, i) => r.classList.toggle('active', i === idx));
+  }
+  rows.forEach((r) => r.addEventListener('pointerenter', () => { if (!manualSeek) selectProject(Number(r.dataset.idx)); }));
+
+  let W = 0, H = 0, DPR = 1;
+  let manualSeek = false, clock = 0;
+
+  // ---- Grid + gravity-well tuning ----------------------------------------------------
+  const BG = '#101113';
+  const SPACING = 52;              // cell size (px)
+  const STEP = SPACING / 6;        // polyline resolution along each line
+  const LINE_W = 1.4;              // line width at 1x
+  const A_FAR = 0.175;             // line alpha away from the well
+  const A_NEAR = 0.22;             // extra alpha at the well centre
+  const SIGMA = 228;               // well radius
+  const SIGMA_D = 255;             // radius of the towed wake
+  const PINCH = 0.56;              // depth: share of the distance pulled to the centre (< 1, so lines never fold)
+  const CUT2 = (SIGMA_D * 3.7) ** 2; // displacement < 0.2 px at the cut, so no seam
+  const DRAG_T = 0.13, DRAG_MAX = 72; // wake: lines near the well are towed along its velocity
+  const SPRING_K = 62, SPRING_D = 9.6; // well spring behind the cursor (underdamped, zeta ~0.61)
+
+  // Well state: position, velocity (spring-lagged behind the cursor)
+  const well = { x: 0, y: 0, vx: 0, vy: 0 };
+  let mx = 0, my = 0;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (well.x === 0 && well.y === 0) {
+      mx = well.x = W * 0.34;
+      my = well.y = H * 0.78;
+    }
+    track = null;
+  }
+
+  function springStep(s, tx, ty, dt) {
+    s.vx += ((tx - s.x) * SPRING_K - s.vx * SPRING_D) * dt;
+    s.vy += ((ty - s.y) * SPRING_K - s.vy * SPRING_D) * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+  }
+
+  // Smooth gravitational well: radial pinch toward the centre with a slow outward ripple,
+  // plus a towed wake along the well's velocity. Monotonic (pinch < 1, wake clamped) so lines never cross.
+  function warp(x, y, s, dragX, dragY, t, out) {
+    const dx = x - s.x, dy = y - s.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > CUT2) { out[0] = x; out[1] = y; return; }
+    const g = Math.exp(-d2 / (2 * SIGMA * SIGMA));
+    const gd = Math.exp(-d2 / (2 * SIGMA_D * SIGMA_D));
+    const breath = 1 + 0.13 * Math.sin(Math.sqrt(d2) * 0.03 - t * 4.8);
+    const pull = PINCH * g * breath;
+    out[0] = x - dx * pull + dragX * gd;
+    out[1] = y - dy * pull + dragY * gd;
+  }
+
+  const P = [0, 0];
+  function renderGrid(s, t) {
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+
+    // Faint cool glow at the bottom of the well
+    const gR = SIGMA * 1.55;
+    const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, gR);
+    glow.addColorStop(0, 'rgba(222, 232, 255, 0.10)');
+    glow.addColorStop(0.28, 'rgba(222, 232, 255, 0.058)');
+    glow.addColorStop(0.62, 'rgba(222, 232, 255, 0.018)');
+    glow.addColorStop(1, 'rgba(222, 232, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(s.x - gR, s.y - gR, gR * 2, gR * 2);
+
+    // Lines brighten smoothly toward the well (gaussian sampled into gradient stops)
+    const lR = SIGMA * 3;
+    const lineGrad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, lR);
+    for (let i = 0; i <= 10; i++) {
+      const f = i / 10, r = f * lR;
+      const a = A_FAR + A_NEAR * Math.exp(-(r * r) / (2 * SIGMA * SIGMA));
+      lineGrad.addColorStop(f, `rgba(255, 255, 255, ${a.toFixed(4)})`);
+    }
+
+    // Towed wake from the well velocity (clamped)
+    let dragX = s.vx * DRAG_T, dragY = s.vy * DRAG_T;
+    const dm = Math.hypot(dragX, dragY);
+    if (dm > DRAG_MAX) { dragX *= DRAG_MAX / dm; dragY *= DRAG_MAX / dm; }
+
+    // Grid centred on the viewport, extended 2 cells past each edge so pinched lines fill in.
+    // Undistorted lines sit on whole device pixels for a crisp core at 1x and 2x.
+    const snap = DPR >= 2 ? 0 : 0.5;
+    const ox = Math.round(W / 2 - Math.ceil(W / 2 / SPACING + 2) * SPACING) + snap;
+    const oy = Math.round(H / 2 - Math.ceil(H / 2 / SPACING + 2) * SPACING) + snap;
+    const x1 = W + SPACING * 2, y1 = H + SPACING * 2;
+
+    ctx.beginPath();
+    for (let y0 = oy; y0 <= y1; y0 += SPACING) {
+      warp(ox, y0, s, dragX, dragY, t, P);
+      ctx.moveTo(P[0], P[1]);
+      for (let x = ox + STEP; x <= x1 + 0.01; x += STEP) {
+        warp(x, y0, s, dragX, dragY, t, P);
+        ctx.lineTo(P[0], P[1]);
+      }
+    }
+    for (let x0 = ox; x0 <= x1; x0 += SPACING) {
+      warp(x0, oy, s, dragX, dragY, t, P);
+      ctx.moveTo(P[0], P[1]);
+      for (let y = oy + STEP; y <= y1 + 0.01; y += STEP) {
+        warp(x0, y, s, dragX, dragY, t, P);
+        ctx.lineTo(P[0], P[1]);
+      }
+    }
+    ctx.strokeStyle = lineGrad;
+    ctx.lineWidth = LINE_W;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    manualSeek = false;
+    mx = e.clientX; my = e.clientY;
+  });
+
+  // ---- Scripted 4.0 s capture: cursor sweeps the open grid ----------------------------
+  // Bottom band right -> left under the card and project list, around the list's left end,
+  // then into the gap between the headline and the list. Never crosses rows 02-04 (no fake hover).
+  // Keys in 1440x900 layout px: [t, x, y]. A pre-roll lets the well arrive already moving.
+  const KEYS = [
+    [-1.4, 1530, 850], [-0.7, 1420, 818],
+    [0.0, 1290, 780], [0.75, 1022, 810], [1.45, 732, 796], [2.1, 445, 765],
+    [2.6, 250, 738], [2.95, 108, 688], [3.3, 78, 560], [3.62, 140, 446],
+    [3.9, 262, 436], [4.15, 340, 433], [4.5, 380, 433], [5.0, 388, 433],
+  ];
+  function cursorAt(t) {
+    const n = KEYS.length;
+    let i = 0;
+    while (i < n - 2 && t > KEYS[i + 1][0]) i++;
+    t = Math.max(KEYS[0][0], Math.min(KEYS[n - 1][0], t));
+    const a = KEYS[i], b = KEYS[i + 1];
+    const pa = KEYS[Math.max(0, i - 1)], pb = KEYS[Math.min(n - 1, i + 2)];
+    const h = b[0] - a[0];
+    const u = (t - a[0]) / h;
+    // Time-aware Catmull-Rom tangents (C1 in position and velocity)
+    const ta = [(b[1] - pa[1]) / (b[0] - pa[0] || 1), (b[2] - pa[2]) / (b[0] - pa[0] || 1)];
+    const tb = [(pb[1] - a[1]) / (pb[0] - a[0] || 1), (pb[2] - a[2]) / (pb[0] - a[0] || 1)];
+    const u2 = u * u, u3 = u2 * u;
+    const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+    const sx = W / 1440, sy = H / 900;
+    return [
+      (h00 * a[1] + h10 * h * ta[0] + h01 * b[1] + h11 * h * tb[0]) * sx,
+      (h00 * a[2] + h10 * h * ta[1] + h01 * b[2] + h11 * h * tb[1]) * sy,
+    ];
+  }
+
+  // Deterministic well track: the spring is integrated from the pre-roll in fixed 1/240 s
+  // steps and stored per 1/60 s frame, so __seek(t) is a pure function of t.
+  const FPS = 60, SUB = 4;
+  let track = null;
+  function buildTrack() {
+    const t0 = KEYS[0][0], tEnd = 5.0;
+    const [x0, y0] = cursorAt(t0);
+    const [x1, y1] = cursorAt(t0 + 1e-3);
+    const s = { x: x0, y: y0, vx: (x1 - x0) * 1e3, vy: (y1 - y0) * 1e3 };
+    track = [];
+    const total = Math.round((tEnd - t0) * FPS);
+    const f0 = Math.round(-t0 * FPS);
+    for (let f = 0; f <= total; f++) {
+      if (f >= f0) track.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy });
+      for (let k = 0; k < SUB; k++) {
+        const tt = t0 + (f + k / SUB) / FPS;
+        const [cx, cy] = cursorAt(tt);
+        springStep(s, cx, cy, 1 / (FPS * SUB));
+      }
+    }
+  }
+  function wellAt(t) {
+    if (!track) buildTrack();
+    const fx = Math.max(0, Math.min(track.length - 1, t * FPS));
+    const i = Math.floor(fx), j = Math.min(track.length - 1, i + 1), u = fx - i;
+    const a = track[i], b = track[j];
+    return {
+      x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u,
+      vx: a.vx + (b.vx - a.vx) * u, vy: a.vy + (b.vy - a.vy) * u,
+    };
+  }
+
+  window.__ready = () => loaded >= PROJECTS.length;
+  window.__seek = (t) => {
+    manualSeek = true;
+    const [cx, cy] = cursorAt(t);
+    fakeCursor.style.left = `${cx.toFixed(2)}px`;
+    fakeCursor.style.top  = `${cy.toFixed(2)}px`;
+    selectProject(0);
+    renderGrid(wellAt(t), t);
+  };
+
+  let lastNow = performance.now(), acc = 0;
+  function loop(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (!manualSeek) {
+      clock += dt;
+      // Fixed-step spring so the lag feels identical at any refresh rate
+      acc += dt;
+      const h = 1 / 240;
+      while (acc >= h) { springStep(well, mx, my, h); acc -= h; }
+      renderGrid(well, clock);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  renderGrid(well, 0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

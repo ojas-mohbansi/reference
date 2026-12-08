@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rundel — a round archive of websites</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Anton&family=Cormorant+Garamond:wght@500&family=Instrument+Serif:ital@1&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #E4E7EB; color: #12161C;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; touch-action: none; }
+
+  .top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 30px 44px; pointer-events: none;
+  }
+  .brand { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; pointer-events: auto; }
+  .brand span { font-weight: 400; color: #5C6470; margin-left: 10px; font-size: 15px; letter-spacing: -0.005em; }
+  .nav { display: flex; gap: 30px; pointer-events: auto; }
+  .nav a { color: #12161C; text-decoration: none; font-size: 14px; font-weight: 500; opacity: .78; transition: opacity .2s; }
+  .nav a:hover { opacity: 1; }
+
+  .hero {
+    position: fixed; left: 44px; bottom: 44px; z-index: 10; pointer-events: none;
+    max-width: 560px;
+  }
+  .hero h1 {
+    font-weight: 500; font-size: 64px; line-height: 0.96; letter-spacing: -0.045em;
+  }
+  .hero p {
+    margin-top: 20px; max-width: 360px;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.6; color: #4A525D;
+  }
+
+  .passing {
+    position: fixed; left: 44px; top: 50%; z-index: 10; pointer-events: none;
+  }
+  .passing .k { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5C6470; }
+  .passing .n { margin-top: 8px; font-weight: 500; font-size: 26px; letter-spacing: -0.03em; line-height: 1; }
+  .passing .h { margin-top: 7px; font-size: 14px; color: #3B424C; }
+  .passing .swap { display: block; will-change: transform, opacity; }
+
+  .hint {
+    position: fixed; right: 44px; bottom: 42px; z-index: 10; pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5C6470;
+  }
+  body.is-capture .hint { display: none; }
+
+  #capCursor {
+    position: fixed; left: 0; top: 0; width: 22px; height: 22px; z-index: 40;
+    pointer-events: none; opacity: 0; transform: translate(-100px, -100px); transform-origin: 4px 3px;
+    filter: drop-shadow(0 2px 5px rgba(10,14,20,0.35));
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header class="top">
+  <div class="brand">Rundel<span>Archive</span></div>
+  <nav class="nav"><a href="#">Drawers</a><a href="#">Visit</a><a href="#">Submit a site</a></nav>
+</header>
+
+<section class="hero">
+  <h1>A round room<br/>for good websites.</h1>
+  <p>Forty-four sites filed in thirty drawers. Scroll to walk the ring. Each drawer rolls out as you pass.</p>
+</section>
+
+<div class="passing">
+  <div class="k">Now passing</div>
+  <div class="swap" id="passSwap">
+    <div class="n" id="passName">Noir Cacao</div>
+    <div class="h" id="passHead">Dark by nature.</div>
+  </div>
+</div>
+
+<div class="hint" id="hint">Scroll to walk · Hover a drawer · Click to pull it out</div>
+
+<svg id="capCursor" viewBox="0 0 24 24" fill="none">
+  <path d="M4 3L19 11.5L11.8 13.6L8.8 20.5L4 3Z" fill="#12161C" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'https://unpkg.com/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+
+const Q = new URLSearchParams(location.search);
+const IS_CAPTURE = Q.get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function wrapPi(a) { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; }
+
+// ------------------------------------------------------------------ tiles (44 website faces, composed at load)
+const TILES = [
+  ['noir','Noir Cacao','Dark by nature.','left','serif'], ['volt','Volt Rider','Ride after dark.','bottom','condensed'],
+  ['lilac','Lilac Scoop','Cold, slow, sweet.','center','grotesk'], ['kiln','Kiln & Tide','Thrown by hand.','left','italic'],
+  ['azur','Azur No. 7','Bottled shoreline.','bottom','serif'], ['strider','Strider','Built to fly.','split','condensed'],
+  ['crema','Crema Lab','Pull a better shot.','left','grotesk'], ['hush','Hush','Silence, tuned.','center','italic'],
+  ['ridge','Ridge House','Live above the clouds.','bottom','serif'], ['salt','Salt Serum','Mineral skin, daily.','left','italic'],
+  ['meridian','Meridian','Time, machined.','split','serif'], ['grove','Grove Juice','Pressed this morning.','center','condensed'],
+  ['kite','Paper Kite Press','Stories worth holding.','left','serif'], ['halden','Halden EV','Quiet power.','bottom','grotesk'],
+  ['lounge','Lounge Form','Sit lower, stay longer.','left','italic'], ['orbit','Orbit Nine','Next stop, everywhere.','bottom','condensed'],
+  ['rouge','Rouge Studio','Wear the colour.','split','italic'], ['uji','Uji Field','Whisked slowly.','center','serif'],
+  ['dune','Dune Atlas','Go where the map ends.','bottom','condensed'], ['northline','Northline Capital','Build on certainty.','left','grotesk'],
+  ['smoke','Smoke & Bun','Fire-grilled, nightly.','bottom','condensed'], ['tide','Tidewater','Chase the blue.','center','italic'],
+  ['velo','Velo Mint','Commute in colour.','split','grotesk'], ['liquid','Liquid Form','Shape in motion.','center','grotesk'],
+  ['field','Field Roast','Small-batch beans.','left','condensed'], ['grain','Grain Optics','Shoot on feeling.','bottom','italic'],
+  ['vinea','Vinea','Old vines, new year.','left','serif'], ['canopy','Canopy','Bring the jungle home.','bottom','serif'],
+  ['pulse','Pulse Arcade','Press start.','split','condensed'], ['noodle','Late Noodle','Open till 2 am.','left','condensed'],
+  ['blocks','Little Builders','Stack, topple, repeat.','center','grotesk'], ['aurum','Aurum','Forged to last.','split','serif'],
+  ['swell','Swell Club','Paddle out early.','bottom','condensed'], ['forge','Forge Robotics','Precision at scale.','left','grotesk'],
+  ['powder','Powder Line','First tracks only.','bottom','condensed'], ['lumen','Lumen One','Light in your hand.','center','grotesk'],
+  ['petal','Petal Rouge','Kiss-proof colour.','left','italic'], ['skyward','Skyward','Rise with the sun.','bottom','serif'],
+  ['verde','Verde Bar','Shaken, not rushed.','split','italic'], ['blueroom','Blue Room','Live jazz, every night.','left','serif'],
+  ['pace','Pace','Run your own race.','bottom','condensed'], ['slate','Slate Kitchen','Cook in quiet.','left','serif'],
+  ['berry','Berry Field','Picked at dawn.','center','condensed'], ['coast','Coastline Hotel','Wake up to the sea.','bottom','italic'],
+];
+const NAVS = [['Shop','Story','Journal'], ['Collection','About','Visit'], ['Menu','Locations','Order'], ['Work','Studio','Contact'], ['Explore','Stay','Book']];
+const CTAS = ['Shop now', 'Discover', 'Explore', 'Book a visit', 'See the range', 'Order online'];
+const FACES = {
+  serif:     (px) => `500 ${px}px "Cormorant Garamond", Georgia, serif`,
+  italic:    (px) => `italic 400 ${px}px "Instrument Serif", Georgia, serif`,
+  grotesk:   (px) => `800 ${px}px Inter, sans-serif`,
+  condensed: (px) => `400 ${px}px Anton, Impact, sans-serif`,
+};
+const FACE_TRACK = { serif: -0.01, italic: -0.01, grotesk: -0.045, condensed: 0.0 };
+const FACE_LH = { serif: 0.92, italic: 0.92, grotesk: 0.95, condensed: 1.0 };
+const TW = 1024, TH = 680;
+
+let assetsLoaded = 0, fontsReady = false, built = false;
+const TOTAL_ASSETS = TILES.length + 2;
+function assetDone() { assetsLoaded++; if (IS_CAPTURE && window.__ready()) window.__seek(0); }
+function loadImg(src) { const im = new Image(); im.onload = im.onerror = assetDone; im.src = src; return im; }
+const tileImgs = TILES.map((t) => loadImg(`./assets/tiles/${t[0]}.jpg`));
+const tileCanvases = TILES.map(() => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return c; });
+
+const probe = document.createElement('canvas'); probe.width = 64; probe.height = 43;
+const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+function sampleRegion(img, x0, y0, x1, y1) {
+  probeCtx.clearRect(0, 0, 64, 43); probeCtx.drawImage(img, 0, 0, 64, 43);
+  const d = probeCtx.getImageData(Math.floor(x0 * 64), Math.floor(y0 * 43), Math.max(1, Math.floor((x1 - x0) * 64)), Math.max(1, Math.floor((y1 - y0) * 43))).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  r /= n; g /= n; b /= n;
+  return { r, g, b, lum: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 };
+}
+function fitLines(ctx, words, face, maxW, maxPx, lines) {
+  let rows = [words.join(' ')];
+  if (lines === 2 && words.length > 1) {
+    let best = null;
+    for (let k = 1; k < words.length; k++) {
+      const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
+      const d = Math.abs(a.length - b.length);
+      if (!best || d < best.d) best = { d, rows: [a, b] };
+    }
+    rows = best.rows;
+  }
+  let px = maxPx;
+  for (; px > 24; px -= 2) {
+    ctx.font = FACES[face](px); ctx.letterSpacing = `${(FACE_TRACK[face] * px).toFixed(2)}px`;
+    if (Math.max(...rows.map((r) => ctx.measureText(face === 'condensed' ? r.toUpperCase() : r).width)) <= maxW) break;
+  }
+  return { rows: face === 'condensed' ? rows.map((r) => r.toUpperCase()) : rows, px };
+}
+function drawNav(ctx, spec, i, ink, x0 = 40, x1 = TW - 40) {
+  ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.font = '700 17px Inter, sans-serif'; ctx.letterSpacing = '0.2px'; ctx.fillText(spec[1], x0, 54);
+  ctx.textAlign = 'right'; ctx.font = '500 14px Inter, sans-serif'; ctx.letterSpacing = '0.1px';
+  const nav = NAVS[i % NAVS.length]; let x = x1;
+  for (let k = nav.length - 1; k >= 0; k--) { ctx.globalAlpha = 0.86; ctx.fillText(nav[k], x, 54); x -= ctx.measureText(nav[k]).width + 26; }
+  ctx.globalAlpha = 1;
+}
+function drawCta(ctx, label, x, y, ink, solid, align = 'left') {
+  ctx.font = '600 14px Inter, sans-serif'; ctx.letterSpacing = '0.1px';
+  const w = ctx.measureText(label).width + 44, h = 40;
+  const bx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.beginPath(); ctx.roundRect(bx, y, w, h, 20);
+  if (solid) { ctx.fillStyle = ink; ctx.fill(); ctx.fillStyle = ink === '#ffffff' ? '#111111' : '#ffffff'; }
+  else { ctx.lineWidth = 1.5; ctx.strokeStyle = ink; ctx.stroke(); ctx.fillStyle = ink; }
+  ctx.textAlign = 'center'; ctx.fillText(label + '  →', bx + w / 2, y + 25);
+}
+function drawCoverInto(ctx, img, x, y, w, h) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const ir = iw / ih, cr = w / h;
+  let sw = iw, sh = ih, sx = 0, sy = 0;
+  if (ir > cr) { sw = sh * cr; sx = (iw - sw) * 0.5; } else { sh = sw / cr; sy = (ih - sh) * 0.5; }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+function composeTile(i) {
+  const spec = TILES[i], img = tileImgs[i], cv = tileCanvases[i], ctx = cv.getContext('2d');
+  const [, , headline, layout, face] = spec;
+  ctx.save(); ctx.clearRect(0, 0, TW, TH);
+  if (!img.naturalWidth) { ctx.fillStyle = '#333'; ctx.fillRect(0, 0, TW, TH); ctx.restore(); return; }
+  const words = headline.split(' '), cta = CTAS[i % CTAS.length];
+  if (layout === 'split') {
+    const edge = sampleRegion(img, 0.0, 0.1, 0.12, 0.9), panelW = Math.round(TW * 0.42);
+    ctx.fillStyle = `rgb(${edge.r | 0},${edge.g | 0},${edge.b | 0})`; ctx.fillRect(0, 0, panelW, TH);
+    ctx.save(); ctx.beginPath(); ctx.rect(panelW, 0, TW - panelW, TH); ctx.clip(); drawCoverInto(ctx, img, panelW, 0, TW - panelW, TH); ctx.restore();
+    const ink = edge.lum > 0.55 ? '#111111' : '#ffffff';
+    drawNav(ctx, spec, i, ink);
+    const f = fitLines(ctx, words, face, panelW - 80, 96, 2);
+    ctx.fillStyle = ink; ctx.textAlign = 'left';
+    const lh = f.px * FACE_LH[face], y0 = TH * 0.5 - lh * 0.5;
+    f.rows.forEach((r, k) => ctx.fillText(r, 40, y0 + k * lh));
+    drawCta(ctx, cta, 40, y0 + lh + 34, ink, true);
+  } else {
+    drawCoverInto(ctx, img, 0, 0, TW, TH);
+    if (layout === 'left') {
+      const reg = sampleRegion(img, 0.03, 0.2, 0.42, 0.8), dark = reg.lum < 0.58;
+      const g = ctx.createLinearGradient(0, 0, TW * 0.6, 0);
+      g.addColorStop(0, dark ? 'rgba(0,0,0,0.30)' : 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+      const ink = dark ? '#ffffff' : '#111111';
+      drawNav(ctx, spec, i, ink);
+      const f = fitLines(ctx, words, face, TW * 0.4, 104, 2), lh = f.px * FACE_LH[face], y0 = TH * 0.47 - lh * 0.35;
+      ctx.fillStyle = ink; ctx.textAlign = 'left'; f.rows.forEach((r, k) => ctx.fillText(r, 40, y0 + k * lh));
+      drawCta(ctx, cta, 40, y0 + lh + 36, ink, false);
+    } else if (layout === 'bottom') {
+      const g = ctx.createLinearGradient(0, TH * 0.42, 0, TH);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+      const top = sampleRegion(img, 0.0, 0.0, 1.0, 0.14), g2 = ctx.createLinearGradient(0, 0, 0, 120);
+      g2.addColorStop(0, top.lum > 0.6 ? 'rgba(0,0,0,0.28)' : 'rgba(0,0,0,0.18)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2; ctx.fillRect(0, 0, TW, 120);
+      drawNav(ctx, spec, i, '#ffffff');
+      const f = fitLines(ctx, words, face, TW * 0.62, 110, words.length > 3 ? 2 : 1), lh = f.px * FACE_LH[face];
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+      const yb = TH - 50; f.rows.forEach((r, k) => ctx.fillText(r, 40, yb - (f.rows.length - 1 - k) * lh));
+      drawCta(ctx, cta, TW - 40, yb - 34, '#ffffff', true, 'right');
+    } else {
+      const reg = sampleRegion(img, 0.2, 0.06, 0.8, 0.32), ink = reg.lum < 0.55 ? '#ffffff' : '#111111';
+      drawNav(ctx, spec, i, ink);
+      const f = fitLines(ctx, words, face, TW * 0.7, 92, 1);
+      ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(f.rows[0], TW / 2, 126 + f.px * 0.5);
+      drawCta(ctx, cta, TW / 2, TH - 76, ink, true, 'center');
+    }
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ renderer + scene
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: IS_CAPTURE });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+const BG = 0xE4E7EB;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 16, 30);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 80);
+
+// cool overhead key from front-left, soft sky fill
+const hemi = new THREE.HemisphereLight(0xF3F6FB, 0x8E959E, 0.95);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xFFFFFF, 1.9);
+key.position.set(-5, 12, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -10; key.shadow.camera.right = 10; key.shadow.camera.top = 10; key.shadow.camera.bottom = -10;
+key.shadow.camera.near = 1; key.shadow.camera.far = 30;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
+scene.add(key, key.target);
+// the cursor torch: a soft spot that follows the pointer onto the floor and the drawers
+const torch = new THREE.SpotLight(0xF4F7FF, 0, 0, 0.14, 0.9, 2);
+scene.add(torch, torch.target);
+
+// ------------------------------------------------------------------ the rotunda
+const R = 8.0;                 // wall radius
+const N = 30;                  // drawers
+const DW = 1.42, DD = 0.62;    // drawer width, depth
+const TILE_W = 1.24, TILE_H = TILE_W / 1.5, T_GAP = 0.07, T_TOP = 0.09, T_BOT = 0.24;
+const DH = T_TOP + 3 * TILE_H + 2 * T_GAP + T_BOT; // 2.95
+const WALL_H = 3.7;
+const WALK_R = 4.75;           // the man's path radius
+const MAN_A = Math.PI / 2;     // the man stands at world angle 90 deg (x = +WALK_R, z = 0) and walks toward -z
+const room = new THREE.Group();
+scene.add(room);
+
+// floor: pale cool terrazzo-like concrete with drawer rails and the walking ring, drawn once
+function makeFloorTexture() {
+  const S = 2048, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), rnd = mulberry32(7);
+  g.fillStyle = '#D3D8DE'; g.fillRect(0, 0, S, S);
+  const rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  rad.addColorStop(0, 'rgba(255,255,255,0.28)'); rad.addColorStop(0.7, 'rgba(255,255,255,0.0)'); rad.addColorStop(1, 'rgba(60,70,82,0.18)');
+  g.fillStyle = rad; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26000; i++) { // fine aggregate
+    const x = rnd() * S, y = rnd() * S, r = 0.5 + rnd() * 1.6, v = rnd();
+    g.fillStyle = v < 0.5 ? `rgba(70,78,90,${0.05 + rnd() * 0.08})` : `rgba(255,255,255,${0.08 + rnd() * 0.12})`;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  const u = S / 2 / R; // px per metre
+  g.translate(S / 2, S / 2);
+  // walking ring: two hairlines
+  g.strokeStyle = 'rgba(40,48,58,0.22)'; g.lineWidth = 2;
+  for (const rr of [WALK_R - 0.55, WALK_R + 0.55]) { g.beginPath(); g.arc(0, 0, rr * u, 0, Math.PI * 2); g.stroke(); }
+  // a rail pair under every drawer
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    g.save(); g.rotate(-a);
+    // texture +x maps to world +x, texture +y maps to world +z (plane rotated -90 about x)
+    for (const off of [-0.5, 0.5]) {
+      g.fillStyle = 'rgba(52,60,70,0.16)';
+      g.fillRect(off * u - 1.5, (R - 2.1) * u, 3, 2.1 * u);
+    }
+    g.restore();
+  }
+  // dark joint along the wall
+  g.strokeStyle = 'rgba(40,46,56,0.35)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, (R - 0.01) * u, 0, Math.PI * 2); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+  return tex;
+}
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(R + 0.02, 128),
+  new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.42, metalness: 0.0, envMapIntensity: 0.7 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+room.add(floor);
+
+// wall behind the drawers + its top cap
+const wall = new THREE.Mesh(
+  new THREE.CylinderGeometry(R + 0.02, R + 0.02, WALL_H, 160, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0xC9CED5, roughness: 0.9, side: THREE.BackSide })
+);
+wall.position.y = WALL_H / 2; wall.receiveShadow = true;
+room.add(wall);
+const wallCap = new THREE.Mesh(
+  new THREE.RingGeometry(R + 0.02, R + 0.34, 160),
+  new THREE.MeshStandardMaterial({ color: 0xEDEFF2, roughness: 0.7 })
+);
+wallCap.rotation.x = -Math.PI / 2; wallCap.position.y = WALL_H;
+room.add(wallCap);
+// thin shadow line where the wall meets the floor plinth
+const plinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(R - 0.005, R - 0.005, 0.12, 160, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0x5A616B, roughness: 0.6, side: THREE.BackSide })
+);
+plinth.position.y = 0.06; room.add(plinth);
+
+// drawers
+const DCW = 560, PPU = DCW / DW, DCH = Math.round(DH * PPU);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xB4BAC2, roughness: 0.34, metalness: 0.85, envMapIntensity: 1.1 });
+const handleMat = new THREE.MeshStandardMaterial({ color: 0xD9DDE2, roughness: 0.22, metalness: 1.0, envMapIntensity: 1.3 });
+const boxGeo = new THREE.BoxGeometry(DW, DH, DD);
+const handleGeo = new THREE.BoxGeometry(0.56, 0.042, 0.05);
+const stripGeo = new THREE.BoxGeometry(DW - 0.04, 0.018, 0.018);
+const drawers = [];
+for (let i = 0; i < N; i++) {
+  const cv = document.createElement('canvas'); cv.width = DCW; cv.height = DCH;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0.32,
+    roughness: 0.38, metalness: 0.0, envMapIntensity: 0.5,
+  });
+  const mesh = new THREE.Mesh(boxGeo, [bodyMat, bodyMat, bodyMat, bodyMat, faceMat, bodyMat]);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const handle = new THREE.Mesh(handleGeo, handleMat);
+  handle.position.set(DW / 2 - 0.42, -DH / 2 + T_BOT * 0.5, DD / 2 + 0.03); handle.castShadow = true;
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, toneMapped: false });
+  const strip = new THREE.Mesh(stripGeo, stripMat);
+  strip.position.set(0, DH / 2 - 0.02, DD / 2 + 0.012);
+  mesh.add(handle, strip);
+  mesh.userData.idx = i;
+  room.add(mesh);
+  const tiles = [0, 1, 2].map((k) => ((i * 3 + k) * 7) % TILES.length);
+  drawers.push({ i, a0: (i / N) * Math.PI * 2, mesh, faceMat, stripMat, cv, tex, tiles });
+}
+function composeDrawer(d) {
+  const g = d.cv.getContext('2d'), rnd = mulberry32(101 + d.i);
+  const gr = g.createLinearGradient(0, 0, 0, DCH);
+  gr.addColorStop(0, '#C3C8CF'); gr.addColorStop(1, '#AEB4BC');
+  g.fillStyle = gr; g.fillRect(0, 0, DCW, DCH);
+  for (let y = 0; y < DCH; y += 2) { g.fillStyle = `rgba(255,255,255,${(rnd() * 0.10).toFixed(3)})`; g.fillRect(0, y, DCW, 1); } // brushed grain
+  const mx = Math.round((DW - TILE_W) / 2 * PPU), tw = Math.round(TILE_W * PPU), th = Math.round(TILE_H * PPU);
+  for (let k = 0; k < 3; k++) {
+    const y = Math.round((T_TOP + k * (TILE_H + T_GAP)) * PPU);
+    g.fillStyle = 'rgba(30,36,44,0.55)'; g.fillRect(mx - 3, y - 3, tw + 6, th + 6); // recess
+    drawCoverInto(g, tileCanvases[d.tiles[k]], mx, y, tw, th);
+    g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5; g.strokeRect(mx + 0.75, y + 0.75, tw - 1.5, th - 1.5);
+  }
+  // label card in its brass-free steel holder, bottom left
+  const ly = Math.round((DH - T_BOT * 0.5) * PPU), lx = mx;
+  g.fillStyle = '#7E858F'; g.fillRect(lx - 3, ly - 24, 132, 48);
+  g.fillStyle = '#E9ECF0'; g.fillRect(lx, ly - 21, 126, 42);
+  g.fillStyle = '#1A1E24'; g.font = '500 22px "IBM Plex Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText(`R ${String(d.i + 1).padStart(2, '0')}`, lx + 14, ly + 1);
+  d.tex.needsUpdate = true;
+}
+
+// ------------------------------------------------------------------ the visitor (walk atlas + standing still)
+const FIG = { cols: 7, rows: 5, frames: 35, fw: 0, fh: 0, H: 1.82, STRIDE: 1.45 };
+const figWalkImg = loadImg('./assets/fig_walk.webp');
+const figStandImg = loadImg('./assets/fig_stand.webp');
+const figWalkTex = new THREE.Texture(figWalkImg), figStandTex = new THREE.Texture(figStandImg);
+for (const tx of [figWalkTex, figStandTex]) { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso; tx.minFilter = THREE.LinearMipmapLinearFilter; }
+figWalkImg.addEventListener('load', () => { figWalkTex.needsUpdate = true; sizeFigure(); });
+figStandImg.addEventListener('load', () => { figStandTex.needsUpdate = true; });
+const figUniforms = {
+  uWalk: { value: figWalkTex }, uStand: { value: figStandTex },
+  uCell: { value: new THREE.Vector4(0, 0, 1 / FIG.cols, 1 / FIG.rows) },
+  uIdle: { value: 0 }, uLight: { value: 0 },
+};
+const figMat = new THREE.ShaderMaterial({
+  uniforms: figUniforms, transparent: true,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D uWalk; uniform sampler2D uStand; uniform vec4 uCell; uniform float uIdle; uniform float uLight;
+    varying vec2 vUv;
+    void main(){
+      vec2 cuv = vec2(uCell.x + vUv.x * uCell.z, 1.0 - (uCell.y + (1.0 - vUv.y) * uCell.w));
+      vec4 c = mix(texture2D(uWalk, cuv), texture2D(uStand, vUv), uIdle);
+      if (c.a < 0.03) discard;
+      // cool top key falling off toward the boots, a lift on the left flank from the room
+      float k = mix(0.80, 1.06, smoothstep(0.0, 0.95, vUv.y));
+      float flank = (1.0 - smoothstep(0.0, 0.5, vUv.x)) * (0.10 + 0.25 * uLight);
+      vec3 rgb = c.rgb * vec3(0.94, 0.96, 1.0) * k + vec3(0.62, 0.68, 0.78) * flank * c.rgb;
+      gl_FragColor = vec4(rgb, c.a);
+      #include <colorspace_fragment>
+    }`,
+});
+const figGeo = new THREE.PlaneGeometry(1, 1); figGeo.translate(0, 0.5, 0);
+const man = new THREE.Mesh(figGeo, figMat);
+man.renderOrder = 10; man.visible = false;
+scene.add(man);
+function sizeFigure() {
+  if (!figWalkImg.naturalWidth) return;
+  FIG.fw = figWalkImg.naturalWidth / FIG.cols; FIG.fh = figWalkImg.naturalHeight / FIG.rows;
+  man.scale.set(FIG.H * FIG.fw / FIG.fh, FIG.H, 1);
+}
+const MAN_POS = new THREE.Vector3(Math.sin(MAN_A) * WALK_R, 0, Math.cos(MAN_A) * WALK_R);
+// soft contact + cast shadow decal on the floor (the key light falls from front-left, so it stretches back-right)
+const shadowMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uDir: { value: new THREE.Vector2(0.55, -0.66).normalize() }, uStride: { value: 0 } },
+  vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    varying vec2 vP; uniform vec2 uDir; uniform float uStride;
+    void main(){
+      vec2 p = vec2(vP.x, -vP.y);
+      float contact = exp(-dot(p * vec2(3.6, 5.2), p * vec2(3.6, 5.2))) * 0.62;
+      float along = dot(p, uDir), perp = abs(dot(p, vec2(-uDir.y, uDir.x)));
+      float castSh = smoothstep(-0.05, 0.25, along) * (1.0 - smoothstep(0.6, 1.9, along)) * exp(-pow(perp / (0.16 + along * 0.07), 2.0)) * 0.36;
+      float a = clamp(max(contact, castSh), 0.0, 0.7);
+      gl_FragColor = vec4(0.10, 0.12, 0.15, a);
+    }`,
+});
+const manShadow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), shadowMat);
+manShadow.rotation.x = -Math.PI / 2; manShadow.position.set(MAN_POS.x, 0.006, MAN_POS.z); manShadow.renderOrder = 5;
+scene.add(manShadow);
+
+// ------------------------------------------------------------------ camera framing (raised three-quarter view, inside the ring)
+const CAM = { p: new THREE.Vector3(0.3, 6.0, 5.7), l: new THREE.Vector3(2.4, 0.7, -1.6), fov: 56 };
+if (Q.get('cam')) { const v = Q.get('cam').split(',').map(Number); CAM.p.set(v[0], v[1], v[2]); CAM.l.set(v[3], v[4], v[5]); if (v[6]) CAM.fov = v[6]; }
+function placeCamera(t, psi) {
+  const push = IS_CAPTURE ? smoothstep(0, 7, t) : 0.5;
+  camera.fov = CAM.fov - 1.5 * push;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  camera.position.copy(CAM.p).add(new THREE.Vector3(-0.25 * push, -0.18 * push, -0.35 * push));
+  camera.lookAt(CAM.l);
+}
+
+// ------------------------------------------------------------------ drawer springs (deterministic fixed-step sim)
+const K = 95, C = 13.5, DT = 1 / 120;
+function makeState() { return { psi: 0, dist: 0, d: drawers.map(() => ({ s: 0, sv: 0, l: 0, lv: 0, g: 0 })), pinned: new Set() }; }
+function passTarget(a) {
+  // a = drawer world angle; >0 Δ means still ahead of the man
+  const d = wrapPi(a - MAN_A - 0.07);
+  const sig = d > 0 ? 0.34 : 0.22;
+  return Math.exp(-(d / sig) * (d / sig));
+}
+function stepState(st, hovered) {
+  for (let i = 0; i < N; i++) {
+    const s = st.d[i], dr = drawers[i];
+    const hov = hovered === i ? 1 : 0, pin = st.pinned.has(i) ? 1 : 0;
+    const sT = Math.min(1.75, passTarget(dr.a0 + st.psi) * 1.05 + hov * 0.45 + pin * 1.55);
+    const lT = hov * 0.2;
+    s.sv += (K * (sT - s.s) - C * s.sv) * DT; s.s += s.sv * DT;
+    s.lv += (K * 1.3 * (lT - s.l) - C * 1.1 * s.lv) * DT; s.l += s.lv * DT;
+    s.g += (Math.max(hov, pin * 0.6) - s.g) * (1 - Math.exp(-9 * DT));
+  }
+}
+function applyState(st) {
+  room.rotation.y = st.psi;
+  for (let i = 0; i < N; i++) {
+    const dr = drawers[i], s = st.d[i], rr = R - DD / 2 - 0.005 - s.s;
+    dr.mesh.position.set(Math.sin(dr.a0) * rr, DH / 2 + 0.035 + s.l, Math.cos(dr.a0) * rr);
+    dr.mesh.rotation.y = dr.a0 + Math.PI;
+    dr.faceMat.emissiveIntensity = 0.30 + 0.6 * s.g + 0.10 * clamp(s.s, 0, 1);
+    dr.stripMat.opacity = s.g * 0.95;
+  }
+}
+
+// ------------------------------------------------------------------ pointer: hover, torch
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const drawerMeshes = drawers.map((d) => d.mesh);
+function pick(pointer) {
+  if (!pointer) return { idx: -1, point: null };
+  ndc.set(pointer.x * 2 - 1, -(pointer.y * 2 - 1));
+  room.updateMatrixWorld(true);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(drawerMeshes, false)[0];
+  if (hit) return { idx: hit.object.userData.idx, point: hit.point };
+  const fh = raycaster.intersectObject(floor, false)[0];
+  return { idx: -1, point: fh ? fh.point : null };
+}
+const torchAim = new THREE.Vector3(2, 0, -2);
+function placeTorch(point, amount) {
+  if (point) torchAim.copy(point);
+  torch.position.copy(camera.position).add(new THREE.Vector3(-1.2, 2.2, 0.4));
+  torch.target.position.copy(torchAim);
+  torch.intensity = 900 * amount;
+}
+
+// ------------------------------------------------------------------ UI: the drawer the man is passing
+const passName = document.getElementById('passName'), passHead = document.getElementById('passHead'), passSwap = document.getElementById('passSwap');
+let shownDrawer = -1, swapAt = -9, firstShow = true;
+function nearestDrawer(psi) {
+  let best = 0, bd = 9;
+  for (let i = 0; i < N; i++) { const d = Math.abs(wrapPi(drawers[i].a0 + psi - MAN_A)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+function updatePassing(idx, t) {
+  if (idx !== shownDrawer) {
+    shownDrawer = idx; swapAt = firstShow ? -9 : t; firstShow = false;
+    const tile = TILES[drawers[idx].tiles[1]];
+    passName.textContent = tile[1]; passHead.textContent = tile[2];
+  }
+  const u = smoothstep(0, 0.28, t - swapAt);
+  passSwap.style.opacity = (0.3 + 0.7 * u).toFixed(3);
+  passSwap.style.transform = `translateY(${((1 - u) * 6).toFixed(1)}px)`;
+}
+
+// ------------------------------------------------------------------ frame
+function renderFrame(t, st, walkSpeed, pointerInfo, torchAmt) {
+  applyState(st);
+  placeCamera(t, st.psi);
+  // the man: fixed spot on the ring, the room turns under him; the walk cycle advances with distance walked
+  man.visible = FIG.fw > 0;
+  const frame = Math.floor((st.dist / FIG.STRIDE) * FIG.frames + 1e-4) % FIG.frames;
+  figUniforms.uCell.value.set((frame % FIG.cols) / FIG.cols, Math.floor(frame / FIG.cols) / FIG.rows, 1 / FIG.cols, 1 / FIG.rows);
+  figUniforms.uIdle.value = 1 - smoothstep(0.012, 0.05, walkSpeed);
+  const near = st.d[nearestDrawer(st.psi)];
+  figUniforms.uLight.value = clamp(near.s, 0, 1);
+  man.position.copy(MAN_POS);
+  const dx = camera.position.x - MAN_POS.x, dz = camera.position.z - MAN_POS.z, horiz = Math.hypot(dx, dz);
+  man.rotation.set(0, 0, 0, 'YXZ');
+  man.rotation.y = Math.atan2(dx, dz);
+  man.rotation.x = -Math.atan2(camera.position.y - 0.9, horiz) * 0.5;
+  placeTorch(pointerInfo ? pointerInfo.point : null, torchAmt);
+  updatePassing(nearestDrawer(st.psi - 0.06), t);
+  renderer.render(scene, camera);
+}
+
+// ------------------------------------------------------------------ capture timeline
+// walk speed (rad/s of room turn): already walking at frame 0, slows while the cursor lights a drawer, picks up again
+function capSpeed(t) { return 0.27 - 0.15 * smoothstep(2.6, 3.4, t) * (1 - smoothstep(4.5, 5.3, t)); }
+function capPointer(t) {
+  if (t < 1.55) return null;
+  const pts = [ // [t, x, y]
+    [1.55, 0.98, 0.86], [2.55, 0.43, 0.27], [3.9, 0.445, 0.28], [4.7, 0.625, 0.31], [7.0, 0.64, 0.32],
+  ];
+  let k = 0; while (k < pts.length - 2 && t > pts[k + 1][0]) k++;
+  const a = pts[k], b = pts[k + 1], u = smoothstep(a[0], b[0], t);
+  return { x: lerp(a[1], b[1], u), y: lerp(a[2], b[2], u) };
+}
+const CLICK_T = 5.35;
+const capCursor = document.getElementById('capCursor');
+let cap = null; // { t, st }
+function capAdvance(st, tFrom, tTo) {
+  for (let tt = tFrom; tt < tTo - 1e-9; tt += DT) {
+    const v = capSpeed(tt);
+    st.psi -= v * DT; st.dist += v * WALK_R * DT;
+    applyState(st); placeCamera(tt, st.psi);
+    const p = capPointer(tt), hit = pick(p);
+    if (tt <= CLICK_T && tt + DT > CLICK_T && hit.idx >= 0) st.pinned.add(hit.idx);
+    stepState(st, hit.idx);
+  }
+}
+window.__seek = function (t) {
+  if (!built) return;
+  const tq = Math.round(t * 120) / 120;
+  if (!cap || cap.t > tq + 1e-9) { cap = { t: 0, st: makeState() }; }
+  capAdvance(cap.st, cap.t, tq); cap.t = tq;
+  const p = capPointer(t);
+  applyState(cap.st); placeCamera(t, cap.st.psi);
+  const info = pick(p);
+  const press = Math.max(0, 1 - Math.abs(t - CLICK_T) / 0.12);
+  if (p) {
+    capCursor.style.opacity = smoothstep(1.55, 1.8, t).toFixed(3);
+    capCursor.style.transform = `translate(${(p.x * window.innerWidth - 4).toFixed(1)}px, ${(p.y * window.innerHeight - 3).toFixed(1)}px) scale(${(1 - 0.15 * press).toFixed(3)})`;
+  } else capCursor.style.opacity = '0';
+  renderFrame(t, cap.st, capSpeed(t), info, p ? smoothstep(1.6, 2.4, t) : 0);
+};
+
+function build() {
+  if (built) return;
+  for (let i = 0; i < TILES.length; i++) composeTile(i);
+  for (const d of drawers) composeDrawer(d);
+  built = true;
+}
+window.__ready = () => {
+  if (!(fontsReady && assetsLoaded >= TOTAL_ASSETS)) return false;
+  build(); return true;
+};
+
+window.addEventListener('resize', () => {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+});
+
+// ------------------------------------------------------------------ live mode
+if (!IS_CAPTURE) {
+  const st = makeState();
+  let targetPsi = 0, pointer = null, last = performance.now(), elapsed = 0, acc = 0, auto = true, torchAmt = 0, lastPsi = 0, speed = 0;
+  const nudge = (d) => { auto = false; targetPsi -= d; };
+  window.addEventListener('wheel', (e) => nudge(e.deltaY * 0.0016), { passive: true });
+  let ty = null;
+  window.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchmove', (e) => { if (ty != null) { nudge((ty - e.touches[0].clientY) * 0.006); ty = e.touches[0].clientY; } }, { passive: true });
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nudge(0.25); if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nudge(-0.25); });
+  canvas.addEventListener('pointermove', (e) => { pointer = { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }; });
+  canvas.addEventListener('pointerleave', () => { pointer = null; });
+  canvas.addEventListener('click', () => {
+    const h = pick(pointer);
+    if (h.idx >= 0) { if (st.pinned.has(h.idx)) st.pinned.delete(h.idx); else { st.pinned.clear(); st.pinned.add(h.idx); } }
+    else st.pinned.clear();
+  });
+  function raf(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
+    if (built) {
+      if (auto) targetPsi = -1.0 * smoothstep(0, 4.5, elapsed);
+      applyState(st); placeCamera(elapsed, st.psi);
+      const info = pick(pointer);
+      canvas.style.cursor = info.idx >= 0 ? 'pointer' : 'default';
+      acc += dt;
+      while (acc >= DT) {
+        const prev = st.psi;
+        st.psi += (targetPsi - st.psi) * (1 - Math.exp(-3.2 * DT));
+        // walking either way plays the same away-walk; distance always grows
+        st.dist += Math.abs(st.psi - prev) * WALK_R;
+        stepState(st, info.idx);
+        acc -= DT;
+      }
+      speed += (Math.abs(st.psi - lastPsi) / Math.max(dt, 1e-3) - speed) * (1 - Math.exp(-8 * dt));
+      lastPsi = st.psi;
+      torchAmt += ((pointer ? 1 : 0) - torchAmt) * (1 - Math.exp(-5 * dt));
+      renderFrame(elapsed, st, speed, info, torchAmt);
+    } else if (fontsReady && assetsLoaded >= TOTAL_ASSETS) build();
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+
+Promise.all([
+  document.fonts.load('500 80px "Cormorant Garamond"'), document.fonts.load('italic 400 80px "Instrument Serif"'),
+  document.fonts.load('400 80px Anton'), document.fonts.load('800 80px Inter'), document.fonts.load('700 17px Inter'),
+  document.fonts.load('500 14px Inter'), document.fonts.load('600 14px Inter'), document.fonts.load('500 22px "IBM Plex Mono"'),
+  document.fonts.load('500 58px "Space Grotesk"'),
+]).catch(() => {}).then(() => document.fonts.ready).then(() => {
+  fontsReady = true;
+  if (IS_CAPTURE && window.__ready()) window.__seek(0);
+});
+</script>
+</body>
+</html>

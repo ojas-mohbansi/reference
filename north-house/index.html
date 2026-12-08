@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NORTH house — Walkthrough Zoom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #08121E; color: #FFFFFF;
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block;
+  }
+  #c { z-index: 1; cursor: pointer; }
+  /* Cabin occluder: the cabin silhouette cut from the rendered frame, so NORTH sits behind the roofline */
+  #occ { z-index: 9; pointer-events: none; }
+
+  .topbar {
+    position: fixed; top: 22px; left: 30px; right: 30px; z-index: 25;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: auto;
+  }
+  .tabs { display: flex; gap: 7px; }
+  .tab {
+    background: rgba(8, 14, 24, 0.56); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.24); color: rgba(255,255,255,0.88);
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 8px 15px; border-radius: 999px; cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .tab.active {
+    background: #FFFFFF; color: #09111C; border-color: #FFFFFF; font-weight: 600;
+  }
+  /* Capture renders are a pure function of t: no wall-clock CSS transitions. */
+  .capture .tab, .capture .room-btn { transition: none; }
+  .brand-center {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-size: 17px;
+    letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.94);
+    pointer-events: none;
+  }
+  .top-right {
+    display: flex; gap: 20px; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255,255,255,0.82);
+  }
+
+  /* Bold NORTH in the sky, tucked behind the roofline; italic "house" on the dark cedar right of the lit window.
+     Positions are set in image space by layoutTitle(); the CSS values are the fallback. */
+  .hero-north, .hero-house, .hero-specs {
+    position: fixed; pointer-events: none; will-change: transform, opacity; white-space: nowrap;
+  }
+  .hero-north {
+    z-index: 8; left: 5%; top: 8.5%;
+    font-size: clamp(96px, 16vw, 236px); font-weight: 900;
+    letter-spacing: -0.045em; line-height: 0.78; color: rgba(255,255,255,0.97);
+    text-shadow: 0 12px 44px rgba(5, 16, 36, 0.30);
+  }
+  .hero-house {
+    z-index: 10; left: 70%; top: 28%;
+    font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic;
+    font-size: clamp(64px, 10.4vw, 152px); font-weight: 400;
+    line-height: 0.80; color: rgba(255,255,255,0.97);
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  }
+  .hero-specs {
+    z-index: 8; left: 5.4%; top: 33%;
+    font-family: 'JetBrains Mono', monospace; font-size: 10.5px; line-height: 1.7;
+    letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.80);
+    text-shadow: 0 1px 10px rgba(5, 16, 36, 0.35);
+  }
+
+  /* Dark-frosted room card bottom-left (fades in on the settle) */
+  .room-hud {
+    position: fixed; left: 32px; bottom: 30px; z-index: 20;
+    width: min(345px, 86vw);
+    background: rgba(11, 13, 17, 0.72);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-radius: 14px; padding: 20px 22px;
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.45);
+    opacity: 0; transform: translateY(14px);
+    pointer-events: none;
+  }
+  .room-hud.visible { pointer-events: auto; }
+  .room-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 32px; font-weight: 500; line-height: 1.04; color: #FFFFFF;
+  }
+  .room-desc {
+    margin-top: 8px; font-size: 13px; line-height: 1.5;
+    color: rgba(255,255,255,0.82);
+  }
+  .room-actions {
+    margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .room-btn {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    color: #FFFFFF; font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    transition: background 0.18s;
+  }
+  .room-btn.primary {
+    background: #FFFFFF; color: #0B111C; border-color: #FFFFFF; font-weight: 600;
+  }
+
+  #fakeCursor {
+    position: fixed; left: 0; top: 0; width: 40px; height: 40px;
+    pointer-events: none; z-index: 40; display: none;
+    transform: translate(-4px, -4px);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.52));
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="occ"></canvas>
+
+<header class="topbar">
+  <div class="tabs">
+    <button class="tab active" data-room="0">Outside</button>
+    <button class="tab" data-room="1">The House</button>
+    <button class="tab" data-room="2">The Kitchen</button>
+  </div>
+  <div class="brand-center">North House</div>
+  <div class="top-right">
+    <span>Lofoten, NO</span>
+    <span>Book Stay →</span>
+  </div>
+</header>
+
+<div class="hero-north" id="heroNorth">NORTH</div>
+<div class="hero-house" id="heroHouse">house</div>
+<div class="hero-specs" id="heroSpecs">68.2086° N · LOFOTEN<br>CHARRED CEDAR · 142 M²<br>CLICK WINDOW TO ENTER</div>
+
+<aside class="room-hud" id="roomHud">
+  <div class="room-title" id="roomTitle">The lounge</div>
+  <div class="room-desc" id="roomDesc">Floor-to-ceiling fjord glass, cast-iron hearth, and warm Norwegian cedar overlooking the sea.</div>
+  <div class="room-actions">
+    <button class="room-btn primary" id="nextRoomBtn">See the kitchen →</button>
+    <button class="room-btn" id="prevRoomBtn">← Back outside</button>
+  </div>
+</aside>
+
+<svg id="fakeCursor" viewBox="0 0 32 32" fill="none">
+  <path d="M5 3.5L26 16.5L16.5 18.8L12.2 27.5L5 3.5Z" fill="#0B0C0E" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const occ = document.getElementById('occ');
+  const octx = occ.getContext('2d');
+  // Half-resolution work buffers for the radial zoom blur
+  const lo = document.createElement('canvas');
+  const lctx = lo.getContext('2d', { alpha: false });
+  const bl = document.createElement('canvas');
+  const bctx = bl.getContext('2d');
+
+  const heroNorth = document.getElementById('heroNorth');
+  const heroHouse = document.getElementById('heroHouse');
+  const heroSpecs = document.getElementById('heroSpecs');
+  const roomHud = document.getElementById('roomHud');
+  const roomTitle = document.getElementById('roomTitle');
+  const roomDesc = document.getElementById('roomDesc');
+  const nextRoomBtn = document.getElementById('nextRoomBtn');
+  const prevRoomBtn = document.getElementById('prevRoomBtn');
+  const tabEls = [...document.querySelectorAll('.tab')];
+  const fakeCursor = document.getElementById('fakeCursor');
+  const isCapture = new URLSearchParams(location.search).has('capture');
+  if (isCapture) { fakeCursor.style.display = 'block'; document.documentElement.classList.add('capture'); }
+
+  // One continuous steadicam take: 120 frames at 1920×1080 WebP, re-extracted from the 720p source with Lanczos
+  // upscaling + mild unsharp (1920 decodes fast enough for 60 fps at 2×; 2560 WebP dropped frames).
+  // Frame 0 = twilight exterior, 54 = lounge, 119 = kitchen. Geometry below is in a 2560×1440 image space.
+  const FRAME_W = 2560, FRAME_H = 1440;
+  const TOTAL_FRAMES = 120;
+  const ROOM_FRAME = [0, 54, 119];
+  const frames = new Array(TOTAL_FRAMES);
+  let loaded = 0;
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { loaded++; if (im.decode) im.decode().catch(() => {}); requestRender(); };
+    im.src = `./assets/frames/f${String(i).padStart(3, '0')}.webp`;
+    frames[i] = im;
+  }
+
+  // Camera model, measured offline from the frames (AKAZE matches + RANSAC similarity between neighbours):
+  // PAIR_LS = log scale from frame i to i+1, PAIR_TX/TY = translation (frame px). The view between two frames is
+  // drawn zoom-compensated (A pushed forward by s^u, B pulled back by s^(u-1)), so the dolly reads as one
+  // continuous camera move instead of a dissolve. TRAVEL = cumulative log zoom, so on-screen speed follows our
+  // ease exactly even though the source has its own speed changes and a dropped frame every second.
+  const PAIR_LS = [0.01732,0.0089,0.01686,0.01054,0.01984,0.02074,0.01087,0.03229,0.01246,0.02461,0.02517,0.01322,0.02864,0.01377,0.03053,0.03261,0.01458,0.03027,0.01831,0.02404,0.04155,0.01994,0.03629,0.02313,0.017,0.02689,0.01428,0.03316,0.02796,0.01807,0.0331,0.0169,0.02273,0.02393,0.0196,0.02891,0.01695,0.04731,0.03179,0.01694,0.02087,0.01612,0.02629,0.02587,0.01631,0.0337,0.01705,0.03198,0.03349,0.01564,0.03239,0.01554,0.02879,0.01824,0.01689,0.01823,0.01209,0.01893,0.01845,0.01291,0.01729,0.01705,0.00894,0.01645,0.00885,0.0165,0.02855,0.00905,0.01668,0.00912,0.01544,0.01546,0.00872,0.01588,0.00862,0.01613,0.01426,0.00823,0.01587,0.0087,0.01486,0.02185,0.00865,0.01509,0.00834,0.01672,0.01531,0.00843,0.01706,0.00868,0.01592,0.01578,0.00819,0.01412,0.00747,0.01596,0.024,0.00719,0.01538,0.01347,0.00708,0.01452,0.00758,0.01334,0.01266,0.00673,0.01327,0.00679,0.01113,0.01133,0.00594,0.01722,0.00581,0.01057,0.01105,0.00533,0.00931,0.0052,0.00976];
+  const PAIR_TX = [-22.6,-11.5,-22.0,-13.9,-26.6,-27.4,-14.5,-41.4,-16.4,-32.0,-32.5,-17.4,-37.5,-17.7,-40.3,-41.7,-18.5,-39.4,-23.4,-30.9,-54.2,-25.6,-47.4,-30.4,-21.2,-35.8,-19.2,-43.9,-35.7,-23.7,-44.2,-22.2,-29.6,-31.1,-25.5,-37.3,-21.8,-63.2,-41.1,-22.2,-26.6,-21.0,-34.0,-33.9,-21.2,-44.6,-22.4,-41.5,-43.7,-20.1,-41.9,-20.4,-37.5,-23.9,-22.2,-24.0,-16.0,-24.7,-24.7,-15.8,-22.1,-21.9,-11.7,-21.0,-11.6,-21.4,-36.9,-11.6,-20.8,-11.7,-20.1,-19.9,-11.0,-20.8,-11.1,-20.3,-18.8,-10.7,-20.4,-11.1,-19.5,-28.5,-11.0,-19.8,-10.7,-20.6,-19.6,-10.3,-20.7,-10.6,-19.8,-19.5,-10.1,-18.2,-9.4,-19.6,-29.2,-9.1,-18.4,-17.8,-9.4,-18.5,-9.9,-17.6,-16.8,-8.7,-17.5,-8.9,-14.9,-15.1,-7.6,-22.9,-7.3,-13.8,-14.4,-6.9,-12.1,-6.9,-12.8];
+  const PAIR_TY = [-12.1,-6.1,-11.7,-7.2,-12.3,-14.3,-7.3,-23.6,-8.4,-17.6,-17.5,-8.8,-20.5,-9.9,-22.8,-23.4,-10.7,-20.3,-13.6,-17.2,-29.2,-14.0,-27.1,-15.9,-12.9,-19.2,-9.7,-24.0,-21.6,-13.0,-24.3,-11.7,-16.7,-17.5,-13.6,-21.1,-12.0,-31.7,-23.3,-11.2,-14.4,-11.3,-18.4,-17.4,-12.0,-25.0,-12.7,-24.0,-24.9,-11.7,-24.3,-10.8,-21.7,-12.7,-11.8,-12.7,-7.4,-12.8,-11.7,-10.4,-13.4,-12.9,-6.2,-12.2,-6.1,-11.8,-20.2,-6.5,-12.7,-6.3,-10.4,-11.3,-6.4,-10.7,-5.9,-11.4,-9.7,-5.4,-10.9,-5.9,-10.2,-15.2,-5.9,-10.2,-5.5,-11.4,-10.8,-5.9,-11.8,-6.0,-11.0,-11.0,-5.6,-9.7,-5.2,-11.2,-17.1,-4.9,-10.5,-9.3,-4.7,-10.3,-5.0,-9.2,-8.7,-4.7,-9.4,-4.6,-7.5,-7.7,-4.1,-12.1,-4.0,-7.1,-7.5,-3.6,-6.5,-3.6,-7.0];
+  const TRAVEL = [0];
+  for (let i = 0; i < PAIR_LS.length; i++) TRAVEL.push(TRAVEL[i] + PAIR_LS[i]);
+  const ROOM_M = ROOM_FRAME.map((i) => TRAVEL[i]);
+  const M_MAX = TRAVEL[TOTAL_FRAMES - 1];
+  function framePair(m) {
+    m = clamp(m, 0, M_MAX);
+    let a = 0, b = TOTAL_FRAMES - 1;
+    while (b - a > 1) { const k = (a + b) >> 1; if (TRAVEL[k] <= m) a = k; else b = k; }
+    if (TRAVEL[b] <= m) return { i0: b, i1: b, frac: 0, f: b };
+    const frac = (m - TRAVEL[a]) / (TRAVEL[b] - TRAVEL[a]);
+    return { i0: a, i1: b, frac, f: a + frac };
+  }
+
+  // Focus of expansion (image-normalised, fixed point of the pair transforms, smoothed), every 4th frame.
+  const FLOW_CX = [0.507,0.507,0.505,0.501,0.499,0.498,0.502,0.506,0.502,0.502,0.503,0.502,0.502,0.504,0.504,0.502,0.497,0.498,0.498,0.501,0.504,0.493,0.481,0.479,0.485,0.493,0.509,0.511,0.509,0.506,0.508];
+  const FLOW_CY = [0.472,0.473,0.476,0.489,0.489,0.489,0.495,0.5,0.499,0.482,0.476,0.495,0.509,0.495,0.487,0.489,0.503,0.491,0.485,0.475,0.471,0.474,0.476,0.48,0.478,0.478,0.475,0.477,0.475,0.482,0.488];
+  function flowAt(tab, f) {
+    const x = clamp(f, 0, 119) / 4;
+    const a = Math.min(tab.length - 1, Math.floor(x)), b = Math.min(tab.length - 1, a + 1);
+    const fr = clamp(x - a, 0, 1);
+    return tab[a] + (tab[b] - tab[a]) * fr;
+  }
+
+  // Cabin silhouette in the first frames (image px): roofline at the cabin centre, left and right walls.
+  const CABIN = [ // frame, roofY, L, R
+    [0, 310.5, 828.5, 2282], [2, 298.9, 815.5, 2310], [4, 286.4, 800.5, 2342],
+    [6, 266.4, 776.5, 2392], [8, 243.4, 748.5, 2450], [10, 223.4, 724.5, 2502]
+  ];
+  function cabinAt(f) {
+    f = clamp(f, 0, 10);
+    let k = 0;
+    while (k < CABIN.length - 2 && CABIN[k + 1][0] <= f) k++;
+    const A = CABIN[k], B = CABIN[k + 1];
+    const u = clamp((f - A[0]) / (B[0] - A[0]), 0, 1);
+    const roof = A[1] + (B[1] - A[1]) * u, L = A[2] + (B[2] - A[2]) * u, R = A[3] + (B[3] - A[3]) * u;
+    return { roof, L, R, s: (R - L) / (2282 - 828.5) };
+  }
+
+  const ROOM_COPY = [
+    null,
+    {
+      title: 'The lounge',
+      desc: 'Floor-to-ceiling fjord glass, freestanding wood hearth, and warm Norwegian cedar overlooking the sea.',
+      nextLabel: 'See the kitchen →', nextTarget: 2,
+      prevLabel: '← Back outside',    prevTarget: 0
+    },
+    {
+      title: 'The kitchen',
+      desc: 'Fluted pale oak island, brushed-brass dome pendant, and panoramic twilight views across the fjord.',
+      nextLabel: '← Back to lounge',  nextTarget: 1,
+      prevLabel: 'Back outside',      prevTarget: 0
+    }
+  ];
+
+  let W = 0, H = 0, DPR = 1;
+  let cover = { x0: 0, y0: 0, dw: 1, dh: 1, k: 1 };
+  let camM = 0;      // camera travel
+  let camVel = 0;    // travel per second
+  let targetRoom = 0;
+  let manualSeek = false;
+  let curHudRoom = 0;
+  let dirty = true;
+  let tween = null;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function smoothstep(a, b, x) {
+    const u = clamp((x - a) / (b - a), 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+  // Camera ease: quick push-off, long silky settle. cubic-bezier(.45,0,.18,1), solved by bisection (deterministic).
+  function bezier(p1x, p1y, p2x, p2y) {
+    const cx = 3 * p1x, bx = 3 * (p2x - p1x) - cx, ax = 1 - cx - bx;
+    const cy = 3 * p1y, by = 3 * (p2y - p1y) - cy, ay = 1 - cy - by;
+    const sx = (t) => ((ax * t + bx) * t + cx) * t;
+    const sy = (t) => ((ay * t + by) * t + cy) * t;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let a = 0, b = 1, t = x;
+      for (let i = 0; i < 28; i++) { t = (a + b) * 0.5; if (sx(t) < x) a = t; else b = t; }
+      return sy(t);
+    };
+  }
+  const camEase = bezier(0.45, 0, 0.18, 1);
+  function requestRender() { dirty = true; }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = occ.width = Math.round(W * DPR);
+    canvas.height = occ.height = Math.round(H * DPR);
+    lo.width = bl.width = Math.max(2, Math.round(canvas.width / 2));
+    lo.height = bl.height = Math.max(2, Math.round(canvas.height / 2));
+    const ir = FRAME_W / FRAME_H, vr = W / H;
+    let dw, dh;
+    if (vr > ir) { dw = W; dh = W / ir; } else { dh = H; dw = H * ir; }
+    cover = { x0: (W - dw) * 0.5, y0: (H - dh) * 0.5, dw, dh, k: dw / FRAME_W };
+    layoutTitle();
+    dirty = true;
+  }
+
+  // Title placed in image space so it keeps its relationship to the cabin at any viewport.
+  function layoutTitle() {
+    const { x0, y0, k } = cover;
+    const ix = (x) => x0 + x * k, iy = (y) => y0 + y * k;
+    let northSize = 372 * k, houseSize = 236 * k;
+    northSize = Math.min(northSize, (W - 48) / 3.3);
+    houseSize = Math.min(houseSize, northSize * 0.66);
+    let northLeft = Math.max(24, ix(244));
+    let houseLeft = ix(1748);
+    houseLeft = Math.min(houseLeft, W - houseSize * 2.05 - 24);
+    heroNorth.style.fontSize = `${northSize.toFixed(1)}px`;
+    heroNorth.style.left = `${northLeft.toFixed(1)}px`;
+    heroNorth.style.top = `${Math.max(64, iy(118)).toFixed(1)}px`;
+    heroHouse.style.fontSize = `${houseSize.toFixed(1)}px`;
+    heroHouse.style.left = `${houseLeft.toFixed(1)}px`;
+    heroHouse.style.top = `${iy(372).toFixed(1)}px`;
+    heroSpecs.style.left = `${(northLeft + northSize * 0.035).toFixed(1)}px`;
+    heroSpecs.style.top = `${Math.max(iy(468), parseFloat(heroNorth.style.top) + northSize * 0.86).toFixed(1)}px`;
+  }
+
+  function drawWarped(c, sc, im, scale, tx, ty, alpha) {
+    if (!im || !im.complete || !im.naturalWidth || alpha <= 0.0005) return;
+    const { x0, y0, k } = cover;
+    c.globalAlpha = alpha;
+    c.drawImage(im, (x0 + tx * k) * sc, (y0 + ty * k) * sc, FRAME_W * k * scale * sc, FRAME_H * k * scale * sc);
+    c.globalAlpha = 1;
+  }
+  function drawPair(c, sc, pr) {
+    const p = pr.i0, u = pr.frac;
+    if (pr.i1 === p || u <= 0.0005) { drawWarped(c, sc, frames[p], 1, 0, 0, 1); return; }
+    // M(x) = s·x + t maps frame p onto frame p+1; M^u(x) = s^u·x + t·(s^u − 1)/(s − 1).
+    const s = Math.exp(PAIR_LS[p]);
+    const su = Math.pow(s, u), sv = Math.pow(s, u - 1);
+    const g = (su - 1) / (s - 1), h = (sv - 1) / (s - 1);
+    drawWarped(c, sc, frames[p], su, PAIR_TX[p] * g, PAIR_TY[p] * g, 1);
+    drawWarped(c, sc, frames[pr.i1], sv, PAIR_TX[p] * h, PAIR_TY[p] * h, u);
+  }
+
+  // Radial zoom blur about the focus of expansion: average of N progressively scaled copies (half res),
+  // masked off toward the centre so the vanishing point stays crisp, then laid over the sharp frame.
+  function zoomBlur(pr, span, fx, fy, mix) {
+    const sw = lo.width, sh = lo.height, sc = sw / W;
+    lctx.fillStyle = '#08121E'; lctx.fillRect(0, 0, sw, sh);
+    drawPair(lctx, sc, pr);
+    const px = fx * sc, py = fy * sc;
+    const R = Math.hypot(Math.max(px, sw - px), Math.max(py, sh - py));
+    const n = clamp(Math.ceil(span * R / 1.6), 3, 34);
+    bctx.globalCompositeOperation = 'copy';
+    bctx.globalAlpha = 1;
+    bctx.drawImage(lo, 0, 0);
+    bctx.globalCompositeOperation = 'source-over';
+    for (let k = 1; k < n; k++) {
+      const s = 1 + span * (k / (n - 1));
+      bctx.globalAlpha = 1 / (k + 1);
+      bctx.drawImage(lo, px - px * s, py - py * s, sw * s, sh * s);
+    }
+    bctx.globalAlpha = 1;
+    bctx.globalCompositeOperation = 'destination-in';
+    const g = bctx.createRadialGradient(px, py, R * 0.05, px, py, R * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.3, 'rgba(0,0,0,0.42)');
+    g.addColorStop(0.65, 'rgba(0,0,0,0.9)');
+    g.addColorStop(1, 'rgba(0,0,0,1)');
+    bctx.fillStyle = g;
+    bctx.fillRect(0, 0, sw, sh);
+    bctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = mix;
+    ctx.drawImage(bl, 0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+  }
+
+  // Copies the cabin silhouette from the finished frame onto the occluder layer above NORTH.
+  function drawOccluder(fPos, show) {
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, occ.width, occ.height);
+    if (!show) return;
+    const c = cabinAt(fPos);
+    const { x0, y0, k } = cover;
+    const X = (x) => (x0 + x * k) * DPR, Y = (y) => (y0 + y * k) * DPR;
+    const xc = (c.L + c.R) * 0.5, slope = -0.0019;
+    const roofAt = (x) => c.roof + (x - xc) * slope;
+    const chL = c.L + (c.R - c.L) * 0.7895, chR = c.L + (c.R - c.L) * 0.8146;
+    const chTop = roofAt(chL) - 75.5 * c.s;
+    octx.save();
+    octx.beginPath();
+    octx.moveTo(X(c.L), Y(roofAt(c.L)));
+    octx.lineTo(X(chL), Y(roofAt(chL)));
+    octx.lineTo(X(chL), Y(chTop));
+    octx.lineTo(X(chR), Y(chTop));
+    octx.lineTo(X(chR), Y(roofAt(chR)));
+    octx.lineTo(X(c.R), Y(roofAt(c.R)));
+    octx.lineTo(X(c.R), Y(FRAME_H));
+    octx.lineTo(X(c.L), Y(FRAME_H));
+    octx.closePath();
+    octx.clip();
+    octx.drawImage(canvas, 0, 0);
+    octx.restore();
+  }
+
+  // m: camera travel (see TRAVEL). vel: travel per second, i.e. on-screen zoom rate.
+  function render(m, vel, activePillIdx, titleAlpha, hudRoom, hudAlpha) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#08121E';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const pr = framePair(m);
+    const f = pr.f;
+    drawPair(ctx, DPR, pr);
+
+    // Blur length = zoom rate × a 1/56 s shutter, soft-capped at 5% so it stays a lens effect, not a smear.
+    const raw = Math.abs(vel) / 56;
+    const span = 0.05 * Math.tanh(raw / 0.05);
+    const mix = smoothstep(0.004, 0.022, span);
+    const fx = cover.x0 + flowAt(FLOW_CX, f) * cover.dw;
+    const fy = cover.y0 + flowAt(FLOW_CY, f) * cover.dh;
+    if (mix > 0.002) zoomBlur(pr, span, fx, fy, mix);
+
+    // A touch of lens falloff while the camera is moving fast.
+    const speedN = smoothstep(0.008, 0.045, span);
+    if (speedN > 0.002) {
+      const cx = fx * DPR, cy = fy * DPR;
+      const diag = Math.hypot(canvas.width, canvas.height);
+      const g = ctx.createRadialGradient(cx, cy, diag * 0.18, cx, cy, diag * 0.62);
+      g.addColorStop(0, 'rgba(4,8,14,0)');
+      g.addColorStop(1, `rgba(4,8,14,${(0.30 * speedN).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Title leaves quickly once the camera moves; the cabin occludes NORTH while it is visible.
+    const ta = clamp(titleAlpha, 0, 1);
+    const lift = ((1 - ta) * -28).toFixed(1);
+    heroNorth.style.opacity = ta.toFixed(3);
+    heroNorth.style.transform = `translateY(${lift}px)`;
+    heroHouse.style.opacity = ta.toFixed(3);
+    heroHouse.style.transform = `translateY(${((1 - ta) * -18).toFixed(1)}px)`;
+    heroSpecs.style.opacity = ta.toFixed(3);
+    heroSpecs.style.transform = `translateY(${lift}px)`;
+    drawOccluder(f, ta > 0.001 && f <= 10);
+
+    tabEls.forEach((b, i) => b.classList.toggle('active', i === activePillIdx));
+
+    if (hudRoom > 0 && hudRoom !== curHudRoom && ROOM_COPY[hudRoom]) {
+      curHudRoom = hudRoom;
+      const c = ROOM_COPY[hudRoom];
+      roomTitle.textContent = c.title;
+      roomDesc.textContent = c.desc;
+      nextRoomBtn.textContent = c.nextLabel;
+      prevRoomBtn.textContent = c.prevLabel;
+    }
+    const ha = clamp(hudAlpha, 0, 1);
+    roomHud.style.opacity = ha.toFixed(3);
+    roomHud.style.transform = `translateY(${((1 - ha) * 14).toFixed(1)}px)`;
+    roomHud.classList.toggle('visible', ha > 0.5);
+  }
+
+  // Interactive: each room change is a timed camera move with the same ease as the film.
+  function goToRoom(idx) {
+    manualSeek = false;
+    targetRoom = clamp(idx, 0, 2);
+    const to = ROOM_M[targetRoom];
+    const dist = Math.abs(ROOM_FRAME[targetRoom] - framePair(camM).f);
+    if (Math.abs(to - camM) < 1e-4) { tween = null; dirty = true; return; }
+    tween = { from: camM, to, start: performance.now(), dur: 1000 * clamp(0.5 + dist / 54 * 0.78, 0.55, 1.7) };
+    dirty = true;
+  }
+  tabEls.forEach((b) => b.addEventListener('click', () => goToRoom(Number(b.dataset.room))));
+  nextRoomBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    goToRoom((ROOM_COPY[curHudRoom || 1]).nextTarget);
+  });
+  prevRoomBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    goToRoom((ROOM_COPY[curHudRoom || 1]).prevTarget);
+  });
+  canvas.addEventListener('click', () => goToRoom((targetRoom + 1) % 3));
+
+  // Film timeline (4.3 s):
+  // 0.00–0.50  exterior, NORTH behind the roofline, cursor travels onto the lit glass door
+  // 0.50       click → THE HOUSE pill; title lifts away within 200 ms
+  // 0.50–1.75  push-in through the glass (f0 → f54) with radial zoom blur at peak speed
+  // 1.52–1.80  settle in the lounge, lounge card in; cursor moves onto "See the kitchen →"
+  // 2.45       click → THE KITCHEN pill; card out
+  // 2.45–3.73  second move through the cedar archway (f54 → f119)
+  // 3.48–4.30  settle at the kitchen island, kitchen card in
+  function camAt(t) {
+    if (t < 0.50) return ROOM_M[0];
+    if (t < 2.45) return ROOM_M[0] + (ROOM_M[1] - ROOM_M[0]) * camEase((t - 0.50) / 1.25);
+    return ROOM_M[1] + (ROOM_M[2] - ROOM_M[1]) * camEase((t - 2.45) / 1.28);
+  }
+
+  let fontsReady = false;
+  const markFonts = () => {
+    if (!document.fonts || !document.fonts.load) { fontsReady = true; return; }
+    Promise.all([
+      document.fonts.load('900 200px Inter'),
+      document.fonts.load('italic 400 120px "Cormorant Garamond"'),
+      document.fonts.load('500 10px "JetBrains Mono"'),
+    ]).then(() => { fontsReady = true; layoutTitle(); dirty = true; }, () => { fontsReady = true; });
+  };
+  if (document.readyState === 'complete') markFonts(); else window.addEventListener('load', markFonts);
+  setTimeout(() => { fontsReady = true; }, 6000);
+
+  window.__ready = () => loaded >= TOTAL_FRAMES && fontsReady;
+  window.__seek = (t) => {
+    manualSeek = true;
+    const m = camAt(t);
+    const h = 1 / 240;
+    const vel = (camAt(t + h) - camAt(Math.max(0, t - h))) / (t + h - Math.max(0, t - h));
+    let activePill, titleAlpha, hudRoom, hudAlpha;
+    if (t < 0.50) {
+      activePill = 0; titleAlpha = 1; hudRoom = 1; hudAlpha = 0;
+    } else if (t < 2.45) {
+      activePill = 1;
+      titleAlpha = 1 - smoothstep(0.50, 0.70, t);
+      hudRoom = 1;
+      hudAlpha = smoothstep(1.52, 1.80, t) * (1 - smoothstep(2.38, 2.52, t));
+    } else {
+      activePill = 2; titleAlpha = 0; hudRoom = 2;
+      hudAlpha = smoothstep(3.48, 3.78, t);
+    }
+    render(m, vel, activePill, titleAlpha, hudRoom, hudAlpha);
+
+    // Cursor: onto the glass door (click 0.50 s), then onto "See the kitchen →" (click 2.45 s).
+    let cx, cy;
+    if (t < 0.60) {
+      const u = smoothstep(0.06, 0.48, t);
+      cx = W * (0.48 + 0.02 * u);
+      cy = H * (0.84 - 0.34 * u);
+    } else if (t < 2.45) {
+      const u = smoothstep(1.75, 2.38, t);
+      cx = W * (0.50 - 0.39 * u);
+      cy = H * (0.50 + 0.41 * u);
+    } else {
+      const u = smoothstep(2.55, 3.60, t);
+      cx = W * (0.11 + 0.16 * u);
+      cy = H * (0.91 - 0.07 * u);
+    }
+    fakeCursor.style.left = `${cx.toFixed(1)}px`;
+    fakeCursor.style.top  = `${cy.toFixed(1)}px`;
+  };
+
+  function loop(now) {
+    if (!manualSeek && loaded > 0) {
+      if (tween) {
+        const x = clamp((now - tween.start) / tween.dur, 0, 1);
+        const d = tween.to - tween.from;
+        camM = tween.from + d * camEase(x);
+        const dx = 1 / 120;
+        camVel = d * (camEase(Math.min(1, x + dx)) - camEase(Math.max(0, x - dx))) / ((Math.min(1, x + dx) - Math.max(0, x - dx)) * tween.dur / 1000);
+        if (x >= 1) { camM = tween.to; camVel = 0; tween = null; }
+        dirty = true;
+      }
+      if (dirty) {
+        const f = framePair(camM).f;
+        const dist = Math.abs(ROOM_FRAME[targetRoom] - f);
+        const tAlpha = targetRoom === 0 ? smoothstep(8, 0.4, f) : 0;
+        const hRoom = targetRoom === 0 ? 1 : targetRoom;
+        const hAlpha = targetRoom === 0 ? 0 : smoothstep(6, 0.6, dist);
+        render(camM, camVel, targetRoom, tAlpha, hRoom, hAlpha);
+        dirty = false;
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

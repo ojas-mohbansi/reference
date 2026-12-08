@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Lacca Onda: liquid lacquer studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #101318; --muted: #5B616B; --hair: rgba(16,19,24,0.16); --paint: #1C3BD0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: #D3D6DD; color: var(--ink);
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  #gl.over-body { cursor: pointer; }
+
+  .top {
+    position: fixed; top: 30px; left: 48px; right: 48px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+  }
+  .mark { font-size: 13px; font-weight: 600; letter-spacing: 0.34em; color: var(--ink); }
+  .nav { display: flex; gap: 34px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .nav span:last-child { color: var(--ink); }
+
+  .title { position: fixed; left: 48px; top: 104px; z-index: 10; pointer-events: none; }
+  .title h1 {
+    font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+    font-size: clamp(84px, 9.4vw, 156px); line-height: 0.9; letter-spacing: -0.02em; color: var(--ink);
+  }
+  .title p { margin-top: 22px; max-width: 300px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+
+  .paints {
+    position: fixed; right: 48px; top: 28%; z-index: 10;
+    display: flex; flex-direction: column; align-items: flex-end;
+  }
+  .paint-label { text-align: right; height: 72px; position: relative; width: 240px; }
+  .paint-label .nm {
+    display: block; font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
+    font-size: 36px; line-height: 1; color: var(--ink); will-change: transform, opacity;
+  }
+  .paint-label .mt { display: block; margin-top: 9px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .drops { position: relative; display: flex; flex-direction: column; gap: 18px; margin-top: 14px; padding-right: 6px; }
+  .drop {
+    position: relative; width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--c);
+    box-shadow: inset 0 -5px 9px rgba(0,0,0,0.30), inset 0 3px 5px rgba(255,255,255,0.20), 0 5px 9px -4px rgba(10,14,22,0.55);
+    transition: transform 0.35s cubic-bezier(.3,1.6,.5,1);
+  }
+  .drop::after {
+    content: ''; position: absolute; left: 7px; top: 5px; width: 11px; height: 7px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.85), rgba(255,255,255,0) 70%);
+    transform: rotate(-24deg);
+  }
+  .drop:hover { transform: scale(1.12); }
+  .ring {
+    position: absolute; right: 0; top: 0; width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid var(--ink); pointer-events: none; will-change: transform;
+  }
+
+  .wheels { position: fixed; left: 48px; bottom: 42px; z-index: 10; display: flex; align-items: center; gap: 22px; }
+  .rims { position: relative; display: flex; gap: 16px; }
+  .rim {
+    width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; overflow: hidden;
+    background: #1A1C20 center / cover no-repeat; box-shadow: 0 6px 12px -6px rgba(10,14,22,0.6);
+    transition: transform 0.35s cubic-bezier(.3,1.6,.5,1);
+  }
+  .rim:hover { transform: scale(1.08); }
+  .rim-ring {
+    position: absolute; left: -6px; top: -6px; width: 58px; height: 58px; border-radius: 50%;
+    border: 1px solid var(--ink); pointer-events: none; will-change: transform;
+  }
+  .rim-label { pointer-events: none; }
+  .rim-label .nm { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .rim-label .mt { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+
+  .price { position: fixed; right: 48px; bottom: 42px; z-index: 10; text-align: right; pointer-events: none; }
+  .price .lb { display: block; font-size: 12.5px; color: var(--muted); }
+  .price .val { display: block; margin-top: 6px; font-size: 26px; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .price .val::after { content: ''; display: block; height: 2px; margin-top: 8px; margin-left: auto; width: 44px; background: var(--paint); border-radius: 1px; }
+
+  .cap-cursor {
+    display: none; position: fixed; left: 0; top: 0; width: 26px; height: 30px; z-index: 50; pointer-events: none;
+    transform-origin: 4px 3px; filter: drop-shadow(0 4px 10px rgba(10,14,22,0.35));
+  }
+  body.is-capture .cap-cursor { display: block; }
+
+  @media (max-width: 760px) {
+    .top { top: 20px; left: 22px; right: 22px; }
+    .nav span:not(:last-child) { display: none; }
+    .title { left: 22px; top: 70px; }
+    .title p { display: none; }
+    .paints { right: 22px; top: auto; bottom: 150px; }
+    .paint-label { display: none; }
+    .drops { flex-direction: row; }
+    .wheels { left: 22px; bottom: 30px; }
+    .rim-label { display: none; }
+    .price { right: 22px; bottom: 30px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header class="top">
+  <span class="mark">LACCA</span>
+  <nav class="nav"><span>Models</span><span>Atelier</span><span>Reserve a drive</span></nav>
+</header>
+
+<section class="title">
+  <h1>Onda</h1>
+  <p>Pick a lacquer, or touch the body. The colour pours from the point you touch and sets to a mirror gloss.</p>
+</section>
+
+<section class="paints">
+  <div class="paint-label"><span class="nm" id="paintName">Cobalt</span><span class="mt" id="paintMeta">Gloss lacquer · included</span></div>
+  <div class="drops" id="drops">
+    <div class="ring" id="dropRing"></div>
+  </div>
+</section>
+
+<section class="wheels">
+  <div class="rims" id="rims"><div class="rim-ring" id="rimRing"></div></div>
+  <div class="rim-label"><span class="nm" id="rimName">Twin Spoke 20″</span><span class="mt" id="rimMeta">Forged, satin graphite · included</span></div>
+</section>
+
+<section class="price">
+  <span class="lb">As configured</span>
+  <span class="val" id="priceVal">$ 172,400</span>
+</section>
+
+<svg class="cap-cursor" id="capCursor" viewBox="0 0 26 30" fill="none">
+  <path d="M4 3L22 15.6L13.4 17.2L9.9 25.6L4 3Z" fill="#FFFFFF" stroke="#101318" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+'use strict';
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+// ---------- data ----------
+const IMG_W = 3840, IMG_H = 2160, ASP = IMG_W / IMG_H;
+const P0 = [0, 23, 206];                       // measured body colour of the source photo
+const PAINTS = [
+  { name: 'Cobalt',   rgb: [0, 23, 206],    cost: 0,    meta: 'Gloss lacquer · included' },
+  { name: 'Ember',    rgb: [222, 74, 24],   cost: 3200, meta: 'Gloss lacquer · + $3,200' },
+  { name: 'Graphite', rgb: [46, 49, 55],    cost: 2400, meta: 'Satin metallic · + $2,400' },
+  { name: 'Verde',    rgb: [14, 104, 82],   cost: 3800, meta: 'Deep gloss · + $3,800' },
+  { name: 'Pearl',    rgb: [228, 230, 233], cost: 4600, meta: 'Tri-coat pearl · + $4,600' }
+];
+const WHEELS = [
+  { name: 'Twin Spoke 20″', meta: 'Forged, satin graphite · included', cost: 0,    thumb: 'assets/thumb_twin.webp' },
+  { name: 'Turbine 20″',    meta: 'Diamond-cut blades · + $4,100',     cost: 4100, thumb: 'assets/thumb_turbine.webp' },
+  { name: 'Aero Disc 20″',  meta: 'Closed gloss black · + $2,900',     cost: 2900, thumb: 'assets/thumb_aero.webp' }
+];
+const BASE_PRICE = 172400;
+// wheel centres + rim lip radius in source pixels
+const WHEEL_POS = [[920.5, 1465, 233], [3030.5, 1461.5, 233]];
+const BODY_BOX = [267, 799, 3584, 1668];        // paint mask bounds (source px)
+
+// ---------- DOM ----------
+const canvas = document.getElementById('gl');
+const dropsEl = document.getElementById('drops'), dropRing = document.getElementById('dropRing');
+const rimsEl = document.getElementById('rims'), rimRing = document.getElementById('rimRing');
+const paintName = document.getElementById('paintName'), paintMeta = document.getElementById('paintMeta');
+const rimName = document.getElementById('rimName'), rimMeta = document.getElementById('rimMeta');
+const priceVal = document.getElementById('priceVal'), capCursor = document.getElementById('capCursor');
+const css = (rgb) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+const dropBtns = PAINTS.map((p, i) => {
+  const b = document.createElement('button');
+  b.className = 'drop'; b.type = 'button'; b.setAttribute('aria-label', p.name);
+  const hi = p.rgb.map(v => Math.min(255, Math.round(v * 1.18 + 26)));
+  const lo = p.rgb.map(v => Math.round(v * 0.55));
+  b.style.setProperty('--c', `radial-gradient(circle at 38% 30%, ${css(hi)} 0%, ${css(p.rgb)} 46%, ${css(lo)} 100%)`);
+  b.dataset.i = i; dropsEl.appendChild(b); return b;
+});
+const rimBtns = WHEELS.map((w, i) => {
+  const b = document.createElement('button');
+  b.className = 'rim'; b.type = 'button'; b.setAttribute('aria-label', w.name);
+  b.style.backgroundImage = `url(${w.thumb})`; b.dataset.i = i; rimsEl.appendChild(b); return b;
+});
+
+// ---------- math helpers ----------
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const smooth = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const easeIO = (u) => { const c = clamp01(u); return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2; };
+const easeOut = (u) => 1 - Math.pow(1 - clamp01(u), 3);
+// critically-under-damped spring step response (slight overshoot), u in seconds
+const springStep = (s) => { if (s <= 0) return 0; const w = 15, z = 0.62, wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + (z * w / wd) * Math.sin(wd * s)); };
+
+// flood timing (image-height units)
+function floodShape(ox, oy) {
+  const qx = ox / IMG_H, qy = oy / IMG_H;
+  let R = 0;
+  for (const [bx, by] of [[BODY_BOX[0], BODY_BOX[1]], [BODY_BOX[2], BODY_BOX[1]], [BODY_BOX[0], BODY_BOX[3]], [BODY_BOX[2], BODY_BOX[3]]]) {
+    const dx = bx / IMG_H - qx, dy = by / IMG_H - qy;
+    R = Math.max(R, Math.hypot(dx, dy * 1.1) + 0.16 * Math.max(-dy, 0));
+  }
+  R += 0.14;
+  return { R, T: 0.62 + 0.36 * R };
+}
+const SETTLE = 1.1;
+
+// wheel spin: 7 full turns, normalised cumulative of an asymmetric speed curve
+const SPIN_D = 1.55, SPIN_TURNS = 7, SPIN_THETA = SPIN_TURNS * Math.PI * 2;
+const SPIN_TAB = (() => { const n = 1000, t = new Float32Array(n + 1); let acc = 0; t[0] = 0;
+  const w = (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.58)), 1.7);
+  for (let i = 1; i <= n; i++) { acc += w((i - 0.5) / n); t[i] = acc; } for (let i = 0; i <= n; i++) t[i] /= acc; return t; })();
+const spinF = (u) => { const x = clamp01(u) * 1000, i = Math.min(999, Math.floor(x)), f = x - i; return SPIN_TAB[i] * (1 - f) + SPIN_TAB[i + 1] * f; };
+const spinW = (u) => (spinF(u + 0.0025) - spinF(u - 0.0025)) / 0.005;   // dF/du
+
+// ---------- state as a pure function of (t, events) ----------
+// floods: {t, paint, ox, oy, R, T}; wheelEv: {t, wheel}
+function paintState(t, floods, initial) {
+  const started = floods.filter(f => f.t <= t);
+  let first = started.findIndex(f => (t - f.t) < f.T + SETTLE);
+  if (first < 0) first = started.length;
+  let layers = started.slice(first);
+  let baseIdx = first > 0 ? started[first - 1].paint : initial;
+  if (layers.length > 3) { baseIdx = layers[layers.length - 4].paint; layers = layers.slice(-3); }
+  const active = started.length ? started[started.length - 1] : null;
+  return { baseIdx, layers, activePaint: active ? active.paint : initial, activeT: active ? active.t : -9 };
+}
+function wheelState(t, wheelEv, initial) {
+  const started = wheelEv.filter(w => w.t <= t);
+  if (!started.length) return { from: initial, to: initial, theta: 0, blur: 0, mix: 0, active: initial, activeT: -9 };
+  const ev = started[started.length - 1];
+  const from = started.length > 1 ? started[started.length - 2].wheel : initial;
+  const u = (t - ev.t) / SPIN_D;
+  if (u >= 1 || from === ev.wheel && u >= 1) return { from: ev.wheel, to: ev.wheel, theta: 0, blur: 0, mix: 0, active: ev.wheel, activeT: ev.t };
+  const theta = SPIN_THETA * spinF(u);
+  const omega = SPIN_THETA * spinW(u) / SPIN_D;            // rad/s
+  const blur = Math.min(omega * (1 / 42), Math.PI * 1.6);  // ~1/42 s shutter
+  return { from, to: ev.wheel, theta, blur, mix: smooth(0.28, 0.44, u), active: ev.wheel, activeT: ev.t };
+}
+function priceAt(t, floods, wheelEv) {
+  let p = BASE_PRICE, prevP = 0, prevW = 0;
+  for (const f of floods) if (f.t <= t) { p += (PAINTS[f.paint].cost - PAINTS[prevP].cost) * easeOut((t - f.t) / 0.7); prevP = f.paint; }
+  for (const w of wheelEv) if (w.t <= t) { p += (WHEELS[w.wheel].cost - WHEELS[prevW].cost) * easeOut((t - w.t) / 0.7); prevW = w.wheel; }
+  return p;
+}
+
+// ---------- WebGL ----------
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
+const VS = `#version 300 es
+in vec2 aP; void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uImg, uMask, uWB, uWC;
+uniform vec2 uRes; uniform vec4 uRect; uniform float uAsp, uPx;
+uniform vec3 uP0, uBase;
+uniform int uN; uniform vec3 uLC[3]; uniform vec2 uLO[3]; uniform vec4 uLP[3];
+uniform vec3 uWh[2];
+uniform float uTheta, uBlur, uMix; uniform int uFrom, uTo;
+uniform float uLight, uLightAmt;
+out vec4 o;
+
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1,0)), u.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+
+vec3 rimSample(int k, vec2 rel, vec2 c, float R){
+  if (k == 0) return texture(uImg, (c + rel) / vec2(uAsp, 1.0)).rgb;
+  vec2 tuv = 0.5 + rel / R * (200.0 / 512.0);
+  return k == 1 ? texture(uWB, tuv).rgb : texture(uWC, tuv).rgb;
+}
+
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 uv = (p - uRect.xy) / uRect.zw;
+  vec2 q = uv * vec2(uAsp, 1.0);
+  vec2 uvc = clamp(uv, 0.0, 1.0);
+  float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+  float inside = smoothstep(0.0, 0.05, edge);
+  float m = texture(uMask, uvc).r * step(0.0, edge);
+
+  // 1) liquid layers: coverage, colour, meniscus, wet film, lens displacement
+  vec3 col = uBase; float ridgeS = 0.0, wetS = 0.0, shade = 0.0, wetAll = 0.0;
+  vec2 disp = vec2(0.0);
+  for (int i = 0; i < 3; i++){
+    if (i >= uN) break;
+    vec2 v = q - uLO[i]; float e = uLP[i].x, Rn = uLP[i].y, T = uLP[i].z, seed = uLP[i].w;
+    // gravity: paint runs down twice as fast as it creeps sideways, and climbs slowly
+    float dd = length(vec2(v.x, v.y * 1.05)) - 0.42 * max(v.y, 0.0) + 0.22 * max(-v.y, 0.0);
+    float grow = smoothstep(0.0, 0.30, Rn);
+    float n = (fbm(q * vec2(3.0, 4.2) + seed) - 0.5) * (0.10 + 0.07 * Rn) + (fbm(q * 14.0 + seed * 1.7 + e * 0.4) - 0.5) * 0.014;
+    float fing = pow(vnoise(vec2(q.x * 13.0 + seed * 3.1, seed)), 2.4);
+    float drip = fing * 0.20 * smoothstep(0.0, 0.10, v.y);
+    float f = dd + (n - drip) * grow - Rn;
+    float aa = 1.6 * uPx;
+    float cov = 1.0 - smoothstep(-aa, aa, f);
+    col = mix(col, uLC[i], cov);
+    float moving = 1.0 - smoothstep(0.80, 1.0, e / T);
+    float behind = -f;
+    vec2 nd = normalize(v * vec2(1.0, 0.6) + 1e-5);
+    // true front normal from screen derivatives: lit from above, so up-facing lips catch a highlight
+    vec2 gr = vec2(dFdx(f), dFdy(f)); float up = clamp(gr.y / (length(gr) + 1e-6), -1.0, 1.0);
+    ridgeS += exp(-pow((behind - 0.0050) / 0.0036, 2.0)) * moving * clamp(0.15 + up, 0.0, 1.0);
+    shade += exp(-pow(f / 0.0060, 2.0)) * step(0.0, f) * moving * (0.16 + 0.22 * clamp(-up, 0.0, 1.0));
+    float settle = 1.0 - smoothstep(0.30, 1.0, e / (T + 1.1));
+    float wet = cov * exp(-max(behind, 0.0) / 0.13) * settle;
+    wetS += wet * (0.55 + 0.45 * fbm(q * vec2(5.0, 11.0) + seed + vec2(0.0, e * 0.6)));
+    wetAll = max(wetAll, wet);
+    disp -= nd * exp(-pow((behind - 0.012) / 0.012, 2.0)) * moving * 0.010;
+  }
+
+  // 2) the photo, seen through the liquid lip
+  vec2 uvd = clamp((q + disp * m) / vec2(uAsp, 1.0), 0.0, 1.0);
+  vec3 ext = textureLod(uImg, clamp(uv, 0.015, 0.985), 6.5).rgb;
+  vec3 c = mix(ext, texture(uImg, uvd).rgb, inside);
+
+  // 3) wheels: rotate the rim face, swap behind rotational blur
+  for (int w = 0; w < 2; w++){
+    vec2 rel = q - uWh[w].xy; float r = length(rel); float R = uWh[w].z;
+    if (r < R + 3.0 * uPx && (uTheta != 0.0 || uFrom != 0 || uTo != 0)){
+      int N = uBlur > 0.002 ? int(clamp(uBlur * 40.0, 12.0, 64.0)) : 1;
+      float jit = h21(gl_FragCoord.xy * 0.731 + float(w));
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < 64; i++){
+        if (i >= N) break;
+        float an = uTheta - uBlur * (N > 1 ? (float(i) + jit) / float(N) : 0.0);
+        float cs = cos(an), sn = sin(an);
+        vec2 rr = vec2(cs * rel.x - sn * rel.y, sn * rel.x + cs * rel.y);
+        acc += mix(rimSample(uFrom, rr, uWh[w].xy, R), rimSample(uTo, rr, uWh[w].xy, R), uMix);
+      }
+      c = mix(c, acc / float(N), 1.0 - smoothstep(R - 2.5 * uPx, R + 0.5 * uPx, r));
+    }
+  }
+
+  // 4) paint: c = a * P0 + s * white ; recolour by swapping P0 for the new paint
+  vec3 P = uP0; float pp = dot(P, P), ps = P.x + P.y + P.z;
+  float pc = dot(P, c), cs = c.x + c.y + c.z;
+  float det = 3.0 * pp - ps * ps;
+  float a = max((3.0 * pc - ps * cs) / det, 0.0);
+  float s = clamp((pp * cs - ps * pc) / det, 0.0, 1.0);
+  float spec = clamp(s * 2.5, 0.0, 1.0);
+  vec3 painted = c + a * (col - uP0);
+  painted *= (1.0 - 0.08 * wetAll) * (1.0 - min(shade, 0.5));
+  float gloss = ridgeS * 0.34 + wetS * 0.30 * smoothstep(0.28, 0.75, s);
+
+  // cursor-led softbox: a soft vertical reflection that follows the pointer along the body
+  float lx = q.x - uLight + (q.y - 0.55) * 0.32;
+  float band = exp(-pow(lx / 0.038, 2.0)) * (0.7 + 0.3 * sin(q.y * 9.0 + 1.3));
+  gloss += band * uLightAmt * (0.11 + 0.45 * clamp(s * 2.2, 0.0, 1.0)) * (0.55 + 0.45 * min(a, 1.0));
+
+  painted += vec3(gloss);
+  c = mix(c, clamp(painted, 0.0, 1.0), m);
+  c += (h21(gl_FragCoord.xy + fract(uTheta)) - 0.5) / 255.0;
+  o = vec4(c, 1.0);
+}`;
+
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const aP = gl.getAttribLocation(prog, 'aP'); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+const U = {}; ['uImg','uMask','uWB','uWC','uRes','uRect','uAsp','uPx','uP0','uBase','uN','uLC','uLO','uLP','uWh','uTheta','uBlur','uMix','uFrom','uTo','uLight','uLightAmt']
+  .forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => im.decode().then(() => res(im), () => res(im)); im.onerror = rej; im.src = src; }); }
+function makeTex(unit, im, mip) {
+  const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tx;
+}
+
+// ---------- layout ----------
+let L = null;
+function layout() {
+  const vw = innerWidth, vh = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  let imgW, cx, tyreY;
+  if (vw >= 760) { imgW = Math.min(vw * 0.85, vh * 1.38); cx = vw * 0.458; tyreY = vh * 0.80; }
+  else { imgW = vw * 1.34; cx = vw * 0.5; tyreY = vh * 0.62; }
+  const imgH = imgW / ASP;
+  const imgX = cx - imgW / 2, imgY = tyreY - (1755 / IMG_H) * imgH;
+  canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+  L = { vw, vh, dpr, imgX, imgY, imgW, imgH };
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+const toScreen = (ix, iy) => [L.imgX + ix / IMG_W * L.imgW, L.imgY + iy / IMG_H * L.imgH];
+const toImage = (sx, sy) => [(sx - L.imgX) / L.imgW * IMG_W, (sy - L.imgY) / L.imgH * IMG_H];
+
+let maskData = null;
+function maskAt(ix, iy) {
+  if (!maskData) return 0;
+  const x = Math.round(ix / 2), y = Math.round(iy / 2);
+  if (x < 0 || y < 0 || x >= maskData.width || y >= maskData.height) return 0;
+  return maskData.data[(y * maskData.width + x) * 4] / 255;
+}
+// a drop pours onto the top of the rear haunch, nearest the palette
+function swatchOrigin(btn) {
+  const i = Number(btn.dataset.i) || 0;
+  const x = 2860 + (i - 2) * 70;
+  let y = BODY_BOX[1];
+  while (y < 1500 && maskAt(x, y) < 0.5) y += 4;
+  return [x, y + 36];
+}
+
+// ---------- render ----------
+function render(t, floods, wheelEv, lightX, lightAmt) {
+  const ps = paintState(t, floods, 0);
+  const ws = wheelState(t, wheelEv, 0);
+  const d = L.dpr;
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform4f(U.uRect, L.imgX * d, L.imgY * d, L.imgW * d, L.imgH * d);
+  gl.uniform1f(U.uAsp, ASP);
+  gl.uniform1f(U.uPx, 1 / (L.imgH * d));
+  gl.uniform3f(U.uP0, P0[0] / 255, P0[1] / 255, P0[2] / 255);
+  const b = PAINTS[ps.baseIdx].rgb; gl.uniform3f(U.uBase, b[0] / 255, b[1] / 255, b[2] / 255);
+  const lc = new Float32Array(9), lo = new Float32Array(6), lp = new Float32Array(12);
+  ps.layers.forEach((f, i) => {
+    const e = t - f.t, u = clamp01(e / f.T);
+    const R = f.R * (1 - Math.pow(1 - u, 1.75)) * (0.25 + 0.75 * smooth(0, 0.12, u)) ;
+    const rgb = PAINTS[f.paint].rgb; lc.set([rgb[0] / 255, rgb[1] / 255, rgb[2] / 255], i * 3);
+    lo.set([f.ox / IMG_H, f.oy / IMG_H], i * 2); lp.set([e, R, f.T, f.seed], i * 4);
+  });
+  gl.uniform1i(U.uN, ps.layers.length);
+  gl.uniform3fv(U.uLC, lc); gl.uniform2fv(U.uLO, lo); gl.uniform4fv(U.uLP, lp);
+  gl.uniform3fv(U.uWh, new Float32Array(WHEEL_POS.flatMap(w => [w[0] / IMG_H, w[1] / IMG_H, w[2] / IMG_H])));
+  // car faces left: wheels turn counter-clockwise on screen
+  gl.uniform1f(U.uTheta, ws.theta); gl.uniform1f(U.uBlur, ws.blur); gl.uniform1f(U.uMix, ws.mix);
+  gl.uniform1i(U.uFrom, ws.from); gl.uniform1i(U.uTo, ws.to);
+  gl.uniform1f(U.uLight, lightX); gl.uniform1f(U.uLightAmt, lightAmt);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  updateUI(t, ps, ws, floods, wheelEv);
+}
+
+let uiCache = {};
+function setText(el, key, v) { if (uiCache[key] !== v) { uiCache[key] = v; el.textContent = v; } }
+function updateUI(t, ps, ws, floods, wheelEv) {
+  // paint ring slides with a spring between drops
+  const started = floods.filter(f => f.t <= t);
+  const prevPaint = started.length > 1 ? started[started.length - 2].paint : 0;
+  const yOf = (i) => dropBtns[i].offsetTop + 15 - 21;
+  const k = springStep(t - ps.activeT);
+  const ry = yOf(prevPaint) + (yOf(ps.activePaint) - yOf(prevPaint)) * (started.length ? k : 1);
+  const rx = -dropBtns[0].offsetLeft + dropBtns[0].offsetLeft;
+  if (innerWidth < 760) {
+    const xOf = (i) => dropBtns[i].offsetLeft + 15 - 21;
+    const rx2 = xOf(prevPaint) + (xOf(ps.activePaint) - xOf(prevPaint)) * (started.length ? k : 1);
+    dropRing.style.transform = `translate(${(rx2 - (dropsEl.clientWidth - 42)).toFixed(2)}px, ${(dropBtns[0].offsetTop + 15 - 21).toFixed(2)}px)`;
+  } else dropRing.style.transform = `translate(${(rx + 0).toFixed(2)}px, ${ry.toFixed(2)}px)`;
+  dropBtns.forEach((bt, i) => {
+    const press = (i === ps.activePaint) ? Math.max(0, 1 - Math.abs((t - ps.activeT) - 0.06) / 0.12) : 0;
+    bt.style.transform = press > 0 ? `scale(${(1 - 0.14 * press).toFixed(3)})` : '';
+  });
+  const p = PAINTS[ps.activePaint];
+  setText(paintName, 'pn', p.name); setText(paintMeta, 'pm', p.meta);
+  const fin = started.length ? easeOut((t - ps.activeT) / 0.45) : 1;
+  paintName.style.opacity = fin.toFixed(3);
+  paintName.style.transform = `translateY(${((1 - fin) * 10).toFixed(2)}px)`;
+  paintMeta.style.opacity = fin.toFixed(3);
+  document.documentElement.style.setProperty('--paint', css(p.rgb));
+
+  const wStarted = wheelEv.filter(w => w.t <= t);
+  const prevW = wStarted.length > 1 ? wStarted[wStarted.length - 2].wheel : 0;
+  const xOfR = (i) => rimBtns[i].offsetLeft;
+  const kw = springStep(t - ws.activeT);
+  const wx = xOfR(prevW) + (xOfR(ws.active) - xOfR(prevW)) * (wStarted.length ? kw : 1);
+  rimRing.style.transform = `translateX(${wx.toFixed(2)}px)`;
+  const w = WHEELS[ws.active];
+  setText(rimName, 'wn', w.name); setText(rimMeta, 'wm', w.meta);
+  const wf = wStarted.length ? easeOut((t - ws.activeT) / 0.45) : 1;
+  rimName.style.opacity = wf.toFixed(3); rimMeta.style.opacity = wf.toFixed(3);
+  rimBtns.forEach((bt, i) => {
+    const press = (i === ws.active && wStarted.length) ? Math.max(0, 1 - Math.abs((t - ws.activeT) - 0.06) / 0.12) : 0;
+    bt.style.transform = press > 0 ? `scale(${(1 - 0.12 * press).toFixed(3)})` : '';
+  });
+  setText(priceVal, 'pr', '$ ' + (Math.round(priceAt(t, floods, wheelEv) / 10) * 10).toLocaleString('en-US'));
+}
+
+// ---------- capture timeline ----------
+const LIGHT_REST = 1.05;
+function capEvents() {
+  const o1 = swatchOrigin(dropBtns[1]);
+  const c2 = [1520, 1180], c3 = [2640, 1180];
+  const mk = (t, paint, o, seed) => Object.assign({ t, paint, ox: o[0], oy: o[1], seed }, floodShape(o[0], o[1]));
+  return {
+    floods: [mk(0.50, 1, o1, 3.7), mk(2.12, 2, c2, 11.3), mk(5.08, 3, c3, 23.9)],
+    wheels: [{ t: 3.52, wheel: 1 }],
+    pts: () => {
+      const ctr = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width * 0.5, r.top + r.height * 0.5]; };
+      return [
+        { t: 0.00, p: [L.vw * 0.80, L.vh * 0.22] },
+        { t: 0.44, p: ctr(dropBtns[1]) },
+        { t: 0.62, p: ctr(dropBtns[1]) },
+        { t: 1.25, p: [L.vw * 0.86, L.vh * 0.50] },
+        { t: 2.04, p: toScreen(c2[0], c2[1]) },
+        { t: 2.30, p: toScreen(c2[0], c2[1]) },
+        { t: 3.44, p: ctr(rimBtns[1]) },
+        { t: 3.70, p: ctr(rimBtns[1]) },
+        { t: 5.00, p: toScreen(c3[0], c3[1]) },
+        { t: 5.30, p: toScreen(c3[0], c3[1]) },
+        { t: 7.00, p: toScreen(1700, 920) }
+      ];
+    },
+    presses: [0.50, 2.12, 3.52, 5.08]
+  };
+}
+function cursorAt(pts, t) {
+  for (let i = 0; i < pts.length - 1; i++) if (t >= pts[i].t && t <= pts[i + 1].t) {
+    const u = easeIO((t - pts[i].t) / Math.max(1e-4, pts[i + 1].t - pts[i].t));
+    return [pts[i].p[0] + (pts[i + 1].p[0] - pts[i].p[0]) * u, pts[i].p[1] + (pts[i + 1].p[1] - pts[i].p[1]) * u];
+  }
+  return pts[pts.length - 1].p.slice();
+}
+// the softbox follows the pointer with a spring: re-simulated from 0 in fixed steps so any t is reproducible
+function lightTarget(sx, sy) {
+  const [ix, iy] = toImage(sx, sy);
+  const over = ix > BODY_BOX[0] - 200 && ix < BODY_BOX[2] + 200 && iy > BODY_BOX[1] - 300 && iy < BODY_BOX[3] + 200;
+  return { x: over ? ix / IMG_H : LIGHT_REST, amt: over ? 1 : 0.55 };
+}
+function lightSim(pts, t) {
+  let x = LIGHT_REST, v = 0, a = 0.55; const dt = 1 / 60, n = Math.round(t * 60);
+  for (let i = 0; i <= n; i++) {
+    const c = cursorAt(pts, i * dt), tg = lightTarget(c[0], c[1]);
+    const acc = 60 * (tg.x - x) - 13 * v; v += acc * dt; x += v * dt; a += (tg.amt - a) * (1 - Math.exp(-dt * 5));
+  }
+  return [x, a];
+}
+
+// ---------- boot ----------
+let ready = false;
+window.__ready = () => ready;
+let CAP = null;
+Promise.all([
+  loadImg('assets/car_cobalt.webp'), loadImg('assets/car_paint_mask.png'),
+  loadImg('assets/wheel_turbine.webp'), loadImg('assets/wheel_aero.webp'),
+  ...WHEELS.map(w => loadImg(w.thumb)),
+  document.fonts.load('400 100px "Instrument Serif"'), document.fonts.load('italic 400 36px "Instrument Serif"'),
+  document.fonts.load('500 14px Manrope'), document.fonts.load('600 14px Manrope'), document.fonts.ready
+]).then(([car, mask, wb, wc]) => {
+  makeTex(0, car, true); makeTex(1, mask, false); makeTex(2, wb, true); makeTex(3, wc, true);
+  gl.uniform1i(U.uImg, 0); gl.uniform1i(U.uMask, 1); gl.uniform1i(U.uWB, 2); gl.uniform1i(U.uWC, 3);
+  const mc = document.createElement('canvas'); mc.width = mask.naturalWidth; mc.height = mask.naturalHeight;
+  const mx = mc.getContext('2d', { willReadFrequently: true }); mx.drawImage(mask, 0, 0); maskData = mx.getImageData(0, 0, mc.width, mc.height);
+  layout();
+  if (IS_CAPTURE) { CAP = capEvents(); window.__seek(0); }
+  else startLive();
+  ready = true;
+});
+
+window.__seek = (t) => {
+  if (!L) return;
+  if (!CAP) CAP = capEvents();
+  const pts = CAP.pts();
+  const [lx, la] = lightSim(pts, t);
+  render(t, CAP.floods, CAP.wheels, lx, la);
+  const c = cursorAt(pts, t);
+  let press = 0; for (const pt of CAP.presses) press = Math.max(press, 1 - Math.abs(t - pt - 0.03) / 0.09);
+  capCursor.style.transform = `translate(${(c[0] - 4).toFixed(1)}px, ${(c[1] - 3).toFixed(1)}px) scale(${(1 - 0.16 * Math.max(0, press)).toFixed(3)})`;
+};
+
+// ---------- live interaction ----------
+function startLive() {
+  const floods = [], wheelEv = [];
+  const t0 = performance.now() / 1000; const now = () => performance.now() / 1000 - t0;
+  let current = 0, currentWheel = 0, seedN = 1;
+  let lx = LIGHT_REST, lv = 0, la = 0.55, tgt = { x: LIGHT_REST, amt: 0.55 };
+  const pour = (paint, ix, iy) => {
+    floods.push(Object.assign({ t: now(), paint, ox: ix, oy: iy, seed: (seedN++ * 7.31) % 40 }, floodShape(ix, iy)));
+    current = paint; if (floods.length > 12) floods.splice(0, floods.length - 12);
+  };
+  dropBtns.forEach((b, i) => b.addEventListener('click', () => { if (i === current) return; const o = swatchOrigin(b); pour(i, o[0], o[1]); }));
+  rimBtns.forEach((b, i) => b.addEventListener('click', () => {
+    if (i === currentWheel) return; wheelEv.push({ t: now(), wheel: i }); currentWheel = i; if (wheelEv.length > 8) wheelEv.splice(0, wheelEv.length - 8);
+  }));
+  canvas.addEventListener('pointermove', (e) => {
+    tgt = lightTarget(e.clientX, e.clientY);
+    const [ix, iy] = toImage(e.clientX, e.clientY); canvas.classList.toggle('over-body', maskAt(ix, iy) > 0.5);
+  });
+  canvas.addEventListener('pointerleave', () => { tgt = { x: LIGHT_REST, amt: 0.55 }; });
+  canvas.addEventListener('click', (e) => {
+    const [ix, iy] = toImage(e.clientX, e.clientY);
+    if (maskAt(ix, iy) > 0.5) pour((current + 1) % PAINTS.length, ix, iy);
+  });
+  addEventListener('resize', layout);
+  let last = performance.now();
+  const tick = (ms) => {
+    const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
+    const acc = 60 * (tgt.x - lx) - 13 * lv; lv += acc * dt; lx += lv * dt; la += (tgt.amt - la) * (1 - Math.exp(-dt * 5));
+    render(now(), floods, wheelEv, lx, la);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+})();
+</script>
+</body>
+</html>

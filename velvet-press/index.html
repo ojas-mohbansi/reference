@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Velvet Press — Analog sound pressed in translucent color</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #F2F1EC; background: #090A0D; overflow-x: hidden;
+  }
+
+  /* ── V4 CINEMA TURNTABLE HERO (100vh) ── */
+  .stage { position: relative; width: 100%; height: 100vh; min-height: 760px; overflow: hidden; user-select: none; }
+
+  .photo-stage {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: max(100vw, 179.17vh); height: max(100vh, 55.81vw); pointer-events: none; z-index: 1;
+    will-change: transform;
+  }
+  .plinth-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .vinyl-glow {
+    position: absolute; left: 73%; top: 50%; width: 580px; height: 580px;
+    transform: translate(-50%, -50%); border-radius: 50%; z-index: 4; pointer-events: none;
+    filter: blur(85px); opacity: 0.25; will-change: background-color, opacity, transform;
+  }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+    height: 88px; padding: 0 56px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; color: #F2F1EC; text-decoration: none; }
+  nav { display: flex; gap: 36px; font-size: 16px; font-weight: 400; color: #8B8E96; }
+  nav a { color: inherit; text-decoration: none; }
+  nav a.active { color: #F2F1EC; font-weight: 500; }
+
+  .telemetry { position: absolute; left: 56px; top: 138px; z-index: 30; }
+  .tel-row { display: flex; align-items: baseline; gap: 18px; margin-bottom: 10px; }
+  .rpm-val { font-size: 74px; font-weight: 500; letter-spacing: -0.04em; line-height: 0.92; color: #ECEBE4; }
+  .rpm-lbl { font-size: 16px; font-weight: 400; color: #878A92; }
+  canvas#vu { width: 440px; height: 64px; display: block; }
+
+  .manifesto { position: absolute; left: 56px; bottom: 52px; z-index: 32; width: 520px; }
+  .manifesto h1 { font-size: 46px; font-weight: 500; line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 24px; color: #F2F1EC; }
+  .buy-row { display: flex; align-items: center; gap: 22px; }
+  .buy-btn {
+    padding: 15px 28px; border-radius: 8px; border: none; background: #F4F3EE; color: #111317;
+    font: 600 16px/1 'Inter', sans-serif; cursor: pointer;
+  }
+  .edition-note { font-size: 16px; color: #878A92; }
+
+  .turntable-stage { position: absolute; inset: 0; z-index: 18; pointer-events: none; perspective: 1400px; }
+  .sleeve-box {
+    position: absolute; left: 50%; top: 48%; width: 472px; height: 472px; z-index: 22;
+    border-radius: 3px; overflow: hidden; will-change: transform, opacity;
+    box-shadow: 0 38px 66px rgba(0,0,0,0.88), inset 1.5px 1px 0 rgba(255,255,255,0.24);
+  }
+  .sleeve-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sleeve-sheen {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(125deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%);
+  }
+
+  .vinyl-wrap {
+    position: absolute; left: 50%; top: 48%; width: 464px; height: 464px; z-index: 16;
+    will-change: transform, opacity;
+  }
+  .vinyl-disc {
+    width: 100%; height: 100%; display: block; will-change: transform;
+    filter: brightness(1.08) saturate(1.26) drop-shadow(0 28px 48px rgba(0,0,0,0.78));
+  }
+  .groove-sheen {
+    position: absolute; inset: 4px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.28) 26deg, rgba(255,255,255,0) 58deg, rgba(255,255,255,0) 180deg, rgba(255,255,255,0.22) 206deg, rgba(255,255,255,0) 242deg);
+    mix-blend-mode: screen; opacity: 0.78;
+  }
+
+  .tonearm {
+    position: absolute; left: 50%; top: 48%; height: 420px; width: auto; z-index: 28;
+    transform-origin: 50% 14%; will-change: transform;
+    filter: brightness(1.10) contrast(1.08) drop-shadow(0 22px 28px rgba(0,0,0,0.75));
+  }
+
+  .card-dock { position: absolute; right: 56px; bottom: 50px; z-index: 36; display: flex; gap: 16px; }
+  .thumb {
+    width: 82px; height: 82px; border-radius: 6px; overflow: hidden; cursor: pointer;
+    opacity: 0.52; transition: opacity 0.3s, transform 0.3s;
+    box-shadow: 0 18px 34px rgba(0,0,0,0.65);
+  }
+  .thumb.active { opacity: 1; transform: translateY(-6px); box-shadow: 0 24px 42px rgba(0,0,0,0.82), 0 0 0 2px #F4F3EE; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* ── COMPLETE AUDIOPHILE LABEL SECTIONS BELOW THE FOLD ── */
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 { font-size: 46px; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 14px; }
+  .sec-lead { font-size: 17px; color: #8B8E96; max-width: 520px; line-height: 1.6; margin-bottom: 52px; }
+
+  .press-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .press-card {
+    background: #111318; border: 1px solid rgba(255,255,255,0.09); border-radius: 14px;
+    padding: 26px; display: flex; flex-direction: column;
+  }
+  .press-art { position: relative; aspect-ratio: 1; margin-bottom: 22px; overflow: hidden; border-radius: 6px; }
+  .press-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .press-card h3 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+  .press-artist { font-size: 14px; color: #8B8E96; margin-bottom: 16px; }
+  .press-specs { font-size: 14px; color: #B4B7BF; line-height: 1.6; flex: 1; margin-bottom: 22px; }
+  .press-foot { display: flex; justify-content: space-between; align-items: center; }
+  .press-foot strong { font-size: 20px; font-weight: 500; }
+  .press-foot button {
+    padding: 11px 20px; border-radius: 8px; border: none; background: #F4F3EE; color: #111317;
+    font: 600 14px/1 'Inter', sans-serif; cursor: pointer;
+  }
+
+  .mastering-band { background: #0E1014; border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .spec-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+  .spec-item { padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.14); }
+  .spec-item strong { display: block; font-size: 36px; font-weight: 500; margin-bottom: 8px; letter-spacing: -0.03em; }
+  .spec-item span { font-size: 14px; color: #8B8E96; line-height: 1.5; display: block; }
+
+  footer { padding: 52px 48px; color: #747881; font-size: 14px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; }
+
+  @media (max-width: 960px) {
+    .press-grid, .spec-table { grid-template-columns: 1fr; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<section class="stage" id="hero">
+  <div class="photo-stage" id="photoStage">
+    <img class="plinth-bg" src="./assets/velvet_plinth_plate.jpg" alt="" />
+  </div>
+  <div class="vinyl-glow" id="vinylGlow"></div>
+
+  <header>
+    <a class="logo" href="#">Velvet Press</a>
+    <nav>
+      <a class="active" href="#catalog">Records</a>
+      <a href="#mastering">Mastering</a>
+      <a href="#catalog" id="navCart">Cart (0)</a>
+    </nav>
+  </header>
+
+  <div class="telemetry">
+    <div class="tel-row">
+      <div class="rpm-val" id="rpmVal">33.3</div>
+      <div class="rpm-lbl" id="rpmLbl">Midnight Tide — Sora Takahashi</div>
+    </div>
+    <canvas id="vu" width="880" height="128"></canvas>
+  </div>
+
+  <div class="turntable-stage">
+    <div class="vinyl-wrap" id="vinylWrap">
+      <img class="vinyl-disc" id="vinylImg" src="./assets/vinyl_cobalt.png" alt="Translucent Vinyl" />
+      <div class="groove-sheen" id="grooveSheen"></div>
+    </div>
+    <div class="sleeve-box" id="sleeveBox">
+      <img id="sleeveImg" src="./assets/sleeve_cobalt.jpg" alt="Album Cover" />
+      <div class="sleeve-sheen"></div>
+    </div>
+    <img class="tonearm" id="tonearm" src="./assets/vinyl_tonearm.png" alt="Turntable Tonearm" />
+  </div>
+
+  <div class="manifesto">
+    <h1>Analog sound pressed<br/>in translucent color</h1>
+    <div class="buy-row">
+      <button class="buy-btn" id="heroBuy">Buy vinyl — $38</button>
+      <span class="edition-note" id="metaLine">180g cobalt marbled edition</span>
+    </div>
+  </div>
+
+  <div class="card-dock">
+    <div class="thumb active" data-i="0"><img src="./assets/sleeve_cobalt.jpg" alt="" /></div>
+    <div class="thumb" data-i="1"><img src="./assets/sleeve_tangerine.jpg" alt="" /></div>
+    <div class="thumb" data-i="2"><img src="./assets/sleeve_ruby.jpg" alt="" /></div>
+  </div>
+</section>
+
+<section class="section" id="catalog">
+  <h2 class="sec-h2">Autumn 180g Pressings</h2>
+  <p class="sec-lead">Half-speed lacquer mastered directly from quarter-inch studio tape, numbered to 500 copies per color run.</p>
+  <div class="press-grid">
+    <article class="press-card">
+      <div class="press-art"><img src="./assets/sleeve_cobalt.jpg" alt="Midnight Tide" /></div>
+      <h3>Midnight Tide</h3>
+      <div class="press-artist">Sora Takahashi · 33.3 RPM</div>
+      <p class="press-specs">180g translucent cobalt marbled wax in heavyweight tip-on linen gatefold jacket with anti-static rice paper sleeve.</p>
+      <div class="press-foot"><strong>$38</strong><button data-buy="Midnight Tide">Add LP</button></div>
+    </article>
+    <article class="press-card">
+      <div class="press-art"><img src="./assets/sleeve_tangerine.jpg" alt="Solar Drift" /></div>
+      <h3>Solar Drift</h3>
+      <div class="press-artist">Kora &amp; The Sun · 45.0 RPM</div>
+      <p class="press-specs">Audiophile 45 RPM cut on translucent tangerine splatter vinyl for wide dynamic headroom and silky transient response.</p>
+      <div class="press-foot"><strong>$42</strong><button data-buy="Solar Drift">Add LP</button></div>
+    </article>
+    <article class="press-card">
+      <div class="press-art"><img src="./assets/sleeve_ruby.jpg" alt="Afterglow" /></div>
+      <h3>Afterglow</h3>
+      <div class="press-artist">Mina Del Rey · 33.3 RPM</div>
+      <p class="press-specs">Deep ruby translucent virgin vinyl compound pressed in Amsterdam with full 12-page studio photography booklet.</p>
+      <div class="press-foot"><strong>$38</strong><button data-buy="Afterglow">Add LP</button></div>
+    </article>
+  </div>
+</section>
+
+<section class="mastering-band" id="mastering">
+  <div class="section">
+    <h2 class="sec-h2">Built For Reference Cartridges</h2>
+    <p class="sec-lead">Every disc is individually optical-checked and vacuum-cleaned before leaving the pressing plant.</p>
+    <div class="spec-table">
+      <div class="spec-item"><strong>180 g</strong><span>Virgin color PVC pellets with zero recycled regrind noise floor</span></div>
+      <div class="spec-item"><strong>0.5×</strong><span>Half-speed Neumann VMS-80 lathe cutting for crisp high frequencies</span></div>
+      <div class="spec-item"><strong>500</strong><span>Hand-stamped numbered copies per first edition color run</span></div>
+      <div class="spec-item"><strong>1/4"</strong><span>All-analog Studer A800 master tape signal chain</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="color:#F2F1EC; font-weight:500;">Velvet Press</strong>
+    <span>© 2026 Velvet Press Records · Tokyo · Amsterdam · Los Angeles</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const A = './assets/';
+  const RELEASES = [
+    { rim:'#1E66FF', rpm:'33.3', lbl:'Midnight Tide — Sora Takahashi', meta:'180g cobalt marbled edition',    sleeve: A+'sleeve_cobalt.jpg',    vinyl: A+'vinyl_cobalt.png',    wave:'#468BFF' },
+    { rim:'#F05A22', rpm:'45.0', lbl:'Solar Drift — Kora & The Sun',   meta:'180g tangerine splatter edition', sleeve: A+'sleeve_tangerine.jpg', vinyl: A+'vinyl_tangerine.png', wave:'#FF7540' },
+    { rim:'#D81E64', rpm:'33.3', lbl:'Afterglow — Mina Del Rey',       meta:'180g translucent ruby edition',  sleeve: A+'sleeve_ruby.jpg',      vinyl: A+'vinyl_ruby.png',      wave:'#FF4C90' },
+  ];
+
+  const photoStage = document.getElementById('photoStage');
+  const glow = document.getElementById('vinylGlow');
+  const rpmVal = document.getElementById('rpmVal');
+  const rpmLbl = document.getElementById('rpmLbl');
+  const metaLine = document.getElementById('metaLine');
+  const sleeveBox = document.getElementById('sleeveBox');
+  const sleeveImg = document.getElementById('sleeveImg');
+  const vinylWrap = document.getElementById('vinylWrap');
+  const vinylImg = document.getElementById('vinylImg');
+  const grooveSheen = document.getElementById('grooveSheen');
+  const tonearm = document.getElementById('tonearm');
+  const thumbs = [...document.querySelectorAll('.thumb')];
+  const vu = document.getElementById('vu').getContext('2d');
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+  function mixHex(h1, h2, t) {
+    const a = hexRgb(h1), b = hexRgb(h2);
+    return `rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`;
+  }
+
+  const STEP = 3.0;
+  let lastIdx = -1, cartCount = 0;
+
+  function renderAt(t) {
+    const total = STEP * RELEASES.length;
+    const cyc = ((t % total) + total) % total;
+    const idx = Math.floor(cyc / STEP);
+    const next = (idx + 1) % RELEASES.length;
+    const lt = cyc - idx * STEP;
+
+    const enterFlip = ease(clamp(lt / 0.42));
+    const exitFlip  = ease(clamp((lt - 2.62) / 0.38));
+    const pullOut   = ease(clamp((lt - 0.14) / 0.56));
+    const pullIn    = ease(clamp((lt - 2.18) / 0.52));
+    const open      = pullOut * (1 - pullIn);
+    const armEng    = ease(clamp((lt - 0.56) / 0.30)) * (1 - ease(clamp((lt - 2.02) / 0.24)));
+
+    const colorMix = ease(clamp((lt - 2.48) / 0.50));
+    glow.style.backgroundColor = mixHex(RELEASES[idx].rim, RELEASES[next].rim, colorMix);
+    glow.style.opacity = lerp(0.18, 0.52, armEng);
+    glow.style.transform = `translate(-50%, -50%) scale(${lerp(0.85, 1.18, armEng)})`;
+
+    photoStage.style.transform = `translate(-50%, -50%) scale(${lerp(1.0, 1.045, armEng)})`;
+
+    if (idx !== lastIdx) {
+      lastIdx = idx;
+      const r = RELEASES[idx];
+      rpmVal.textContent = r.rpm;
+      rpmLbl.textContent = r.lbl;
+      metaLine.textContent = r.meta;
+      sleeveImg.src = r.sleeve;
+      vinylImg.src = r.vinyl;
+      thumbs.forEach((th, i) => th.classList.toggle('active', i === idx));
+    }
+
+    const rotY = (1 - enterFlip) * -32 + exitFlip * 34 + open * -6;
+    const sleeveX = lerp(225, 148, open) + (1 - enterFlip) * 70 - exitFlip * 85;
+    const sleeveOp = enterFlip * (1 - exitFlip * 0.9);
+    const vinylX = lerp(218, 428, open);
+
+    sleeveBox.style.opacity = sleeveOp;
+    sleeveBox.style.transform = `translate(-50%, -50%) translate3d(${sleeveX}px, 34px, 0) rotateY(${rotY}deg) scale(${lerp(0.95, 1.02, armEng)})`;
+
+    vinylWrap.style.opacity = clamp(open * 2.2) * (1 - exitFlip);
+    vinylWrap.style.transform = `translate(-50%, -50%) translate3d(${vinylX}px, 34px, 0) scale(${lerp(0.94, 1.02, armEng)})`;
+    const spinDeg = t * (idx === 1 ? 132 : 98) + open * 65;
+    vinylImg.style.transform = `rotate(${spinDeg}deg)`;
+    grooveSheen.style.transform = `rotate(${Math.sin(t * 1.4) * 18}deg)`;
+
+    const trackIn = armEng * clamp((lt - 0.85) / 1.2) * 3.5;
+    tonearm.style.transform = `translate(-50%, -50%) translate3d(655px, 14px, 0) rotate(${lerp(-6, 23, armEng) + trackIn}deg)`;
+
+    vu.clearRect(0, 0, 880, 128);
+    vu.beginPath();
+    for (let x = 0; x <= 880; x += 3) {
+      const nx = x / 880;
+      const decay = Math.exp(-nx * 2.6);
+      const env = Math.sin(Math.min(1, nx * 5.0) * Math.PI * 0.5) * decay;
+      const beatPulse = 0.7 + 0.3 * Math.sin(t * 12.5);
+      const amp = (4 + armEng * 52 * beatPulse) * env;
+      const y = 64 + Math.sin(nx * 54 - t * 18) * amp * (0.62 + 0.38 * Math.cos(nx * 21 + t * 9.5));
+      if (x === 0) vu.moveTo(x, y); else vu.lineTo(x, y);
+    }
+    vu.strokeStyle = RELEASES[idx].wave;
+    vu.lineWidth = 3.0;
+    vu.shadowColor = RELEASES[idx].wave;
+    vu.shadowBlur = armEng * 12;
+    vu.stroke();
+    vu.shadowBlur = 0;
+  }
+
+  let offset = 0, t0 = performance.now();
+  thumbs.forEach((th) => th.onclick = () => { offset = Number(th.dataset.i) * STEP + 0.8 - (performance.now() - t0)/1000; });
+  function addLP(btn) {
+    cartCount++;
+    document.getElementById('navCart').textContent = `Cart (${cartCount})`;
+    const old = btn.textContent; btn.textContent = 'Added to crate';
+    setTimeout(() => btn.textContent = old, 1300);
+  }
+  document.getElementById('heroBuy').onclick = (e) => addLP(e.target);
+  document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => addLP(b));
+
+  window.__seek = (t) => renderAt(t);
+  window.__ready = () => [...document.querySelectorAll('img')].every((im) => im.complete && im.naturalWidth > 0);
+  if (CAPTURE) renderAt(1.3);
+  else (function loop(){ renderAt((performance.now() - t0)/1000 + offset); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

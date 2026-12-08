@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Vell — Calibre V.07, assembled by one hand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0C0F13; color: #E6E9EE;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  body {
+    background:
+      radial-gradient(ellipse 62% 70% at 61% 50%, #1B212A 0%, #12161C 46%, #0B0D11 100%);
+    touch-action: none;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+  .top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    height: 84px; padding: 0 56px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  }
+  .mark {
+    font-family: 'Instrument Serif', Georgia, serif; font-size: 30px; line-height: 1;
+    letter-spacing: -0.01em; color: #EEF1F5; text-decoration: none;
+  }
+  .nav { display: flex; gap: 34px; }
+  .nav a, .reserve {
+    font-size: 13px; font-weight: 400; color: #9AA2AD; text-decoration: none; letter-spacing: 0.01em;
+  }
+  .reserve { justify-self: end; color: #E6E9EE; display: inline-flex; gap: 10px; align-items: center; }
+  .reserve::after { content: ""; width: 18px; height: 1px; background: #C9A86A; }
+
+  .lede {
+    position: fixed; left: 56px; bottom: 60px; z-index: 10; pointer-events: none;
+    width: 460px;
+  }
+  .lede h1 {
+    font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+    font-size: 76px; line-height: 0.96; letter-spacing: -0.018em; color: #EEF1F5;
+  }
+  .lede h1 em { font-style: italic; color: #D2B47A; }
+  .stages { position: relative; height: 44px; margin-top: 26px; }
+  .stage {
+    position: absolute; left: 0; top: 0; width: 100%;
+    font-size: 14.5px; line-height: 1.5; color: #8C95A1; opacity: 0;
+    will-change: opacity, transform;
+  }
+  .stage b { font-weight: 500; color: #E6E9EE; margin-right: 8px; }
+  .rule { width: 100%; height: 1px; background: rgba(255,255,255,0.10); margin-top: 22px; position: relative; overflow: hidden; }
+  .rule i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #C9A86A; transform-origin: 0 50%; transform: scaleX(0); }
+
+  .spec {
+    position: fixed; right: 56px; bottom: 60px; z-index: 10; pointer-events: none;
+    text-align: right;
+  }
+  .spec .cal { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 24px; color: #EEF1F5; margin-bottom: 10px; }
+  .spec .row {
+    font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.95;
+    color: #8C95A1; letter-spacing: 0.02em; display: flex; justify-content: flex-end; align-items: center; gap: 9px;
+  }
+  .spec .row b { font-weight: 500; color: #E6E9EE; min-width: 18px; text-align: right; }
+  .beat { width: 5px; height: 5px; border-radius: 50%; background: #C9A86A; opacity: 0.18; }
+
+  .cue {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 10; pointer-events: none;
+    font-size: 12px; color: #7D8692; letter-spacing: 0.02em;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .cue::before { content: ""; width: 1px; height: 26px; background: linear-gradient(#7D869200, #7D8692); }
+
+  .cursor {
+    position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; display: none;
+    width: 26px; height: 26px; will-change: transform;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+  }
+  body.is-capture .cursor { display: block; }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<header class="top">
+  <a class="mark" href="#top" onclick="return false;">Vell</a>
+  <nav class="nav">
+    <a href="#calibres" onclick="return false;">Calibres</a>
+    <a href="#atelier" onclick="return false;">Atelier</a>
+    <a href="#journal" onclick="return false;">Journal</a>
+  </nav>
+  <a class="reserve" href="#reserve" onclick="return false;">Reserve a piece</a>
+</header>
+
+<section class="lede">
+  <h1>Assembled<br><em>by one hand.</em></h1>
+  <div class="stages" id="stages"></div>
+  <div class="rule"><i id="ruleFill"></i></div>
+</section>
+
+<aside class="spec">
+  <div class="cal">Calibre V.07</div>
+  <div class="row">Hand-wound, 30 mm</div>
+  <div class="row"><span class="beat" id="beat"></span>18,000 vph</div>
+  <div class="row">72 h reserve</div>
+  <div class="row">Jewels <b id="jewelCount">0</b></div>
+</aside>
+
+<div class="cue" id="cue">Scroll to assemble</div>
+
+<svg class="cursor" id="cursor" viewBox="0 0 26 26" aria-hidden="true">
+  <path d="M4 2.5 L4 20.5 L8.6 16.4 L11.6 23.2 L14.6 21.9 L11.7 15.2 L18 15.2 Z" fill="#FFFFFF" stroke="#0C0F13" stroke-width="1.3" stroke-linejoin="round"/>
+</svg>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const easeIO = (u) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const easeOut = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const TAU = Math.PI * 2;
+
+/* ---------- copy ---------- */
+const STAGES = [
+  { a: -1,   b: 0.16, name: 'Main plate', desc: 'Nickel silver, perlaged by hand, ring over ring.' },
+  { a: 0.16, b: 0.33, name: 'Going train', desc: 'Four gilded wheels carry the barrel’s force.' },
+  { a: 0.33, b: 0.60, name: 'Bridges', desc: 'Geneva stripes, held by heat-blued screws.' },
+  { a: 0.60, b: 0.75, name: 'Jewels', desc: 'Rubies set wherever steel would wear.' },
+  { a: 0.75, b: 0.965, name: 'Balance', desc: 'The wheel and its blued hairspring go in last.' },
+  { a: 0.965, b: 9, name: 'Running', desc: 'Wound and released. Five beats a second.' },
+];
+const stagesEl = document.getElementById('stages');
+const stageEls = STAGES.map((s) => {
+  const d = document.createElement('div');
+  d.className = 'stage';
+  d.innerHTML = `<b>${s.name}</b>${s.desc}`;
+  stagesEl.appendChild(d);
+  return d;
+});
+const ruleFill = document.getElementById('ruleFill');
+const beatEl = document.getElementById('beat');
+const jewelEl = document.getElementById('jewelCount');
+const cueEl = document.getElementById('cue');
+const cursorEl = document.getElementById('cursor');
+
+/* ---------- renderer ---------- */
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(28, 16 / 10, 0.1, 50);
+
+/* studio environment: dark room with soft boxes, prefiltered */
+function makeEnv() {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0x15181d);
+  // soft boxes fall off from a hot centre, so flat metal shows a gradient instead of a white sheet
+  const fall = document.createElement('canvas'); fall.width = fall.height = 256;
+  const fg = fall.getContext('2d'), gr = fg.createRadialGradient(128, 128, 8, 128, 128, 128);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#8c8c8c'); gr.addColorStop(1, '#1c1c1c');
+  fg.fillStyle = gr; fg.fillRect(0, 0, 256, 256);
+  const fallTex = new THREE.CanvasTexture(fall);
+  const panel = (w, h, col, k, pos, look, soft = false) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide, map: soft ? fallTex : null }));
+    m.position.set(...pos); m.lookAt(...look); s.add(m);
+  };
+  panel(11, 11, 0x8a929e, 1.7, [0, 9, 0.5], [0, 0, 0]);       // dim ceiling (top-down views stay graphite)
+  panel(12, 8, 0xffffff, 3.6, [-4.5, 5.5, -5.5], [0, 0, 0], true);  // back-left key box
+  panel(2.2, 10, 0xdfe8ff, 3.6, [8, 3, 0.5], [0, 0, 0]);      // cool right strip
+  panel(2.0, 8, 0xffe2b8, 2.2, [-7, 2.5, 4], [0, 0, 0]);      // warm left strip
+  panel(12, 3, 0xffffff, 2.0, [0, 1.6, 9], [0, 0, 0], true);        // low front fill
+  panel(14, 14, 0x2a2f37, 1.0, [0, -6, 0], [0, 0, 0]);        // floor bounce
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(s, 0.035).texture;
+  pm.dispose();
+  return tex;
+}
+scene.environment = makeEnv();
+
+/* ---------- procedural surface textures ---------- */
+function canvasTex(size, draw, { srgb = false, repeat = 1, lift = false } = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); draw(g, size);
+  if (lift) { // colour variant: keep the pattern but only darken by up to ~22%
+    const id = g.getImageData(0, 0, size, size), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const v = 198 + d[i] * 57 / 255; d[i] = d[i + 1] = d[i + 2] = v; }
+    g.putImageData(id, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.repeat.set(repeat, repeat);
+  return t;
+}
+let seed = 7177;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+// perlage: staggered overlapping circular grains (rows drawn in order so each overlaps the last)
+function drawPerlage(g, n) {
+  g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, n, n);
+  const step = 32, r = 27;
+  for (let y = -step; y < n + step; y += step * 0.86) {
+    const row = Math.round(y / (step * 0.86));
+    for (let x = -step; x < n + step; x += step) {
+      const cx = x + (row % 2 ? step / 2 : 0), cy = y;
+      for (let k = r; k > 0; k -= 1.5) {
+        const v = 118 + Math.sin(k * 0.9 + cx) * 26 + (k / r) * 40 + rnd() * 14;
+        g.strokeStyle = `rgb(${v | 0},${v | 0},${v | 0})`; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(cx, cy, k, 0, TAU); g.stroke();
+      }
+      g.strokeStyle = 'rgba(40,40,40,0.55)'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+    }
+  }
+}
+// côtes de Genève: wide stripes made of overlapping arcs
+function drawCotes(g, n) {
+  const stripes = 6, w = n / stripes;
+  g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, n, n);
+  for (let s = 0; s < stripes; s++) {
+    const cx = s * w + w / 2;
+    g.save(); g.beginPath(); g.rect(s * w, 0, w, n); g.clip();
+    const R = w * 1.6;
+    for (let y = -R; y < n + R; y += 1.5) {
+      const v = 140 + rnd() * 28;
+      g.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},0.7)`; g.lineWidth = 1.1;
+      g.beginPath(); g.arc(cx, y + R, R, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+    }
+    const gr = g.createLinearGradient(s * w, 0, s * w + w, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,0.26)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.16)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.10)'); gr.addColorStop(1, 'rgba(0,0,0,0.26)');
+    g.fillStyle = gr; g.fillRect(s * w, 0, w, n);
+    g.restore();
+  }
+}
+// sunburst (soleil) for ratchet and crown wheels
+function drawSoleil(g, n) {
+  g.fillStyle = '#909090'; g.fillRect(0, 0, n, n);
+  const c = n / 2;
+  for (let i = 0; i < 1400; i++) {
+    const a = (i / 1400) * TAU, v = 110 + rnd() * 90;
+    g.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},0.8)`; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * n, c + Math.sin(a) * n); g.stroke();
+  }
+}
+// circular graining for gilded wheels
+function drawCircular(g, n) {
+  g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, n, n);
+  const c = n / 2;
+  for (let k = n * 0.72; k > 0; k -= 1.6) {
+    const v = 120 + Math.sin(k * 0.21) * 22 + rnd() * 36;
+    g.strokeStyle = `rgb(${v | 0},${v | 0},${v | 0})`; g.lineWidth = 1.8;
+    g.beginPath(); g.arc(c, c, k, 0, TAU); g.stroke();
+  }
+}
+
+const perlage = canvasTex(1024, drawPerlage, { repeat: 1 / 0.9 });
+const perlageC = canvasTex(1024, drawPerlage, { srgb: true, lift: true, repeat: 1 / 0.9 });
+const cotes = canvasTex(1024, drawCotes, { repeat: 1 / 0.6 });
+const cotesC = canvasTex(1024, drawCotes, { srgb: true, lift: true, repeat: 1 / 0.6 });
+const soleil = canvasTex(1024, drawSoleil);
+const circular = canvasTex(1024, drawCircular);
+const circularC = canvasTex(1024, drawCircular, { srgb: true, lift: true });
+
+// local radial textures need per-part repeat/offset (shape coords run -R..R)
+function radialTex(base, R) {
+  const t = base.clone(); t.needsUpdate = true;
+  t.repeat.set(1 / (2 * R), 1 / (2 * R)); t.offset.set(0.5, 0.5);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+/* ---------- materials ---------- */
+const M = {
+  plateTop: new THREE.MeshPhysicalMaterial({ color: 0xbcc1c8, metalness: 1, roughness: 0.40, map: perlageC, roughnessMap: perlage, bumpMap: perlage, bumpScale: 0.6 }),
+  rhodiumEdge: new THREE.MeshPhysicalMaterial({ color: 0xd4d8dd, metalness: 1, roughness: 0.12 }),
+  bridgeTop: new THREE.MeshPhysicalMaterial({ color: 0xbfc4cb, metalness: 1, roughness: 0.36, map: cotesC, roughnessMap: cotes, bumpMap: cotes, bumpScale: 0.12 }),
+  goldEdge: new THREE.MeshPhysicalMaterial({ color: 0xe6c27e, metalness: 1, roughness: 0.14 }),
+  pillar: new THREE.MeshPhysicalMaterial({ color: 0xd0d4da, metalness: 1, roughness: 0.34 }),
+  steel: new THREE.MeshPhysicalMaterial({ color: 0xc9cdd3, metalness: 1, roughness: 0.16 }),
+  steelDark: new THREE.MeshPhysicalMaterial({ color: 0x8a9099, metalness: 1, roughness: 0.28 }),
+  blued: new THREE.MeshPhysicalMaterial({ color: 0x1d3f9c, metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 }),
+  ruby: new THREE.MeshPhysicalMaterial({ color: 0x9c0c26, metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, specularIntensity: 1, sheen: 0.4, sheenColor: new THREE.Color(0xff3355), emissive: new THREE.Color(0x2a0208) }),
+  slot: new THREE.MeshStandardMaterial({ color: 0x05070c, metalness: 0.4, roughness: 0.6 }),
+};
+function goldTop(R) {
+  return new THREE.MeshPhysicalMaterial({ color: 0xd9b26a, metalness: 1, roughness: 0.30, map: radialTex(circularC, R), roughnessMap: radialTex(circular, R), bumpMap: radialTex(circular, R), bumpScale: 0.6 });
+}
+function soleilTop(R) {
+  return new THREE.MeshPhysicalMaterial({ color: 0xd2d6dc, metalness: 1, roughness: 0.26, roughnessMap: radialTex(soleil, R), bumpMap: radialTex(soleil, R), bumpScale: 0.6 });
+}
+
+/* ---------- geometry helpers ---------- */
+const S = (x, z) => new THREE.Vector2(x, -z);       // world (x,z) -> shape plane
+function extrude(shape, depth, bevel, segs = 64) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: segs });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, bevel, 0);                        // bottom at y = 0, top at depth + 2*bevel
+  return g;
+}
+function gearShape(R, n, h, { spokes = 0, rim = 0.028, hub = 0.045, spokeW = 0.026, club = false } = {}) {
+  const sh = new THREE.Shape();
+  const N = n * 18;
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * TAU, ph = ((a * n) / TAU) % 1;
+    let f;
+    if (club) f = ph < 0.10 ? ph / 0.10 : ph < 0.2 ? 1 : ph < 0.62 ? Math.pow(1 - (ph - 0.2) / 0.42, 1.4) : 0;
+    else f = ph < 0.5 ? Math.sin(Math.min(1, Math.sin((ph / 0.5) * Math.PI) * 1.7) * Math.PI / 2) : 0;
+    const r = R - h + h * f;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    i ? sh.lineTo(x, y) : sh.moveTo(x, y);
+  }
+  if (spokes) {
+    const ri = R - h - rim, rh = hub;
+    for (let k = 0; k < spokes; k++) {
+      const base = (k / spokes) * TAU, span = TAU / spokes;
+      const dO = Math.asin(spokeW / 2 / ri), dI = Math.asin(Math.min(0.95, spokeW / 2 / rh));
+      const p = new THREE.Path(), M2 = 28;
+      for (let j = 0; j <= M2; j++) { const a = base + dO + (span - 2 * dO) * j / M2; j ? p.lineTo(Math.cos(a) * ri, Math.sin(a) * ri) : p.moveTo(Math.cos(a) * ri, Math.sin(a) * ri); }
+      for (let j = M2; j >= 0; j--) { const a = base + dI + (span - 2 * dI) * j / M2; p.lineTo(Math.cos(a) * rh, Math.sin(a) * rh); }
+      p.closePath(); sh.holes.push(p);
+    }
+  }
+  return sh;
+}
+const ringShape = (R, r) => { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, TAU, false); const h = new THREE.Path(); h.absarc(0, 0, r, 0, TAU, true); s.holes.push(h); return s; };
+const discShape = (R) => { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, TAU, false); return s; };
+
+// organic bridge outlines: smooth union of discs and tapered capsules, traced by rays from a centre
+function blobShape(prims, cx, cz, k = 0.06, N = 420) {
+  const smin = (a, b) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+  const sd = (x, z) => {
+    let d = 1e9;
+    for (const p of prims) {
+      let di;
+      if (p.length === 3) di = Math.hypot(x - p[0], z - p[1]) - p[2];
+      else {
+        const [ax, az, bx, bz, r1, r2] = p;
+        const px = x - ax, pz = z - az, ex = bx - ax, ez = bz - az;
+        const h = clamp((px * ex + pz * ez) / (ex * ex + ez * ez));
+        di = Math.hypot(px - ex * h, pz - ez * h) - (r1 + (r2 - r1) * h);
+      }
+      d = smin(d, di);
+    }
+    return d;
+  };
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU, dx = Math.cos(a), dz = Math.sin(a);
+    let last = 0;
+    for (let t = 0; t < 1.8; t += 0.006) if (sd(cx + dx * t, cz + dz * t) < 0) last = t;
+    let lo = last, hi = last + 0.006;
+    for (let j = 0; j < 12; j++) { const m = (lo + hi) / 2; if (sd(cx + dx * m, cz + dz * m) < 0) lo = m; else hi = m; }
+    pts.push(S(cx + dx * lo, cz + dz * lo));
+  }
+  return new THREE.Shape(pts);
+}
+function mesh(geo, mats, cast = true, recv = true) {
+  const m = new THREE.Mesh(geo, mats); m.castShadow = cast; m.receiveShadow = recv; return m;
+}
+function cyl(r, h, mat, y0 = 0, seg = 48) {
+  const g = new THREE.CylinderGeometry(r, r, h, seg); g.translate(0, y0 + h / 2, 0);
+  return mesh(g, mat);
+}
+
+/* ---------- layout (plate radius 1 = 15 mm) ---------- */
+const P = {
+  B: [-0.33, -0.24],  // barrel
+  C: [0.0, 0.0],      // centre wheel
+  T: [0.20, -0.29],   // third wheel
+  F: [0.47, -0.19],   // fourth wheel
+  E: [0.59, 0.03],    // escape wheel
+  L: [0.56, 0.235],   // pallet lever pivot
+  Bal: [0.45, 0.44],  // balance
+  K: [-0.58, 0.03],   // crown wheel
+};
+const root = new THREE.Group(); scene.add(root);
+const parts = [];   // { obj, p0, p1, drop, spin, kind }
+function addPart(obj, x, y, z, p0, p1, opts = {}) {
+  obj.position.set(x, y, z);
+  obj.userData.rest = { x, y, z, ry: obj.rotation.y };
+  const mats = [];
+  obj.traverse((o) => {
+    if (o.isMesh && !o.userData.ghost) {
+      const arr = Array.isArray(o.material) ? o.material : [o.material];
+      const cl = arr.map((m) => { const c = m.clone(); c.transparent = true; c.opacity = 1; mats.push(c); return c; });
+      o.material = Array.isArray(o.material) ? cl : cl[0];
+    }
+  });
+  const part = { obj, mats, p0, p1, drop: opts.drop ?? 0.7, spin: opts.spin ?? 0, kind: opts.kind || 'drop', turns: opts.turns ?? 2.2 };
+  parts.push(part); root.add(obj);
+  return part;
+}
+
+/* main plate (static) */
+{
+  const sh = new THREE.Shape(); sh.absarc(0, 0, 1, 0, TAU, false);
+  const g = extrude(sh, 0.064, 0.008, 160); g.translate(0, -0.08, 0);
+  const plate = mesh(g, [M.plateTop, M.rhodiumEdge]);
+  root.add(plate);
+  // winding stem out at nine o'clock
+  const sg = new THREE.Group(); sg.rotation.y = -0.5; root.add(sg);
+  const stem = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 32); stem.rotateZ(Math.PI / 2); stem.translate(-1.13, -0.035, 0);
+  sg.add(mesh(stem, M.steel));
+  const stem2 = new THREE.CylinderGeometry(0.034, 0.034, 0.06, 32); stem2.rotateZ(Math.PI / 2); stem2.translate(-1.25, -0.035, 0);
+  sg.add(mesh(stem2, M.steelDark));
+}
+
+/* wheels */
+function wheel(R, n, { thick = 0.016, spokes = 5, pinionR = 0.05, pinionH = 0.05, pinionY = -0.03, arborTop = 0.2, arborBottom = -0.12, steel = false, club = false, h = 0.022 } = {}) {
+  const g = new THREE.Group();
+  const shape = gearShape(R, n, h, { spokes, club, hub: Math.max(0.04, pinionR * 0.9) });
+  const top = steel ? new THREE.MeshPhysicalMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.18 }) : goldTop(R);
+  const w = mesh(extrude(shape, thick, 0.002, 12), [top, steel ? M.steel : M.goldEdge]);
+  g.add(w);
+  const pin = mesh(extrude(gearShape(pinionR, 10, pinionR * 0.38), pinionH, 0.0015, 8), M.steelDark);
+  pin.position.y = pinionY; g.add(pin);
+  const ar = cyl(0.013, arborTop - arborBottom, M.steel, arborBottom, 24); g.add(ar);
+  const hubDisc = mesh(extrude(discShape(0.03), 0.01, 0.002, 32), M.goldEdge); hubDisc.position.y = thick; if (!steel) g.add(hubDisc);
+  return g;
+}
+const W = {};
+// barrel: toothed drum with cover
+{
+  const g = new THREE.Group();
+  const teeth = mesh(extrude(gearShape(0.36, 84, 0.018), 0.022, 0.002, 12), [goldTop(0.36), M.goldEdge]);
+  g.add(teeth);
+  const drum = new THREE.CylinderGeometry(0.29, 0.29, 0.046, 96); drum.translate(0, 0.045, 0);
+  g.add(mesh(drum, M.goldEdge));
+  const lid = mesh(extrude(discShape(0.282), 0.006, 0.003, 96), [goldTop(0.282), M.goldEdge]); lid.position.y = 0.068; g.add(lid);
+  const groove = mesh(extrude(ringShape(0.24, 0.233), 0.0015, 0, 96), M.slot); groove.position.y = 0.0805; g.add(groove);
+  W.B = addPart(g, P.B[0], 0.012, P.B[1], 0.02, 0.13, { spin: 1.6 });
+}
+W.C = addPart(wheel(0.30, 80, { pinionY: -0.088, pinionH: 0.04, arborTop: 0.05, arborBottom: -0.10, spokes: 4 }), P.C[0], 0.10, P.C[1], 0.07, 0.19, { spin: -2.2 });
+W.T = addPart(wheel(0.235, 75, { pinionY: 0.0, pinionH: 0.07, arborTop: 0.10, arborBottom: -0.048, spokes: 5 }), P.T[0], 0.048, P.T[1], 0.12, 0.24, { spin: 2.4 });
+W.F = addPart(wheel(0.20, 70, { pinionY: -0.03, pinionH: 0.045, arborTop: 0.07, arborBottom: -0.072, spokes: 5 }), P.F[0], 0.072, P.F[1], 0.17, 0.28, { spin: -2.6 });
+W.E = addPart(wheel(0.14, 20, { pinionY: 0.0, pinionH: 0.06, arborTop: 0.11, arborBottom: -0.03, steel: true, club: true, h: 0.04, spokes: 5, pinionR: 0.04 }), P.E[0], 0.035, P.E[1], 0.21, 0.31, { spin: 3 });
+
+// pallet lever (steel) with two ruby pallet stones, pivots at L
+{
+  const g = new THREE.Group();
+  const [lx, lz] = P.L;
+  const ex = P.E[0] - lx, ez = P.E[1] - lz;          // towards escape wheel
+  const bx = P.Bal[0] - lx, bz = P.Bal[1] - lz;      // towards balance staff
+  const el = Math.hypot(ex, ez), ux = ex / el, uz = ez / el, nx = -uz, nz = ux;
+  const pin = 0.105;
+  const e1 = [ux * 0.07 + nx * pin, uz * 0.07 + nz * pin], e2 = [ux * 0.07 - nx * pin, uz * 0.07 - nz * pin];
+  const fk = [bx * 0.78, bz * 0.78];
+  const sh = blobShape([[0, 0, 0.032], [0, 0, e1[0], e1[1], 0.022, 0.014], [0, 0, e2[0], e2[1], 0.022, 0.014], [0, 0, fk[0], fk[1], 0.02, 0.012], [fk[0], fk[1], 0.024]], 0, 0, 0.03, 300);
+  g.add(mesh(extrude(sh, 0.012, 0.0015, 8), [M.steel, M.steel]));
+  for (const e of [e1, e2]) {
+    const st = new THREE.BoxGeometry(0.012, 0.016, 0.034); st.translate(0, 0.006, 0);
+    const m = mesh(st, M.ruby); m.position.set(e[0] + ux * 0.02, 0, e[1] + uz * 0.02); m.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2; g.add(m);
+  }
+  g.add(cyl(0.011, 0.13, M.steel, -0.03, 20));
+  W.L = addPart(g, lx, 0.03, lz, 0.25, 0.34, { spin: 0.8 });
+}
+
+/* bridges: rhodium, Geneva stripes, polished bevel; pillars under the screw lugs */
+function bridge(prims, cx, cz, y0, thick, screws) {
+  const g = new THREE.Group();
+  const geo = extrude(blobShape(prims, cx, cz), thick, 0.009, 4);
+  const top = mesh(geo, [M.bridgeTop, M.rhodiumEdge]); top.position.y = y0; g.add(top);
+  for (const [sx, sz] of screws) {
+    const pil = cyl(0.056, y0 + 0.001, M.pillar, 0, 40); pil.position.set(sx, 0, sz); g.add(pil);
+  }
+  return g;
+}
+const barrelBridgeTop = 0.13 + 0.03 + 0.018;
+const trainBridgeTop = 0.13 + 0.03 + 0.018;
+const BB = addPart(bridge([
+  [P.B[0], P.B[1], 0.27], [P.B[0], P.B[1], -0.72, -0.50, 0.09, 0.065], [-0.72, -0.50, 0.065],
+  [P.B[0], P.B[1], P.K[0] - 0.18, P.K[1] + 0.06, 0.09, 0.065], [P.K[0] - 0.18, P.K[1] + 0.06, 0.065],
+  [P.B[0], P.B[1], -0.07, -0.60, 0.08, 0.06], [-0.07, -0.60, 0.06],
+  [P.K[0], P.K[1], 0.13],
+], P.B[0], P.B[1], 0.13, 0.03, [[-0.72, -0.50], [P.K[0] - 0.18, P.K[1] + 0.06], [-0.07, -0.60]]), 0, 0, 0, 0.33, 0.43, { drop: 0.65, spin: 0.25 });
+const TB = addPart(bridge([
+  [P.C[0], P.C[1], 0.065], [P.C[0], P.C[1], P.T[0], P.T[1], 0.055, 0.055], [P.T[0], P.T[1], 0.07],
+  [P.T[0], P.T[1], P.F[0], P.F[1], 0.06, 0.055], [P.F[0], P.F[1], 0.07], [P.F[0], P.F[1], P.E[0], P.E[1], 0.055, 0.05], [P.E[0], P.E[1], 0.065],
+  [P.T[0], P.T[1], 0.16, -0.70, 0.06, 0.06], [0.16, -0.70, 0.06],
+  [P.F[0], P.F[1], 0.86, -0.20, 0.06, 0.06], [0.86, -0.20, 0.06],
+  [P.C[0], P.C[1], -0.12, 0.30, 0.06, 0.06], [-0.12, 0.30, 0.06],
+], 0.36, -0.20, 0.13, 0.03, [[0.16, -0.70], [0.86, -0.20], [-0.12, 0.30]]), 0, 0, 0, 0.37, 0.47, { drop: 0.65, spin: -0.25 });
+const PB = addPart(bridge([
+  [P.L[0], P.L[1], 0.045], [P.L[0], P.L[1], 0.84, 0.16, 0.04, 0.06], [0.84, 0.16, 0.06],
+], 0.70, 0.20, 0.065, 0.022, [[0.84, 0.16]]), 0, 0, 0, 0.41, 0.49, { drop: 0.55 });
+
+// ratchet + crown wheels on the barrel bridge (steel, sunburst)
+{
+  const g = new THREE.Group();
+  g.add(mesh(extrude(gearShape(0.25, 64, 0.018), 0.018, 0.002, 8), [soleilTop(0.25), M.steel]));
+  W.R = addPart(g, P.B[0], barrelBridgeTop, P.B[1], 0.45, 0.53, { drop: 0.55, spin: 1.2 });
+  const k = new THREE.Group();
+  k.add(mesh(extrude(gearShape(0.12, 32, 0.016), 0.016, 0.002, 8), [soleilTop(0.12), M.steel]));
+  W.K = addPart(k, P.K[0], barrelBridgeTop, P.K[1], 0.48, 0.56, { drop: 0.55, spin: -1.2 });
+}
+
+/* screws: blued heads with a slot; descend, then turn home */
+function screw(r = 0.032, slots = 1) {
+  const g = new THREE.Group();
+  const head = new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(r, 0), new THREE.Vector2(r, r * 0.42), new THREE.Vector2(r * 0.86, r * 0.62), new THREE.Vector2(r * 0.4, r * 0.7), new THREE.Vector2(0, r * 0.71)], 48);
+  g.add(mesh(head, M.blued));
+  for (let i = 0; i < slots; i++) {
+    const s = new THREE.BoxGeometry(r * 2.1, r * 0.5, r * 0.22); s.translate(0, r * 0.6, 0);
+    const m = mesh(s, M.slot, false, false); m.rotation.y = (i / slots) * Math.PI; g.add(m);
+  }
+  return g;
+}
+const SCREWS = [
+  [-0.72, -0.50, barrelBridgeTop], [P.K[0] - 0.18, P.K[1] + 0.06, barrelBridgeTop], [-0.07, -0.60, barrelBridgeTop],
+  [0.16, -0.70, trainBridgeTop], [0.86, -0.20, trainBridgeTop], [-0.12, 0.30, trainBridgeTop],
+  [0.84, 0.16, 0.065 + 0.022 + 0.018],
+];
+SCREWS.forEach(([x, z, y], i) => {
+  const g = screw(); g.rotation.y = i * 1.3;
+  addPart(g, x, y, z, 0.47 + i * 0.022, 0.55 + i * 0.022, { kind: 'screw', drop: 0.32 });
+});
+addPart(screw(0.06, 3), P.B[0], barrelBridgeTop + 0.02, P.B[1], 0.58, 0.67, { kind: 'screw', drop: 0.32, turns: 1.6 });
+addPart(screw(0.04, 1), P.K[0], barrelBridgeTop + 0.018, P.K[1], 0.60, 0.68, { kind: 'screw', drop: 0.32 });
+
+/* jewels in gold chatons, each held by two tiny blued screws */
+function jewel(big = false) {
+  const g = new THREE.Group();
+  const R = big ? 0.05 : 0.042;
+  g.add(mesh(extrude(ringShape(R, 0.026), 0.009, 0.002, 48), [new THREE.MeshPhysicalMaterial({ color: 0xe0bd78, metalness: 1, roughness: 0.12 }), M.goldEdge]));
+  const cup = new THREE.LatheGeometry([new THREE.Vector2(0.004, 0.012), new THREE.Vector2(0.008, 0.0125), new THREE.Vector2(0.02, 0.012), new THREE.Vector2(0.0265, 0.007), new THREE.Vector2(0.0265, 0)], 40);
+  g.add(mesh(cup, M.ruby, false));
+  const hole = cyl(0.0045, 0.003, M.slot, 0.0115, 16); g.add(hole);
+  for (const a of [0.6, 0.6 + Math.PI]) {
+    const s = screw(0.011); s.position.set(Math.cos(a) * (R + 0.012), 0, Math.sin(a) * (R + 0.012)); s.rotation.y = a * 2; g.add(s);
+  }
+  return g;
+}
+const JEWELS = [
+  [P.C[0], P.C[1], trainBridgeTop], [P.T[0], P.T[1], trainBridgeTop], [P.F[0], P.F[1], trainBridgeTop], [P.E[0], P.E[1], trainBridgeTop],
+  [P.L[0], P.L[1], 0.065 + 0.022 + 0.018],
+];
+const jewelParts = JEWELS.map(([x, z, y], i) => addPart(jewel(), x, y, z, 0.61 + i * 0.024, 0.68 + i * 0.024, { drop: 0.28, kind: 'jewel' }));
+
+/* balance wheel, hairspring, cock */
+const balance = new THREE.Group();
+const balanceSpin = new THREE.Group(); balance.add(balanceSpin);
+const balanceGhosts = [];
+const springGroup = new THREE.Group(); balance.add(springGroup);
+{
+  const R = 0.27;
+  const rimMat = [new THREE.MeshPhysicalMaterial({ color: 0xdcb771, metalness: 1, roughness: 0.16 }), M.goldEdge];
+  balanceSpin.add(mesh(extrude(ringShape(R, R - 0.03), 0.024, 0.003, 128), rimMat));
+  const arms = blobShape([[0, 0, 0.045], [0, 0, R - 0.02, 0, 0.016, 0.014], [0, 0, Math.cos(TAU / 3) * (R - 0.02), -Math.sin(TAU / 3) * (R - 0.02), 0.016, 0.014], [0, 0, Math.cos(TAU * 2 / 3) * (R - 0.02), -Math.sin(TAU * 2 / 3) * (R - 0.02), 0.016, 0.014]], 0, 0, 0.03, 360);
+  const armGeo = extrude(arms, 0.012, 0.002, 8);
+  balanceSpin.add(mesh(armGeo, rimMat));
+  // motion-blur ghosts: the asymmetric arms re-drawn at sub-frame angles while the balance swings
+  const ghostMat = new THREE.MeshPhysicalMaterial({ color: 0xdcb771, metalness: 1, roughness: 0.2, transparent: true, opacity: 0.2, depthWrite: false });
+  for (let i = 0; i < 6; i++) { const gm = mesh(armGeo, ghostMat, false, false); gm.visible = false; gm.userData.ghost = true; balanceGhosts.push(gm); balance.add(gm); }
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + 0.11;
+    const s = new THREE.CylinderGeometry(0.011, 0.011, 0.028, 20); s.rotateZ(Math.PI / 2); s.translate(R + 0.011, 0.014, 0);
+    const m = mesh(s, i % 2 ? M.goldEdge : rimMat[0]); m.rotation.y = a; balanceSpin.add(m);
+  }
+  balanceSpin.add(cyl(0.012, 0.24, M.steel, -0.11, 20));                 // staff
+  const roller = cyl(0.04, 0.012, M.steel, -0.05, 40); balanceSpin.add(roller);
+  const ip = cyl(0.007, 0.03, M.ruby, -0.07, 12); ip.position.x = 0.03; balanceSpin.add(ip);
+  // blued hairspring: flat Archimedean spiral above the arms
+  class Spiral extends THREE.Curve {
+    getPoint(t, v = new THREE.Vector3()) {
+      const turns = 11, a = t * turns * TAU, r = 0.04 + 0.13 * t;
+      return v.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+  }
+  const sp = new THREE.TubeGeometry(new Spiral(), 2400, 0.0028, 6, false);
+  const spring = mesh(sp, new THREE.MeshPhysicalMaterial({ color: 0x2a4ea8, metalness: 0.9, roughness: 0.2, clearcoat: 1 }), true, false);
+  spring.position.y = 0.05; springGroup.add(spring);
+  const collet = cyl(0.03, 0.012, M.steel, 0.044, 32); springGroup.add(collet);
+}
+W.Bal = addPart(balance, P.Bal[0], 0.11, P.Bal[1], 0.75, 0.86, { drop: 0.6, spin: 1.4 });
+const COCK_FOOT = [0.70, 0.66];
+const cockTop = 0.19 + 0.03 + 0.018;
+addPart(bridge([
+  [P.Bal[0], P.Bal[1], 0.07], [P.Bal[0], P.Bal[1], COCK_FOOT[0], COCK_FOOT[1], 0.035, 0.07], [COCK_FOOT[0], COCK_FOOT[1], 0.075],
+], 0.58, 0.55, 0.19, 0.03, [COCK_FOOT]), 0, 0, 0, 0.82, 0.90, { drop: 0.6, spin: 0.2 });
+addPart(screw(0.034), COCK_FOOT[0] + 0.02, cockTop, COCK_FOOT[1] + 0.01, 0.87, 0.94, { kind: 'screw', drop: 0.3 });
+jewelParts.push(addPart(jewel(true), P.Bal[0], cockTop, P.Bal[1], 0.90, 0.965, { drop: 0.28, kind: 'jewel' }));
+
+/* ground: contact shadow + soft occlusion */
+{
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.5 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.082; ground.receiveShadow = true; scene.add(ground);
+  const ao = canvasTex(256, (g, n) => { const gr = g.createRadialGradient(n / 2, n / 2, n * 0.30, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }, { srgb: true });
+  const aoM = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), new THREE.MeshBasicMaterial({ map: ao, transparent: true, depthWrite: false }));
+  aoM.rotation.x = -Math.PI / 2; aoM.position.y = -0.0815; scene.add(aoM);
+}
+
+/* lights */
+const key = new THREE.DirectionalLight(0xfff6ea, 2.1);
+key.position.set(-2.2, 4.2, 1.4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 1, far: 9 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.006; key.shadow.radius = 3;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xcfdcff, 0.7); rim.position.set(3, 1.6, -2.5); scene.add(rim);
+// the loupe light: a small warm lamp that follows the pointer and rakes across the finishes
+const loupe = new THREE.PointLight(0xffe7c4, 0, 3.2, 1.6);
+scene.add(loupe);
+
+/* ---------- camera ---------- */
+let VW = innerWidth, VH = innerHeight;
+function resize() {
+  VW = innerWidth; VH = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(VW, VH, false);
+  camera.aspect = VW / VH;
+  // push the movement to the right of the frame, away from the copy
+  camera.setViewOffset(VW, VH, -VW * 0.085, -VH * 0.015, VW, VH);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const tgt = new THREE.Vector3();
+function placeCamera(p, run, px, py) {
+  const u = easeIO(p);
+  const elev = THREE.MathUtils.degToRad(64 - 18 * u + py * 2.5);
+  const azim = THREE.MathUtils.degToRad(-30 + 30 * u + px * 4 + run * 6);
+  const dist = 5.3 - 0.5 * u - 0.6 * run;
+  tgt.set(0.02 + 0.16 * run, -0.02, 0.06 + 0.16 * run);
+  camera.position.set(tgt.x + Math.sin(azim) * Math.cos(elev) * dist, tgt.y + Math.sin(elev) * dist, tgt.z + Math.cos(azim) * Math.cos(elev) * dist);
+  camera.lookAt(tgt);
+}
+
+/* ---------- movement running state (pure function of time since release) ---------- */
+const FREQ = 2.5;                       // 18,000 vph = 5 beats per second
+const ESC_STEP = TAU / 40;              // escape wheel advances half a tooth per beat
+const BAL_A = 1.75;                     // amplitude in radians (about 100 degrees)
+const balAngle = (tb, amp) => BAL_A * amp * Math.sin(TAU * FREQ * tb);
+function runState(tau) {
+  const wind = easeIO(tau / 0.7);
+  const tb = tau - 0.55;
+  if (tb <= 0) return { wind, bal: 0, esc: 0, fork: 0, pulse: 0, amp: 0 };
+  const amp = 1 - Math.exp(-tb * 5);
+  const bal = balAngle(tb, amp);
+  const beats = tb * FREQ * 2, k = Math.floor(beats), fr = beats - k;
+  const snap = smooth(0, 0.16, fr) + Math.sin(clamp((fr - 0.16) / 0.2) * Math.PI) * 0.12; // small recoil
+  const esc = -(k + snap) * ESC_STEP;
+  const side = k % 2 ? 1 : -1;
+  const fork = 0.13 * side * (2 * smooth(0, 0.12, fr) - 1);
+  return { wind, bal, esc, fork, pulse: 1 - smooth(0, 0.5, fr), amp };
+}
+
+/* ---------- pointer → loupe light ---------- */
+const ray = new THREE.Raycaster();
+const lightPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.28);
+const hit = new THREE.Vector3();
+function aimLoupe(sx, sy, strength) {
+  ray.setFromCamera(new THREE.Vector2(sx * 2 - 1, -(sy * 2 - 1)), camera);
+  if (ray.ray.intersectPlane(lightPlane, hit)) {
+    hit.x = clamp(hit.x, -1.3, 1.3); hit.z = clamp(hit.z, -1.3, 1.3);
+    loupe.position.set(hit.x, 0.7, hit.z);
+  }
+  loupe.intensity = 0.6 * strength;
+}
+
+/* ---------- frame ---------- */
+const baseY = new Map();
+function frame(p, run, tau, sx, sy, lightK, px, py) {
+  // assembly
+  for (const pt of parts) {
+    const u = clamp((p - pt.p0) / (pt.p1 - pt.p0));
+    const r = pt.obj.userData.rest;
+    pt.obj.visible = u > 0;
+    if (u <= 0) continue;
+    const fade = smooth(0, 0.3, u);
+    for (const m of pt.mats) m.opacity = fade;
+    for (const m of pt.mats) m.transparent = fade < 0.999;
+    let dy = 0, ry = 0;
+    if (pt.kind === 'screw') {
+      const a = easeOut(u / 0.45), b = easeIO((u - 0.45) / 0.55);
+      dy = pt.drop * (1 - a) + 0.03 * (1 - b);
+      ry = -(pt.turns * TAU) * (1 - b) - 0.6 * (1 - a);
+    } else {
+      const land = clamp(u / 0.82);
+      dy = pt.drop * Math.pow(1 - land, 3);
+      if (u > 0.82) dy -= 0.006 * Math.sin(((u - 0.82) / 0.18) * Math.PI) * (pt.kind === 'jewel' ? 0.6 : 1);
+      ry = pt.spin * Math.pow(1 - land, 2);
+    }
+    pt.obj.position.set(r.x, r.y + dy, r.z);
+    pt.obj.rotation.y = r.ry + ry;
+  }
+
+  // movement running: escape → fourth → third → centre → barrel, plus balance and lever
+  const st = runState(tau);
+  const k = run;
+  const esc = st.esc * k;
+  const four = -esc * (0.04 / 0.20);
+  const third = -four * (0.05 / 0.235);
+  const centre = -third * (0.05 / 0.30);
+  const barrel = -centre * (0.05 / 0.36);
+  const wind = st.wind * k;
+  const add = (part, a) => { if (part.obj.visible) part.obj.rotation.y += a; };
+  add(W.E, esc); add(W.F, four); add(W.T, third); add(W.C, centre); add(W.B, barrel);
+  add(W.R, -wind * 1.25); add(W.K, wind * 1.25 * (0.25 / 0.12));
+  add(W.L, st.fork * k);
+  balanceSpin.rotation.y = st.bal * k;
+  const tb = tau - 0.55;
+  balanceGhosts.forEach((gm, i) => {
+    gm.visible = k > 0.01 && tb > 0 && W.Bal.obj.visible;
+    if (!gm.visible) return;
+    const dt = ((i + 1) / balanceGhosts.length) * (1 / 60);
+    gm.rotation.y = balAngle(Math.max(0, tb - dt), st.amp) * k;
+  });
+  springGroup.rotation.y = st.bal * k * 0.18;
+  const breathe = 1 + Math.sin(st.bal * k) * 0.025;
+  springGroup.scale.set(breathe, 1, breathe);
+
+  // camera + loupe
+  placeCamera(p, run * smooth(0, 2.2, tau), px, py);
+  camera.updateMatrixWorld();
+  aimLoupe(sx, sy, lightK);
+  renderer.render(scene, camera);
+
+  // copy
+  STAGES.forEach((s, i) => {
+    const o = smooth(s.a - 0.015, s.a + 0.02, p) * (1 - smooth(s.b - 0.02, s.b + 0.015, p));
+    stageEls[i].style.opacity = o.toFixed(3);
+    stageEls[i].style.transform = `translate3d(0, ${((1 - o) * (p < s.a + 0.02 ? 8 : -8)).toFixed(1)}px, 0)`;
+  });
+  ruleFill.style.transform = `scaleX(${clamp(p).toFixed(4)})`;
+  let jw = 0;
+  for (const j of jewelParts) jw += smooth(0.5, 0.9, clamp((p - j.p0) / (j.p1 - j.p0)));
+  const shown = Math.round(Math.min(21, (jw / jewelParts.length) * 21));
+  jewelEl.textContent = String(shown);
+  beatEl.style.opacity = (0.18 + 0.82 * st.pulse * st.amp * k).toFixed(3);
+  cueEl.style.opacity = clamp(1 - p * 6).toFixed(3);
+}
+
+/* ---------- capture timeline ---------- */
+const ASSEMBLE_END = 4.6;
+function captureProgress(t) {
+  const u = clamp(t / ASSEMBLE_END);
+  return 0.035 + 0.965 * (u * 0.72 + easeIO(u) * 0.28);
+}
+// scripted cursor (fractions of the viewport): drifts across the movement, then rests by the balance
+function cursorPath(t) {
+  const pts = [[0, 0.70, 0.33], [1.4, 0.60, 0.42], [2.6, 0.48, 0.38], [3.8, 0.66, 0.56], [5.0, 0.74, 0.62], [7.0, 0.71, 0.66]];
+  let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++;
+  const [t0, x0, y0] = pts[i], [t1, x1, y1] = pts[i + 1];
+  const u = easeIO((t - t0) / (t1 - t0));
+  return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+}
+
+/* ---------- live mode ---------- */
+let ready = false;
+window.__ready = () => ready;
+
+if (IS_CAPTURE) {
+  window.__seek = (t) => {
+    const p = captureProgress(t);
+    const tau = Math.max(0, t - (ASSEMBLE_END + 0.1));
+    const [cx, cy] = cursorPath(t);
+    cursorEl.style.transform = `translate3d(${(cx * VW - 4).toFixed(1)}px, ${(cy * VH - 2).toFixed(1)}px, 0)`;
+    frame(p, tau > 0 ? 1 : 0, tau, cx, cy, 1, (cx - 0.5) * 0.6, (cy - 0.5) * 0.6);
+  };
+} else {
+  let target = 0, prog = 0, tau = 0, runK = 0;
+  let mx = 0.66, my = 0.45, lx = mx, ly = my, lightK = 0, lightT = 0;
+  const nudge = (d) => { target = clamp(target + d); };
+  addEventListener('wheel', (e) => { nudge(e.deltaY * 0.00045); }, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (['ArrowDown', 'PageDown', ' '].includes(e.key)) nudge(0.08);
+    if (['ArrowUp', 'PageUp'].includes(e.key)) nudge(-0.08);
+    if (e.key === 'End') target = 1;
+    if (e.key === 'Home') target = 0;
+  });
+  let touchY = null;
+  addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', (e) => { const y = e.touches[0].clientY; if (touchY != null) nudge((touchY - y) * 0.0016); touchY = y; mx = e.touches[0].clientX / VW; my = y / VH; lightT = 1; }, { passive: true });
+  addEventListener('pointermove', (e) => { mx = e.clientX / VW; my = e.clientY / VH; lightT = 1; });
+  document.addEventListener('pointerleave', () => { lightT = 0; });
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    prog += (target - prog) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(target - prog) < 1e-4) prog = target;
+    const running = prog > 0.985;
+    runK += ((running ? 1 : 0) - runK) * (1 - Math.exp(-dt * (running ? 10 : 4)));
+    if (running) tau += dt; else if (runK < 0.02) tau = 0;
+    // spring the loupe light toward the pointer
+    lx += (mx - lx) * (1 - Math.exp(-dt * 9)); ly += (my - ly) * (1 - Math.exp(-dt * 9));
+    lightK += (lightT - lightK) * (1 - Math.exp(-dt * 5));
+    frame(prog, runK, tau, lx, ly, 0.35 + 0.65 * lightK, (lx - 0.5) * 0.6, (ly - 0.5) * 0.6);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// warm every program (all parts visible) before declaring ready
+document.fonts.ready.then(() => {
+  frame(1, 1, 3, 0.6, 0.5, 1, 0, 0);
+  renderer.compile(scene, camera);
+  if (IS_CAPTURE) window.__seek(0);
+  requestAnimationFrame(() => { ready = true; });
+});
+</script>
+</body>
+</html>

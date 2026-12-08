@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOLARIS — Dot Matrix Reveal</title>
+<link rel="preload" href="assets/solaris-pendant.jpg" as="image" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #000000; color: #FFFFFF;
+    user-select: none;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: pointer;
+  }
+  #fallback {
+    display: none; position: fixed; left: 50%; top: -8px;
+    height: 93vh; transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<img id="fallback" src="assets/solaris-pendant.jpg" alt="Solaris eclipse medallion in polished silver" />
+<script>
+(() => {
+  // ---------------------------------------------------------------------------
+  // One photographic render of the Solaris medallion drives every phase:
+  //   dots   = per-cell average of the render's luminance + alpha (halftone),
+  //   bloom  = blurred copy of the render, tinted violet,
+  //   finish = the render itself, sharpened in from the top through a mosaic.
+  // Everything is a pure function of t (see phases()), so __seek(t) is exact.
+  // ---------------------------------------------------------------------------
+  const DUR = 4.4;
+  const LOOP = 6.6;              // interactive replay period (holds the photo)
+  const IMG_W = 2048, IMG_H = 2560;
+  const RING_BOTTOM = 2400;      // image px: lowest metal of the ring
+  const BAIL_TOP = 470;          // image px: top of the bail
+  const RING_W = 1472;           // image px: ring diameter
+  const PIVOT_X = 1004;          // image px: ring centre (pendant hangs from here)
+  const PENDANT_FRAC = 0.70;     // bail-to-ring height as a share of the viewport
+  const DOT_PITCH = 4.0;         // CSS px between dot centres at hero scale
+  const BAND = 0.30;             // height of the sharpening band (share of the pendant)
+  const BQ = 4, BPAD = 128;      // bloom texture: quarter res + padding
+
+  const canvas = document.getElementById('c');
+  const gl = canvas.getContext('webgl2', {
+    alpha: false, antialias: false, premultipliedAlpha: false,
+    preserveDrawingBuffer: true, powerPreference: 'high-performance',
+  });
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const smoothstep = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const easeInOutQuad = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+  const easeInOutCubic = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+  let ready = false;
+  if (!gl) {
+    canvas.style.display = 'none';
+    document.getElementById('fallback').style.display = 'block';
+    window.__ready = () => true;
+    window.__seek = () => {};
+    return;
+  }
+
+  // ---------------------------------------------------------------- shaders
+  const VS = `#version 300 es
+  in vec2 aPos;
+  void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  uniform sampler2D uPhoto;   // rgb = render over black (premultiplied), a = coverage; mipmapped
+  uniform sampler2D uBloom;   // r = tight blur, g = wide blur (quarter res, padded)
+  uniform vec2 uRes;          // canvas px
+  uniform float uDpr;
+  uniform vec2 uImg;
+  uniform vec2 uOrigin;       // CSS px where the pivot sits on screen
+  uniform vec2 uPivot;        // image px of the pivot
+  uniform float uScale;       // CSS px per image px
+  uniform float uRot;
+  uniform float uCell;        // dot cell size, image px
+  uniform vec4 uBloomMap;     // 1/BQ, pad, 1/bloomW, 1/bloomH
+  uniform float uBase;        // image y of the ring bottom (fill starts here)
+  uniform float uBail;        // image y of the bail top (medallion ends, chain starts)
+  uniform float uFront, uBloomEnv, uGlowBase, uResolve, uBand, uFloor, uDone;
+  out vec4 outColor;
+
+  float hashu(ivec2 c, int salt) {
+    uvec2 v = uvec2(c + ivec2(4096 + salt * 131, 8192 - salt * 71));
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    return float(v.x & 0xffffu) / 65535.0;
+  }
+  float hash1(float n) { return hashu(ivec2(int(n), 17), 3); }
+  float vnoise(float x) {
+    float i = floor(x), f = fract(x);
+    float u = f * f * (3.0 - 2.0 * f);
+    return mix(hash1(i), hash1(i + 1.0), u);
+  }
+  vec3 knee(vec3 x) {           // linear to 0.8, then a soft shoulder into 1.0
+    vec3 over = max(x - 0.8, 0.0);
+    return min(x, vec3(0.8)) + 0.2 * (1.0 - exp(-over / 0.2));
+  }
+  // fill progress: 0..0.8 across the medallion (ring bottom -> bail top), 0.8..1 up the chain
+  float progAt(float y) {
+    return y > uBail ? 0.8 * (uBase - y) / (uBase - uBail) : 0.8 + 0.2 * (uBail - y) / uBail;
+  }
+  vec4 photoAt(vec2 p, float lod) {
+    vec2 uv = p / uImg;
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
+    return textureLod(uPhoto, uv, lod);
+  }
+
+  void main() {
+    vec2 css = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+    vec2 view = uRes / uDpr;
+    vec2 d = css - uOrigin;
+    float cr = cos(uRot), sr = sin(uRot);
+    d = vec2(cr * d.x + sr * d.y, -sr * d.x + cr * d.y);
+    vec2 p = uPivot + d / uScale;                  // image px under this pixel
+    float devPerImg = uScale * uDpr;               // device px per image px
+
+    // studio floor: a low violet wash, kept quiet
+    vec2 sc = css / view;
+    float fy = 1.0 - sc.y;
+    float floorG = exp(-pow(fy / 0.21, 2.0)) * exp(-pow((sc.x - 0.5) / 0.46, 2.0));
+    vec3 bg = vec3(0.26, 0.10, 0.70) * floorG * 0.40 * uFloor
+            + vec3(0.030, 0.030, 0.040) * exp(-pow(length((sc - vec2(0.5, 0.48)) * vec2(view.x / view.y, 1.0)) / 0.42, 2.0)) * uFloor;
+
+    // the photograph, 4-tap supersampled so it stays crisp at 2x
+    float plod = max(0.0, log2(1.0 / devPerImg) - 1.0);
+    vec2 o1 = vec2(0.125, 0.375) / devPerImg, o2 = vec2(0.375, -0.125) / devPerImg;
+    vec4 ph = 0.25 * (photoAt(p + o1, plod) + photoAt(p - o1, plod) + photoAt(p + o2, plod) + photoAt(p - o2, plod));
+    vec3 photoCol = ph.rgb + bg * (1.0 - ph.a);
+
+    if (uDone > 0.5) { outColor = vec4(photoCol, 1.0); return; }
+
+    // ---- dot matrix: one dot per cell, sized and lit by the render under it
+    vec2 ci = floor(p / uCell);
+    ivec2 ic = ivec2(ci);
+    vec2 cc = (ci + 0.5) * uCell;
+    vec2 lp = p / uCell - ci - 0.5;
+    vec4 cs = photoAt(cc, log2(uCell));
+    float cov = cs.a;
+    float lum = dot(cs.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float present = smoothstep(0.05, 0.28, cov);
+    float lumN = lum / max(cov, 0.02);
+
+    float v = progAt(cc.y);                          // 0 at the ring bottom, 1 at the frame top
+    float wave = (vnoise(ci.x * 0.17 + 3.0) - 0.5) * 0.05 + (hashu(ivec2(ic.x, 0), 5) - 0.5) * 0.012;
+    float x = uFront - (v + wave);
+    float lit = smoothstep(0.0, 0.03, x);
+    float edge = exp(-pow((x - 0.012) / 0.022, 2.0));
+
+    float sl = sqrt(clamp(lum * 1.1, 0.0, 1.0));
+    float rGhost = 0.30 * present;
+    float rLit = mix(0.15, 0.45, sl) * present;
+    float r = mix(rGhost, rLit, lit) + 0.05 * edge * present + 0.06 * uBloomEnv * present * lit;
+    float bGhost = 0.13 * present;
+    // thin metal (chain wire, rims) covers only part of a cell: lift it toward its true brightness
+    float bLit = (0.16 + 0.92 * mix(lum, min(lumN, 1.0), 0.35)) * present;
+    float b = mix(bGhost, bLit, lit) * (1.0 + 0.5 * uBloomEnv) + 0.45 * edge * present;
+
+    float px = uCell * devPerImg;                    // device px per cell
+    float dotA = clamp(r * px - length(lp) * px + 0.5, 0.0, 1.0);
+    vec3 tint = mix(vec3(0.93, 0.945, 1.0), vec3(0.88, 0.82, 1.0), uBloomEnv);
+    vec3 dots = dotA * b * tint;
+
+    // violet bloom, from a blurred copy of the same render
+    vec2 bu = (p * uBloomMap.x + uBloomMap.y) * uBloomMap.zw;
+    vec4 bl = texture(uBloom, bu);
+    float vPx = progAt(p.y);
+    float litPx = smoothstep(0.0, 0.10, uFront - vPx);
+    float uPx = 1.0 - vPx;
+    float resolvedPx = smoothstep(-0.6, 0.9, (uResolve - uPx) / uBand);
+    vec3 glow = (uGlowBase + 0.95 * uBloomEnv) * bl.r * vec3(0.92, 0.84, 0.98) * 0.60
+              + (0.5 * uGlowBase + 1.05 * uBloomEnv) * bl.g * vec3(0.70, 0.50, 0.96) * 0.95;
+    glow *= litPx * (1.0 - resolvedPx);
+    vec3 dotCol = bg + knee(dots + glow);
+
+    // ---- sharpening: cells hand over to the photo through a shrinking mosaic, top first
+    float u = 1.0 - v;
+    float q = (uResolve - u) / uBand + (hashu(ic, 9) - 0.5) * 0.9;
+    vec3 col;
+    if (q <= 0.0) {
+      col = dotCol;
+    } else if (q < 1.0) {
+      float level = floor(q * 4.0);                  // 0..3: block = 2 cells, 1, 1/2, 1/4
+      float bs = 2.0 * uCell / exp2(level);
+      vec4 mc = photoAt((floor(p / bs) + 0.5) * bs, log2(bs));
+      vec3 mosaic = mc.rgb * (1.0 + 0.45 * (1.0 - q)) + bg * (1.0 - mc.a);
+      col = mix(dotCol, min(mosaic + glow, 1.0), smoothstep(0.0, 0.16, q));
+    } else {
+      col = min(photoCol + glow, 1.0);      // the halo dies off smoothly, not cell by cell
+    }
+    outColor = vec4(col, 1.0);
+  }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(prog, 0, 'aPos');
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  ['uPhoto', 'uBloom', 'uRes', 'uDpr', 'uImg', 'uOrigin', 'uPivot', 'uScale', 'uRot', 'uCell', 'uBloomMap',
+   'uBase', 'uBail', 'uFront', 'uBloomEnv', 'uGlowBase', 'uResolve', 'uBand', 'uFloor', 'uDone']
+    .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+
+  // ---------------------------------------------------------------- textures
+  function makeTexture(unit, w, h, data, mip) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    return tex;
+  }
+
+  function buildTextures(img) {
+    // Photo: alpha comes from the render's own luminance (it was shot on pure black)
+    const c = document.createElement('canvas');
+    c.width = IMG_W; c.height = IMG_H;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, IMG_W, IMG_H);
+    const id = x.getImageData(0, 0, IMG_W, IMG_H);
+    const px = id.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const m = Math.max(px[i], px[i + 1], px[i + 2]);
+      const k = clamp((m - 3) / 30, 0, 1);
+      px[i + 3] = Math.round(255 * k * k * (3 - 2 * k));
+      if (m <= 3) { px[i] = 0; px[i + 1] = 0; px[i + 2] = 0; }
+    }
+    makeTexture(0, IMG_W, IMG_H, new Uint8Array(px.buffer), true);
+
+    // Bloom: two gaussian blurs of the render at quarter res, padded so the halo never clips
+    const bw = IMG_W / BQ + BPAD * 2, bh = IMG_H / BQ + BPAD * 2;
+    const blur = (sigma) => {
+      const b = document.createElement('canvas');
+      b.width = bw; b.height = bh;
+      const g = b.getContext('2d', { willReadFrequently: true });
+      g.fillStyle = '#000'; g.fillRect(0, 0, bw, bh);
+      g.filter = `blur(${sigma}px)`;
+      g.drawImage(c, BPAD, BPAD, IMG_W / BQ, IMG_H / BQ);
+      return g.getImageData(0, 0, bw, bh).data;
+    };
+    const tight = blur(5), wide = blur(20);
+    const out = new Uint8Array(bw * bh * 4);
+    for (let i = 0; i < out.length; i += 4) {
+      out[i] = tight[i + 1];
+      out[i + 1] = Math.min(255, Math.round(wide[i + 1] * 1.6));
+      out[i + 2] = 0; out[i + 3] = 255;
+    }
+    makeTexture(1, bw, bh, out, false);
+    gl.uniform1i(U.uPhoto, 0);
+    gl.uniform1i(U.uBloom, 1);
+    gl.uniform4f(U.uBloomMap, 1 / BQ, BPAD, 1 / bw, 1 / bh);
+    gl.uniform2f(U.uImg, IMG_W, IMG_H);
+    gl.uniform1f(U.uBase, RING_BOTTOM);
+    gl.uniform1f(U.uBail, BAIL_TOP);
+    gl.uniform1f(U.uBand, BAND);
+  }
+
+  // ---------------------------------------------------------------- layout
+  let W = 0, H = 0, DPR = 1, heroScale = 0.3, cellImg = 13;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    heroScale = Math.min(PENDANT_FRAC * H / (RING_BOTTOM - BAIL_TOP), 0.86 * W / RING_W);
+    cellImg = DOT_PITCH / heroScale;
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uDpr, DPR);
+    gl.uniform1f(U.uCell, cellImg);
+    if (ready) draw(lastT);
+  }
+
+  // ---------------------------------------------------------------- timeline
+  // 0.00-1.20  halftone fill rises from the ring bottom (lower fifth lit on frame 0), then up the chain
+  // 1.00-2.45  violet bloom swells, dots swell toward touching
+  // 1.92-3.00  sharpening band runs top-down: dots -> mosaic -> the photograph
+  // 2.75-3.75  quiet violet floor comes up; 3.05-4.40 slow pull-back (pendant stays >= 65% of height)
+  function phases(t) {
+    const fx = clamp(t / 1.45, 0, 1);
+    const front = 0.17 + 0.97 * (1 - Math.pow(1 - fx, 1.25));
+    const bloomEnv = smoothstep(1.0, 1.65, t) * (1 - smoothstep(2.5, 3.0, t));
+    const glowBase = 0.24 * (1 - smoothstep(2.1, 2.9, t));
+    const span = 1.07 + BAND * 1.5 + 0.08;
+    const resolve = -0.06 + span * easeInOutQuad((t - 1.92) / 1.08);
+    const floorUp = smoothstep(2.75, 3.75, t);
+    const done = t >= 3.01 ? 1 : 0;
+    const scale = t < 2.9
+      ? 0.985 + 0.015 * smoothstep(0, 2.9, t)
+      : 1 - 0.065 * easeInOutCubic((t - 3.05) / 1.35);
+    return { front, bloomEnv, glowBase, resolve, floorUp, done, scale };
+  }
+
+  let rot = 0, rotV = 0, swayX = 0, mouseX = 0;
+  let lastT = 0;
+  function draw(t) {
+    lastT = t;
+    const ph = phases(t);
+    const s = heroScale * ph.scale;
+    gl.uniform2f(U.uOrigin, W * 0.5 + swayX, -8);
+    gl.uniform2f(U.uPivot, PIVOT_X, 0);
+    gl.uniform1f(U.uScale, s);
+    gl.uniform1f(U.uRot, rot);
+    gl.uniform1f(U.uFront, ph.front);
+    gl.uniform1f(U.uBloomEnv, ph.bloomEnv);
+    gl.uniform1f(U.uGlowBase, ph.glowBase);
+    gl.uniform1f(U.uResolve, ph.resolve);
+    gl.uniform1f(U.uFloor, ph.floorUp);
+    gl.uniform1f(U.uDone, ph.done);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // ---------------------------------------------------------------- interaction
+  let manualSeek = false, simTime = 0, lastNow = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (!manualSeek && ready) {
+      // the pendant hangs from above: the cursor gives it a small damped swing
+      const target = mouseX * 0.02;
+      rotV += ((target - rot) * 38 - rotV * 7.5) * dt;
+      rot += rotV * dt;
+      swayX += (mouseX * 6 - swayX) * Math.min(1, dt * 4);
+      simTime += dt;
+      if (simTime > LOOP) simTime = 0;
+      draw(Math.min(simTime, DUR));
+    }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointermove', (e) => { mouseX = clamp((e.clientX / W - 0.5) * 2, -1, 1); });
+  document.addEventListener('pointerleave', () => { mouseX = 0; });
+  canvas.addEventListener('click', () => { manualSeek = false; simTime = 0; });
+
+  window.__ready = () => ready;
+  window.__seek = (t) => {
+    manualSeek = true;
+    rot = 0; rotV = 0; swayX = 0;
+    draw(clamp(t, 0, DUR));
+  };
+
+  resize();
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => {
+    buildTextures(img);
+    ready = true;
+    draw(manualSeek ? lastT : 0);
+  };
+  img.src = 'assets/solaris-pendant.jpg';
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Soraia Atelier — Architectural Paper, Limestone Vessels &amp; Craft Objects</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="preload" href="assets/cabinet_interior.jpg" as="image" />
+<link rel="preload" href="assets/paper.jpg" as="image" />
+<link rel="preload" href="assets/door_pull.png" as="image" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --paper: #E4D6C2;
+    --ink: #3F2A1E;
+    --ink-soft: #725848;
+    --ink-colophon: #A0593A;
+    --terracotta: #C2643F;
+    --terracotta-hover: #AE5534;
+    --cream: #F3EADD;
+    /* set from JS */
+    --persp: 1600px;
+    --thick: 23px;
+    --int-w: 360px;
+    --pull-h: 210px;
+    --pull-w: 20px;
+    --pull-inset: 30px;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #120A06;
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── CABINET INTERIOR (behind the doors) ─────────────────────────────── */
+  .cabinet {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: var(--int-w);
+    transform: translateX(-50%);
+    overflow: hidden;
+    background: #1A0F09;
+    z-index: 1;
+  }
+
+  .int-inner {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 46%;
+  }
+
+  .int-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* one warm pool per compartment: swells when the compartment is hovered */
+  .bay-glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: screen;
+    background:
+      radial-gradient(ellipse 70% 86% at 50% 0%, rgba(255, 184, 112, 0.34) 0%, rgba(255, 166, 96, 0.15) 44%, rgba(255, 160, 90, 0) 76%),
+      linear-gradient(180deg, rgba(255, 214, 160, 0.08) 0%, rgba(255, 214, 160, 0) 30%);
+  }
+
+  /* lights off: each compartment sits in the doors' shadow until its LED strip wakes */
+  .bay-dim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, #0B0503 0%, #150B06 50%, #0B0503 100%);
+    opacity: 0.86;
+  }
+
+  /* shadow the door edges throw into the niche */
+  .int-cast {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 120px;
+    pointer-events: none;
+  }
+  .int-cast-l {
+    background: linear-gradient(90deg, rgba(9, 4, 2, 0.86) 0%, rgba(9, 4, 2, 0.50) 20%, rgba(9, 4, 2, 0.16) 52%, rgba(9, 4, 2, 0) 100%);
+  }
+  .int-cast-r {
+    background: linear-gradient(270deg, rgba(9, 4, 2, 0.70) 0%, rgba(9, 4, 2, 0.36) 20%, rgba(9, 4, 2, 0.10) 52%, rgba(9, 4, 2, 0) 100%);
+  }
+
+  /* ── DOORS (real 3D swing on outer hinges) ───────────────────────────── */
+  .doors {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    perspective: var(--persp);
+    perspective-origin: 50% 50%;
+    pointer-events: none;
+  }
+
+  .door {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 50%;
+    transform-style: preserve-3d;
+    pointer-events: auto;
+  }
+  .door-l { left: 0; transform-origin: 0 50%; }
+  .door-r { left: 50%; transform-origin: 100% 50%; }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .face-flat {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--paper) url('assets/paper.jpg') 0 0 / 512px 512px repeat;
+  }
+  .door-r .face-flat { background-position: -173px -91px; }
+
+  /* one continuous key light from the upper left across both closed doors */
+  .f-key {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .door-l .f-key {
+    background:
+      radial-gradient(120% 95% at 6% 0%, rgba(255, 251, 243, 0.34) 0%, rgba(255, 251, 243, 0.10) 46%, rgba(255, 251, 243, 0) 78%),
+      linear-gradient(180deg, rgba(92, 62, 40, 0) 58%, rgba(92, 62, 40, 0.10) 100%);
+  }
+  .door-r .f-key {
+    background:
+      radial-gradient(120% 95% at -94% 0%, rgba(255, 251, 243, 0.34) 0%, rgba(255, 251, 243, 0.10) 46%, rgba(255, 251, 243, 0) 78%),
+      linear-gradient(180deg, rgba(92, 62, 40, 0) 58%, rgba(92, 62, 40, 0.12) 100%),
+      linear-gradient(90deg, rgba(92, 62, 40, 0) 50%, rgba(92, 62, 40, 0.05) 100%);
+  }
+
+  /* angle-driven Lambert shading + falloff toward the opening edge */
+  .f-dark, .f-bright, .f-fall, .f-hinge {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .f-dark { background: #2A170C; }
+  .f-bright { background: #FFF8EE; }
+  .door-l .f-fall { background: linear-gradient(90deg, rgba(48, 28, 16, 0) 30%, rgba(48, 28, 16, 0.16) 78%, rgba(48, 28, 16, 0.30) 100%); }
+  .door-r .f-fall { background: linear-gradient(270deg, rgba(48, 28, 16, 0) 30%, rgba(48, 28, 16, 0.16) 78%, rgba(48, 28, 16, 0.30) 100%); }
+  .door-l .f-hinge { background: linear-gradient(90deg, rgba(30, 16, 8, 0.38) 0px, rgba(30, 16, 8, 0.10) 7px, rgba(30, 16, 8, 0) 26px); }
+  .door-r .f-hinge { background: linear-gradient(270deg, rgba(30, 16, 8, 0.38) 0px, rgba(30, 16, 8, 0.10) 7px, rgba(30, 16, 8, 0) 26px); }
+
+  /* soft satin sheen that travels over the paper as the door turns */
+  .f-sheen {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    width: 220%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(98deg, rgba(255, 252, 246, 0) 30%, rgba(255, 252, 246, 0.55) 46%, rgba(255, 252, 246, 0.55) 50%, rgba(255, 252, 246, 0) 66%);
+  }
+
+  /* closed seam: a hairline of shadow where the two doors meet */
+  .door-l .f-seam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 3px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(70, 46, 30, 0) 0%, rgba(70, 46, 30, 0.30) 100%);
+  }
+  .door-r .f-seam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 250, 240, 0.65) 0%, rgba(255, 250, 240, 0) 100%);
+  }
+
+  /* door thickness: laminated paper-board edge facing the niche */
+  .edge {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: var(--thick);
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(255, 246, 232, 0.10) 0%, rgba(40, 22, 12, 0.10) 100%),
+      repeating-linear-gradient(90deg, #E8DCCA 0px, #E8DCCA 1.1px, #D6C5AD 1.1px, #D6C5AD 1.9px, #E1D3BF 1.9px, #E1D3BF 3.3px, #CDBBA2 3.3px, #CDBBA2 3.8px);
+  }
+  .door-l .edge { left: 100%; transform-origin: 0 50%; transform: rotateY(90deg); }
+  .door-r .edge { right: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+  .edge-shade, .edge-warm {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* left edge faces away from the key light (shade + warm bounce from the niche); right edge faces it */
+  .door-l .edge-shade { background: linear-gradient(90deg, rgba(255, 244, 228, 0.50) 0px, rgba(255, 244, 228, 0) 1.6px, rgba(52, 30, 16, 0.20) 3px, rgba(52, 30, 16, 0.28) 60%, rgba(30, 16, 8, 0.55) 100%); }
+  .door-r .edge-shade { background: linear-gradient(270deg, rgba(255, 250, 240, 0.70) 0px, rgba(255, 250, 240, 0) 1.6px, rgba(52, 30, 16, 0.04) 3px, rgba(52, 30, 16, 0.10) 60%, rgba(30, 16, 8, 0.40) 100%); }
+  .edge-warm {
+    opacity: 0;
+    background: linear-gradient(180deg, rgba(255, 176, 104, 0.30) 0%, rgba(255, 176, 104, 0.12) 50%, rgba(255, 176, 104, 0.22) 100%);
+    mix-blend-mode: multiply;
+  }
+
+  /* ── PULLS (oiled walnut bar on brass posts, 16px proud of the door) ── */
+  .pull {
+    position: absolute;
+    top: 52%;
+    width: calc(var(--pull-w) + 24px);
+    height: calc(var(--pull-h) + 24px);
+    margin-top: calc((var(--pull-h) + 24px) / -2);
+    transform-style: preserve-3d;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    outline: none;
+    cursor: pointer;
+  }
+  .door-l .pull { right: calc(var(--pull-inset) - (var(--pull-w) + 24px) / 2); }
+  .door-r .pull { left: calc(var(--pull-inset) - (var(--pull-w) + 24px) / 2); }
+  .pull:focus-visible .pull-bar { outline: 1.5px solid rgba(63, 42, 30, 0.5); outline-offset: 5px; border-radius: 99px; }
+
+  .pull-bar {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: var(--pull-w);
+    height: var(--pull-h);
+    transform: translateZ(16px);
+  }
+  .pull-bar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .pull-rim {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-mask: url('assets/door_pull.png') center / 100% 100% no-repeat;
+    mask: url('assets/door_pull.png') center / 100% 100% no-repeat;
+  }
+  .door-l .pull-rim { background: linear-gradient(90deg, rgba(255, 196, 128, 0) 40%, rgba(255, 196, 128, 0.42) 78%, rgba(255, 222, 176, 0.78) 100%); }
+  .door-r .pull-rim { background: linear-gradient(270deg, rgba(255, 196, 128, 0) 40%, rgba(255, 196, 128, 0.42) 78%, rgba(255, 222, 176, 0.78) 100%); }
+
+  .pull-post {
+    position: absolute;
+    left: calc(12px + var(--pull-w) / 2);
+    width: 16px;
+    height: 11px;
+    margin-top: -5.5px;
+    transform-origin: 0 50%;
+    transform: rotateY(-90deg);
+    border-radius: 1px;
+    background: linear-gradient(90deg, #6F5734 0%, #B89A66 40%, #8D7246 100%);
+  }
+  .pull-post.top { top: calc(12px + var(--pull-h) * 0.15); }
+  .pull-post.bot { top: calc(12px + var(--pull-h) * 0.85); }
+
+  /* soft shadow the bar throws onto the paper (light from upper left) */
+  .pull-shadow {
+    position: absolute;
+    top: 52%;
+    width: var(--pull-w);
+    height: var(--pull-h);
+    margin-top: calc(var(--pull-h) / -2 + 11px);
+    border-radius: 999px;
+    pointer-events: none;
+    background: rgba(52, 30, 16, 0.34);
+    filter: blur(5px);
+  }
+  .door-l .pull-shadow { right: calc(var(--pull-inset) - var(--pull-w) / 2 - 7px); }
+  .door-r .pull-shadow { left: calc(var(--pull-inset) - var(--pull-w) / 2 + 7px); }
+  .pull-shadow-core {
+    position: absolute;
+    top: 52%;
+    width: calc(var(--pull-w) * 0.5);
+    height: calc(var(--pull-h) * 0.72);
+    margin-top: calc(var(--pull-h) * -0.36 + 4px);
+    border-radius: 999px;
+    pointer-events: none;
+    background: rgba(40, 22, 12, 0.24);
+    filter: blur(2px);
+  }
+  .door-l .pull-shadow-core { right: calc(var(--pull-inset) - var(--pull-w) * 0.25 - 3px); }
+  .door-r .pull-shadow-core { left: calc(var(--pull-inset) - var(--pull-w) * 0.25 + 3px); }
+
+  /* ── DOOR CONTENT ───────────────────────────────────────────────────── */
+  .colophon {
+    position: absolute;
+    top: 19%;
+    left: 6.6%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .colophon-meta {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-colophon);
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .colophon-line {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #7A5440;
+    white-space: nowrap;
+  }
+
+  .directory {
+    position: absolute;
+    top: 19%;
+    left: 19%;
+    right: 9%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .dir-col h2 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #4A3123;
+    margin-bottom: 14px;
+    letter-spacing: -0.005em;
+  }
+  .dir-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dir-link {
+    position: relative;
+    display: inline-block;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    padding-bottom: 2px;
+    transition: color 200ms ease;
+  }
+  .dir-link .ul {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dir-link:hover, .dir-link.is-hover { color: #2E1D13; }
+  .dir-link:hover .ul { transform: scaleX(1); }
+
+  .deboss {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ── TOP BAR ─────────────────────────────────────────────────────────── */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 3.2%;
+    pointer-events: none;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #45301F;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    pointer-events: auto;
+  }
+  .brand-mark { width: 20px; height: 20px; display: block; flex-shrink: 0; }
+
+  .center-nav {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 68px;
+    display: flex;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .nav-layer {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    white-space: nowrap;
+  }
+  .nav-dark { color: #45301F; }
+  .nav-cream {
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    color: var(--cream);
+    pointer-events: none;
+    clip-path: inset(0 50% 0 50%);
+    text-shadow: 0 1px 8px rgba(12, 6, 3, 0.35);
+  }
+  .top-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 160ms ease;
+  }
+  .top-link:hover { opacity: 0.7; }
+
+  .cta-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 21px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--terracotta);
+    color: #FFF9F3;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 4px 12px rgba(140, 62, 34, 0.22);
+    transition: background 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cta-btn:hover { background: var(--terracotta-hover); transform: translateY(-1px); }
+
+  /* ── CAPTURE ─────────────────────────────────────────────────────────── */
+  body.is-capture *, body.is-capture *::before, body.is-capture *::after { transition: none !important; }
+
+  #capture-cursor {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 54px;
+    height: 54px;
+    z-index: 9999;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.38)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+    transform-origin: 7.4px 4.7px;
+  }
+  body.is-capture #capture-cursor { display: block; }
+
+  @media (max-width: 980px) {
+    .directory { left: 12%; right: 6%; gap: 14px; }
+    .dir-link, .dir-col h2 { font-size: 12.5px; }
+    .center-nav .nav-layer { gap: 20px; }
+  }
+  @media (max-width: 720px) {
+    .directory { grid-template-columns: 1fr; top: 15%; left: auto; right: 9%; gap: 18px; text-align: right; }
+    .dir-col:nth-child(n+2) { display: none; }
+    .colophon { top: 15%; }
+    .center-nav { display: none; }
+  }
+</style>
+</head>
+<body>
+  <!-- CABINET INTERIOR -->
+  <section class="cabinet" id="cabinet" aria-label="Walnut cabinet with paper, stone and glass objects">
+    <div class="int-inner" id="int-inner">
+      <img class="int-img" id="int-img" src="assets/cabinet_interior.jpg" alt="Lit walnut shelves holding deckled paper under a pebble, a tied paper scroll, a travertine arch beside an amber glass bottle, and a stoneware bowl" />
+      <div class="bay-glow" data-bay="0"></div>
+      <div class="bay-glow" data-bay="1"></div>
+      <div class="bay-glow" data-bay="2"></div>
+      <div class="bay-glow" data-bay="3"></div>
+    </div>
+    <div class="int-cast int-cast-l" id="cast-l"></div>
+    <div class="int-cast int-cast-r" id="cast-r"></div>
+    <div class="bay-dim"></div>
+    <div class="bay-dim"></div>
+    <div class="bay-dim"></div>
+    <div class="bay-dim"></div>
+  </section>
+
+  <!-- DOORS -->
+  <div class="doors" id="doors">
+    <div class="door door-l" id="door-l">
+      <div class="face">
+        <div class="face-flat">
+          <div class="f-key"></div>
+          <div class="f-sheen"></div>
+          <div class="f-fall"></div>
+          <div class="f-dark"></div>
+          <div class="f-bright"></div>
+          <div class="f-hinge"></div>
+          <div class="f-seam"></div>
+
+          <div class="colophon">
+            <span class="colophon-meta">© 2026 Soraia Atelier</span>
+            <span class="colophon-line">Shaped slowly.</span>
+            <span class="colophon-line">Kept for decades.</span>
+          </div>
+
+          <canvas class="deboss" aria-label="Soraia" role="img"></canvas>
+          <div class="pull-shadow"></div>
+          <div class="pull-shadow-core"></div>
+        </div>
+        <button type="button" class="pull" aria-label="Open or close the cabinet">
+          <span class="pull-post top"></span>
+          <span class="pull-post bot"></span>
+          <span class="pull-bar"><img src="assets/door_pull.png" alt="" /><span class="pull-rim"></span></span>
+        </button>
+      </div>
+      <div class="edge"><div class="edge-shade"></div><div class="edge-warm"></div></div>
+    </div>
+
+    <div class="door door-r" id="door-r">
+      <div class="face">
+        <div class="face-flat">
+          <div class="f-key"></div>
+          <div class="f-sheen"></div>
+          <div class="f-fall"></div>
+          <div class="f-dark"></div>
+          <div class="f-bright"></div>
+          <div class="f-hinge"></div>
+          <div class="f-seam"></div>
+
+          <nav class="directory" aria-label="Atelier directory">
+            <div class="dir-col">
+              <h2>Objects</h2>
+              <ul class="dir-list">
+                <li><a class="dir-link" href="#vessels">Vessels<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#scrolls">Scrolls<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#arches">Arches<i class="ul"></i></a></li>
+              </ul>
+            </div>
+            <div class="dir-col">
+              <h2>Atelier</h2>
+              <ul class="dir-list">
+                <li><a class="dir-link" href="#process">Process<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#materials" id="link-materials">Materials<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#studio">Studio<i class="ul"></i></a></li>
+              </ul>
+            </div>
+            <div class="dir-col">
+              <h2>Notes</h2>
+              <ul class="dir-list">
+                <li><a class="dir-link" href="#journal">Journal<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#care">Care Guide<i class="ul"></i></a></li>
+                <li><a class="dir-link" href="#privacy">Privacy<i class="ul"></i></a></li>
+              </ul>
+            </div>
+          </nav>
+
+          <canvas class="deboss" aria-label="Atelier" role="img"></canvas>
+          <div class="pull-shadow"></div>
+          <div class="pull-shadow-core"></div>
+        </div>
+        <button type="button" class="pull" aria-label="Open or close the cabinet">
+          <span class="pull-post top"></span>
+          <span class="pull-post bot"></span>
+          <span class="pull-bar"><img src="assets/door_pull.png" alt="" /><span class="pull-rim"></span></span>
+        </button>
+      </div>
+      <div class="edge"><div class="edge-shade"></div><div class="edge-warm"></div></div>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M3 17.5V9.5C3 5.6 6.1 2.5 10 2.5C13.9 2.5 17 5.6 17 9.5V17.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+        <path d="M7.2 17.5V10.5C7.2 8.9 8.45 7.6 10 7.6C11.55 7.6 12.8 8.9 12.8 10.5V17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span>Soraia Atelier</span>
+    </a>
+
+    <nav class="center-nav" id="center-nav" aria-label="Primary">
+      <div class="nav-layer nav-dark">
+        <a class="top-link" href="#archive">Archive</a>
+        <a class="top-link" href="#journal">Journal</a>
+        <a class="top-link" href="#contact">Contact
+          <svg width="9" height="6" viewBox="0 0 9 6" fill="none" aria-hidden="true"><path d="M1 1.2L4.5 4.7L8 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <div class="nav-layer nav-cream" id="nav-cream" aria-hidden="true">
+        <span class="top-link">Archive</span>
+        <span class="top-link">Journal</span>
+        <span class="top-link">Contact
+          <svg width="9" height="6" viewBox="0 0 9 6" fill="none"><path d="M1 1.2L4.5 4.7L8 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+    </nav>
+
+    <button type="button" class="cta-btn">Book a visit</button>
+  </header>
+
+  <svg id="capture-cursor" width="54" height="54" viewBox="0 0 54 54" fill="none" aria-hidden="true">
+    <path d="M7.4 4.7L7.4 42.9L17.1 33.6L24.2 48.3L30.4 45.4L23.4 30.8L37.1 30.8L7.4 4.7Z" fill="#FFFFFF" stroke="#000000" stroke-width="5.6" paint-order="stroke fill" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const isCapture = new URLSearchParams(location.search).get('capture') === '1';
+  if (isCapture) document.body.classList.add('is-capture');
+
+  // ── math ──────────────────────────────────────────────────────────────────
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeInOutCubic = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const easeOutCubic = (x) => { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); };
+
+  // ── DOM ───────────────────────────────────────────────────────────────────
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const root = document.documentElement;
+  const doorL = $('#door-l');
+  const doorR = $('#door-r');
+  const doors = [doorL, doorR];
+  const parts = doors.map((d) => ({
+    dark: $('.f-dark', d), bright: $('.f-bright', d), fall: $('.f-fall', d), hinge: $('.f-hinge', d),
+    sheen: $('.f-sheen', d), seam: $('.f-seam', d), warm: $('.edge-warm', d), rim: $('.pull-rim', d),
+    canvas: $('.deboss', d), pull: $('.pull', d),
+  }));
+  const cabinet = $('#cabinet');
+  const intInner = $('#int-inner');
+  const intImg = $('#int-img');
+  const bayDims = $$('.bay-dim');
+  const castL = $('#cast-l');
+  const castR = $('#cast-r');
+  const glows = $$('.bay-glow');
+  const centerNav = $('#center-nav');
+  const navCream = $('#nav-cream');
+  const cursorEl = $('#capture-cursor');
+  const linkMaterials = $('#link-materials');
+
+  // Compartments of the interior photo, as fractions of its height:
+  // [top of the warm LED pool, shelf surface]
+  const BAYS = [[0.037, 0.240], [0.287, 0.480], [0.512, 0.715], [0.762, 0.935]];
+  // light bands: each compartment from just under the shelf front above it (where its LED strip hides)
+  const BANDS = [-1, 0.282, 0.507, 0.757, 2];
+  const IMG_W = 1024, IMG_H = 2560;
+
+  // ── geometry (shared by CSS 3D and the JS that has to know where edges land) ─
+  let vw = innerWidth, vh = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  let P = 1600, thick = 23, thetaMax = 0.55, doorW = vw / 2, intW = 360;
+  let pullInset = 30, pullH = 210, pullW = 20;
+  let imgBox = { x: 0, y: 0, w: 360, h: 900 }; // interior photo box in cabinet coordinates
+  let linkPos = { x: 0, y: 0, w: 60, h: 18 };   // "Materials" link on the closed right door (layout space)
+  let navRect = { left: 0, right: 0, width: 0 }; // fixed centre nav (never transformed)
+  const GAP_FRAC = 0.19;
+
+  // half-width of the visible opening for a door angle (perspective-projected back corner of the edge)
+  function gapHalf(theta) {
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const cx = vw / 2;
+    const fx = doorW * c - cx, fz = doorW * s;                       // front inner corner
+    const bx = doorW * c + thick * s - cx, bz = doorW * s - thick * c; // back inner corner
+    const pf = fx * P / (P - fz);
+    const pb = bx * P / (P - bz);
+    return -Math.max(pf, pb);
+  }
+
+  function layout() {
+    vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    doorW = vw / 2;
+    P = Math.max(vw, vh * 1.45) * 1.9;
+    thick = clamp(vw * 0.016, 14, 28);
+    pullH = clamp(vh * 0.235, 150, 250);
+    pullW = Math.round(pullH * 0.095);
+    pullInset = clamp(vw * 0.021, 22, 36);
+    // solve the swing angle that opens the niche to GAP_FRAC of the viewport
+    let lo = 0, hi = 1.2;
+    const target = (GAP_FRAC * vw) / 2;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (gapHalf(m) < target) lo = m; else hi = m; }
+    thetaMax = (lo + hi) / 2;
+    intW = Math.round(GAP_FRAC * vw + 120);
+    root.style.setProperty('--persp', P.toFixed(1) + 'px');
+    root.style.setProperty('--thick', thick.toFixed(2) + 'px');
+    root.style.setProperty('--int-w', intW + 'px');
+    root.style.setProperty('--pull-h', pullH.toFixed(1) + 'px');
+    root.style.setProperty('--pull-w', pullW + 'px');
+    root.style.setProperty('--pull-inset', pullInset.toFixed(1) + 'px');
+    // object-fit: cover box of the interior photo
+    const sc = Math.max(intW / IMG_W, vh / IMG_H);
+    imgBox = { w: IMG_W * sc, h: IMG_H * sc, x: (intW - IMG_W * sc) / 2, y: (vh - IMG_H * sc) / 2 };
+    glows.forEach((g, i) => {
+      const [a, b] = BAYS[i];
+      const top = imgBox.y + a * imgBox.h;
+      g.style.top = top.toFixed(1) + 'px';
+      g.style.height = ((b - a) * imgBox.h + 6).toFixed(1) + 'px';
+    });
+    // layout-space (untransformed) position of the "Materials" link, for the scripted cursor
+    let ox = 0, oy = 0, el = linkMaterials;
+    while (el && el !== doorR) { ox += el.offsetLeft; oy += el.offsetTop; el = el.offsetParent; }
+    linkPos = { x: vw / 2 + ox, y: oy, w: linkMaterials.offsetWidth, h: linkMaterials.offsetHeight };
+    const r = centerNav.getBoundingClientRect();
+    navRect = { left: r.left, right: r.right, width: r.width };
+    bayDims.forEach((el, i) => {
+      const a = Math.max(0, imgBox.y + BANDS[i] * imgBox.h);
+      const b = Math.min(vh, imgBox.y + BANDS[i + 1] * imgBox.h);
+      el.style.top = a.toFixed(2) + 'px';
+      el.style.height = Math.max(0, b - a).toFixed(2) + 'px';
+    });
+    renderDebossAll();
+  }
+
+  // ── Debossed wordmark: height field from the letter mask, lit from the upper left ─
+  const ARCH_PATHS = [
+    // two concentric arches (same mark as the top bar), legs standing on the baseline
+    'M12 162 L12 88 A74 74 0 0 1 160 88 L160 162 L136 162 L136 88 A50 50 0 0 0 36 88 L36 162 Z',
+    'M56 162 L56 88 A30 30 0 0 1 116 88 L116 162 L96 162 L96 88 A10 10 0 0 0 76 88 L76 162 Z',
+  ].map((d) => new Path2D(d));
+
+  function boxBlur(src, w, h, r) {
+    // three passes of a separable box blur ~ gaussian
+    const tmp = new Float32Array(w * h);
+    let a = src, b = tmp;
+    for (let pass = 0; pass < 3; pass++) {
+      // horizontal a -> b
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        let acc = 0;
+        for (let x = -r; x <= r; x++) acc += a[row + clamp(x, 0, w - 1)];
+        for (let x = 0; x < w; x++) {
+          b[row + x] = acc / (2 * r + 1);
+          acc += a[row + Math.min(x + r + 1, w - 1)] - a[row + Math.max(x - r, 0)];
+        }
+      }
+      // vertical b -> a
+      for (let x = 0; x < w; x++) {
+        let acc = 0;
+        for (let y = -r; y <= r; y++) acc += b[clamp(y, 0, h - 1) * w + x];
+        for (let y = 0; y < h; y++) {
+          a[y * w + x] = acc / (2 * r + 1);
+          acc += b[Math.min(y + r + 1, h - 1) * w + x] - b[Math.max(y - r, 0) * w + x];
+        }
+      }
+    }
+    return a;
+  }
+
+  let debossDone = false;
+  function renderDebossAll() {
+    if (!fontsReady) return;
+    const fam = "'Instrument Serif', Georgia, serif";
+    const probe = document.createElement('canvas').getContext('2d');
+    // fit one size for both words: left lockup (mark + Soraia) <= 82% of a door, right word <= 74%
+    let fs = Math.min(vh * 0.27, 260);
+    for (let i = 0; i < 2; i++) {
+      probe.font = `400 ${fs}px ${fam}`;
+      const cap = probe.measureText('H').actualBoundingBoxAscent;
+      const wL = cap + fs * 0.13 + probe.measureText('Soraia').width;
+      const wR = probe.measureText('Atelier').width;
+      fs *= Math.min(1, (doorW * 0.82) / wL, (doorW * 0.74) / wR);
+    }
+    probe.font = `400 ${fs}px ${fam}`;
+    const cap = probe.measureText('H').actualBoundingBoxAscent;
+    const asc = probe.measureText('Atelier').actualBoundingBoxAscent;
+    const pad = Math.ceil(fs * 0.08);
+    const baseline = vh * 0.965;
+    const cssH = Math.ceil(asc + pad * 2 + vh * 0.035);
+    const cssW = Math.ceil(doorW);
+    const wR = probe.measureText('Atelier').width;
+
+    parts.forEach((pt, side) => {
+      const cv = pt.canvas;
+      const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+      cv.width = W; cv.height = H;
+      cv.style.width = cssW + 'px';
+      cv.style.height = cssH + 'px';
+      const yBase = (cssH - (vh - baseline)) * dpr;
+      // 1. letter mask
+      const m = document.createElement('canvas');
+      m.width = W; m.height = H;
+      const mc = m.getContext('2d');
+      mc.fillStyle = '#fff';
+      mc.font = `400 ${fs * dpr}px ${fam}`;
+      mc.textBaseline = 'alphabetic';
+      if (side === 0) {
+        const x0 = doorW * 0.062 * dpr;
+        const s = (cap * dpr) / 148;
+        mc.save();
+        mc.translate(x0 - 12 * s, yBase - 162 * s);
+        mc.scale(s, s);
+        ARCH_PATHS.forEach((p) => mc.fill(p));
+        mc.restore();
+        mc.fillText('Soraia', x0 + cap * dpr + fs * 0.13 * dpr, yBase);
+      } else {
+        const xEnd = doorW * 0.905 * dpr;
+        mc.fillText('Atelier', xEnd - wR * dpr, yBase);
+      }
+      const md = mc.getImageData(0, 0, W, H).data;
+      const M = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) M[i] = md[i * 4 + 3] / 255;
+      // 2. soft height field (pressed into thick cotton paper)
+      const r = Math.max(1, Math.round(1.25 * dpr));
+      const Hf = boxBlur(Float32Array.from(M), W, H, r);
+      // 3. light from the upper left: dark top-left walls, lit bottom-right walls, shadowed floor under the lip
+      const out = mc.createImageData(W, H);
+      const o = out.data;
+      const lx = -0.70, ly = -0.70;
+      const k = Math.round(2.4 * dpr);
+      const gain = 2.2 * r * 1.7;
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const i = y * W + x;
+          const gx = (Hf[i + 1] - Hf[i - 1]) * 0.5;
+          const gy = (Hf[i + W] - Hf[i - W]) * 0.5;
+          const sh = clamp((gx * lx + gy * ly) * gain, -1, 1); // <0 dark wall, >0 lit wall
+          const m0 = M[i];
+          const xo = x - k, yo = y - k;
+          const lip = xo >= 0 && yo >= 0 ? M[yo * W + xo] : 0;
+          const occ = m0 * (1 - lip);
+          const dark = Math.max(0, -sh) * 0.46 + occ * 0.16 + m0 * 0.06;
+          const lite = Math.max(0, sh) * 0.58;
+          const j = i * 4;
+          if (dark >= lite) {
+            o[j] = 58; o[j + 1] = 36; o[j + 2] = 22; o[j + 3] = Math.round(clamp(dark - lite, 0, 1) * 255);
+          } else {
+            o[j] = 255; o[j + 1] = 251; o[j + 2] = 243; o[j + 3] = Math.round(clamp(lite - dark, 0, 1) * 255);
+          }
+        }
+      }
+      cv.getContext('2d').putImageData(out, 0, 0);
+    });
+    debossDone = true;
+  }
+
+  // ── readiness ─────────────────────────────────────────────────────────────
+  let fontsReady = false;
+  const fontGate = document.fonts && document.fonts.load
+    ? Promise.race([
+        Promise.all([document.fonts.load("400 100px 'Instrument Serif'"), document.fonts.load('500 14px Inter'), document.fonts.load('600 14px Inter')]).then(() => document.fonts.ready),
+        new Promise((res) => setTimeout(res, 5000)),
+      ])
+    : Promise.resolve();
+  fontGate.then(() => { fontsReady = true; layout(); if (isCapture) renderAtTime(lastSeek); });
+
+  function imagesReady() {
+    return Array.from(document.images).every((im) => im.complete && im.naturalWidth > 0);
+  }
+  window.__ready = () => fontsReady && debossDone && imagesReady();
+
+  // ── state applied to the DOM ──────────────────────────────────────────────
+  const LIGHT = [-0.45, 0.30, 0.84]; // toward the key light (x right, y up, z to viewer)
+  const LN = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2]);
+  const L = LIGHT.map((v) => v / LN);
+
+  function apply(p, bayLight, glowV) {
+    const light = (bayLight[0] + bayLight[1] + bayLight[2] + bayLight[3]) / 4;
+    const theta = p * thetaMax;
+    const s = Math.sin(theta), c = Math.cos(theta);
+    doorL.style.transform = `rotateY(${(-theta).toFixed(5)}rad)`;
+    doorR.style.transform = `rotateY(${theta.toFixed(5)}rad)`;
+
+    // Lambert against the key light, with ambient so the dark side never goes muddy
+    const n0 = L[2];
+    const lamL = (L[0] * -s + L[2] * c) / n0;
+    const lamR = (L[0] * s + L[2] * c) / n0;
+    const amb = 0.64;
+    [lamL, lamR].forEach((lam, i) => {
+      const I = amb + (1 - amb) * lam;
+      const pt = parts[i];
+      pt.dark.style.opacity = clamp((1 - I) * 1.05, 0, 0.5).toFixed(4);
+      pt.bright.style.opacity = clamp((I - 1) * 1.5, 0, 0.3).toFixed(4);
+      const open = clamp(p, 0, 1.2);
+      pt.fall.style.opacity = (smoothstep(0, 1, open) * (i === 0 ? 0.85 : 1)).toFixed(4);
+      pt.hinge.style.opacity = smoothstep(0, 0.6, open).toFixed(4);
+      pt.seam.style.opacity = clamp(1 - open * 8, 0, 1).toFixed(3);
+      // sheen glides across the paper while the door turns
+      const sx = lerp(-38, 30, smoothstep(0, 1.05, open));
+      pt.sheen.style.transform = `translate3d(${(i === 0 ? sx : -sx).toFixed(2)}%, 0, 0)`;
+      pt.sheen.style.opacity = (Math.sin(clamp(open, 0, 1) * Math.PI) * (i === 0 ? 0.11 : 0.07)).toFixed(4);
+      pt.warm.style.opacity = (light * 0.95).toFixed(4);
+      pt.rim.style.opacity = (light * 0.85).toFixed(4);
+    });
+
+    // niche: gap edges in viewport space
+    const g = Math.max(0, gapHalf(theta));
+    const cx = vw / 2;
+    const cabLeft = cx - intW / 2;
+    castL.style.transform = `translate3d(${(cx - g - cabLeft - 2).toFixed(2)}px,0,0)`;
+    castR.style.transform = `translate3d(${(cx + g - cabLeft - 118).toFixed(2)}px,0,0)`;
+    const opn = clamp(p, 0, 1);
+    bayDims.forEach((el, i) => { el.style.opacity = (0.86 * (1 - clamp(bayLight[i], 0, 1))).toFixed(4); });
+    intInner.style.transform = `scale(${(1.045 - 0.045 * easeOutCubic(opn)).toFixed(5)})`;
+    glows.forEach((el, i) => { el.style.opacity = (glowV[i] * clamp(bayLight[i], 0, 1)).toFixed(4); });
+
+    // cream nav over the dark niche, dark nav over paper
+    const nr = navRect;
+    if (g > 0.5 && nr.width > 0) {
+      const cl = clamp(cx - g - nr.left, 0, nr.width);
+      const cr = clamp(nr.right - (cx + g), 0, nr.width);
+      navCream.style.clipPath = `inset(0 ${cr.toFixed(2)}px 0 ${cl.toFixed(2)}px)`;
+    } else {
+      navCream.style.clipPath = 'inset(0 50% 0 50%)';
+    }
+    return g;
+  }
+
+  // ── springs (same constants live and in capture) ──────────────────────────
+  const DOOR_W = 7.0, DOOR_Z = 0.88;   // heavy door: slow, a whisper of overshoot
+  const LIGHT_W = 7.0;                 // LED fade, critically damped
+  const GLOW_W = 9.0;
+  function springStep(x, v, target, w, z, dt) {
+    const a = w * w * (target - x) - 2 * z * w * v;
+    v += a * dt;
+    x += v * dt;
+    return [x, v];
+  }
+  const LED_DELAY = 0.06, LED_STAGGER = 0.12; // strips wake top to bottom once the doors part
+  function makeState() { return { p: 0, pv: 0, ot: 0, l: [0, 0, 0, 0], lv: [0, 0, 0, 0], g: [0, 0, 0, 0], gv: [0, 0, 0, 0] }; }
+  function stepState(st, doorTarget, bay, dt) {
+    [st.p, st.pv] = springStep(st.p, st.pv, doorTarget, DOOR_W, DOOR_Z, dt);
+    st.ot = doorTarget > 0.5 && st.p > 0.14 ? st.ot + dt : 0;
+    for (let i = 0; i < 4; i++) {
+      const on = st.ot > LED_DELAY + i * LED_STAGGER ? 1 : 0;
+      [st.l[i], st.lv[i]] = springStep(st.l[i], st.lv[i], on, on ? LIGHT_W : LIGHT_W * 1.6, 1, dt);
+    }
+    for (let i = 0; i < 4; i++) {
+      [st.g[i], st.gv[i]] = springStep(st.g[i], st.gv[i], bay === i ? 1 : 0, GLOW_W, 1, dt);
+    }
+  }
+
+  // which compartment is under a viewport point (only through the opening)
+  function bayAt(x, y, g) {
+    if (Math.abs(x - vw / 2) > g) return -1;
+    const yy = y - imgBox.y;
+    for (let i = 0; i < 4; i++) {
+      const a = BAYS[i][0] * imgBox.h - 10, b = (BAYS[i][1] + 0.02) * imgBox.h;
+      if (yy >= a && yy < b + (i < 3 ? (BAYS[i + 1][0] - BAYS[i][1] - 0.02) * imgBox.h : 30)) return i;
+    }
+    return -1;
+  }
+
+  // ── RECORDING MODE: scripted cursor + targets as pure functions of t ──────
+  function capturePath(t) {
+    const cx = vw / 2;
+    const pullX = cx + pullInset + 2, pullY = vh * 0.52 + pullH * 0.08;
+    // closed-door position of the "Materials" link (doors are closed when the cursor gets there)
+    const linkX = linkPos.x + linkPos.w * 0.42;
+    const linkY = linkPos.y + linkPos.h * 0.55;
+    const K = [
+      [0.00, vw * 0.655, vh * 0.765],
+      [0.62, pullX, pullY],
+      [1.05, pullX + 6, pullY - 4],
+      [1.62, cx - 6, vh * 0.16],
+      [2.32, cx + 10, vh * 0.385],
+      [3.02, cx - 4, vh * 0.625],
+      [3.70, cx + 8, vh * 0.845],
+      [4.34, vw * 0.665, vh * 0.60],
+      [5.30, linkX, linkY],
+      [6.25, linkX + 4, linkY + 2],
+      [7.40, vw * 0.79, vh * 0.60],
+    ];
+    let i = 0;
+    while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+    const [t0, x0, y0] = K[i], [t1, x1, y1] = K[i + 1];
+    const u = easeInOutCubic((t - t0) / (t1 - t0));
+    // gentle arc so the glide never looks robotic
+    const arc = Math.sin(u * Math.PI) * Math.min(18, Math.hypot(x1 - x0, y1 - y0) * 0.06);
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+    return { x: lerp(x0, x1, u) + (-dy / len) * arc, y: lerp(y0, y1, u) + (dx / len) * arc };
+  }
+  const OPEN_AT = 0.52, CLOSE_AT = 4.36;
+  function captureDoorTarget(t) { return t >= OPEN_AT && t < CLOSE_AT ? 1 : 0; }
+
+  const CAP_DT = 1 / 240;
+  function simulate(t) {
+    const st = makeState();
+    const n = Math.round(t / CAP_DT);
+    for (let k = 0; k < n; k++) {
+      const tt = k * CAP_DT;
+      const cur = capturePath(tt);
+      const g = gapHalf(clamp(st.p, 0, 1.2) * thetaMax);
+      stepState(st, captureDoorTarget(tt), bayAt(cur.x, cur.y, g - 8), CAP_DT);
+    }
+    return st;
+  }
+
+  let lastSeek = 0;
+  function renderAtTime(t) {
+    t = clamp(Number(t) || 0, 0, 12);
+    lastSeek = t;
+    const st = simulate(t);
+    apply(st.p, st.l, st.g);
+    const cur = capturePath(t);
+    cursorEl.style.transform = `translate3d(${(cur.x - 7.4).toFixed(2)}px, ${(cur.y - 4.7).toFixed(2)}px, 0)`;
+    // link hover underline (only once the doors are home)
+    const hov = t > 5.22 && t < 6.45 ? smoothstep(5.22, 5.56, t) * (1 - smoothstep(6.15, 6.45, t)) : 0;
+    linkMaterials.classList.toggle('is-hover', hov > 0.02);
+    linkMaterials.querySelector('.ul').style.transform = `scaleX(${easeOutCubic(hov).toFixed(4)})`;
+  }
+
+  let manual = false;
+  window.__seek = (t) => { manual = true; renderAtTime(t); };
+
+  // ── live mode ─────────────────────────────────────────────────────────────
+  const live = makeState();
+  let ptr = { x: -1, y: -1, inside: false };
+  let pinned = false;       // opened by a click/tap: stays open
+  let suppress = false;     // closed by a click: ignore hover until the pointer leaves
+  let leaveAt = -1;
+  let hoverOpen = false;
+
+  function pointerZone(x, y, g) {
+    if (y < 64) return false;
+    const dx = Math.abs(x - vw / 2);
+    if (g > 4) return dx < g + pullInset + pullW + 16;
+    const py = vh * 0.52;
+    return dx < pullInset + pullW + 18 && Math.abs(y - py) < pullH * 0.62;
+  }
+
+  function onMove(e) {
+    if (manual || e.pointerType === 'touch') return;
+    ptr = { x: e.clientX, y: e.clientY, inside: true };
+  }
+  addEventListener('pointermove', onMove, { passive: true });
+  document.addEventListener('pointerleave', () => { ptr.inside = false; });
+  addEventListener('blur', () => { ptr.inside = false; });
+
+  // hover opens; a click (or tap) pins the doors open; a click on pinned doors closes them
+  function toggleDoors() {
+    if (manual) return;
+    if (pinned) { pinned = false; hoverOpen = false; suppress = true; }
+    else { pinned = true; suppress = false; }
+  }
+  parts.forEach((pt) => pt.pull.addEventListener('click', (e) => { e.stopPropagation(); toggleDoors(); }));
+  doors.forEach((d) => d.addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    toggleDoors();
+  }));
+  addEventListener('keydown', (e) => {
+    if (manual) return;
+    if ((e.code === 'Space' || e.code === 'Enter') && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    if (e.code === 'Space') { e.preventDefault(); toggleDoors(); }
+    if (e.code === 'Escape') { pinned = false; hoverOpen = false; suppress = true; }
+  });
+  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+  let lastNow = 0;
+  let applied = '';
+  function tick(now) {
+    if (manual) return;
+    const dt = lastNow ? Math.min((now - lastNow) / 1000, 1 / 20) : 1 / 60;
+    lastNow = now;
+    const g = gapHalf(clamp(live.p, 0, 1.2) * thetaMax);
+    const inZone = ptr.inside && pointerZone(ptr.x, ptr.y, g);
+    if (inZone) { leaveAt = -1; if (!suppress) hoverOpen = true; }
+    else {
+      suppress = false;
+      if (hoverOpen) { if (leaveAt < 0) leaveAt = now; if (now - leaveAt > 260) hoverOpen = false; }
+    }
+    const target = pinned || hoverOpen ? 1 : 0;
+    const bay = ptr.inside ? bayAt(ptr.x, ptr.y, g - 8) : -1;
+    const n = Math.max(1, Math.round(dt / (1 / 240)));
+    for (let k = 0; k < n; k++) stepState(live, target, bay, dt / n);
+    const key = [live.p, ...live.l, ...live.g].map((v) => v.toFixed(4)).join();
+    if (key !== applied) { apply(live.p, live.l, live.g); applied = key; }
+    requestAnimationFrame(tick);
+  }
+
+  // ── boot ──────────────────────────────────────────────────────────────────
+  layout();
+  let rz = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => { layout(); applied = ''; if (manual || isCapture) renderAtTime(lastSeek); });
+  });
+  if (isCapture) renderAtTime(0);
+  else { apply(0, [0, 0, 0, 0], [0, 0, 0, 0]); requestAnimationFrame(tick); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Halden, The Strata</title>
+<link rel="icon" href="data:," />
+<link rel="preload" as="image" href="./assets/s0.webp" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #12161B; }
+  body {
+    min-height: 100%; background: #12161B; color: #EEF0F2;
+    font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* scroll length: each of the four pours takes 90vh of scroll */
+  .track { height: calc(100vh + 4 * 90vh); }
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  /* sharp first paint before JS: the empty glass as a cover image */
+  .poster { position: absolute; inset: 0; background: #12161B url(./assets/s0.webp) center / cover no-repeat; }
+  canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 32px 6vw 0;
+  }
+  .brand { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-variation-settings: 'opsz' 48; font-size: 26px; letter-spacing: -.01em; }
+  nav { display: flex; gap: 34px; }
+  nav a { color: rgba(238, 240, 242, .6); text-decoration: none; font-size: 13.5px; letter-spacing: .01em; transition: color .25s; }
+  nav a:hover { color: #EEF0F2; }
+  nav a.cta { color: #EEF0F2; padding-bottom: 3px; border-bottom: 1px solid rgba(238, 240, 242, .4); }
+
+  .copy {
+    position: fixed; left: 6vw; top: 50%; transform: translateY(-50%); z-index: 4; width: min(31vw, 420px);
+  }
+  .copy h1 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 400; font-variation-settings: 'opsz' 144;
+    font-size: clamp(56px, 6.6vw, 104px); line-height: .92; letter-spacing: -.025em;
+  }
+  .copy p { margin-top: 28px; font-size: 15px; line-height: 1.6; color: rgba(238, 240, 242, .62); max-width: 33ch; }
+  .buy { display: flex; align-items: baseline; gap: 26px; margin-top: 30px; }
+  .price { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .buy a { color: #EEF0F2; text-decoration: none; font-size: 14px; padding-bottom: 4px; border-bottom: 1px solid rgba(238, 240, 242, .4); }
+
+  .foot { position: fixed; bottom: 30px; z-index: 4; font-size: 12.5px; color: rgba(238, 240, 242, .46); letter-spacing: .01em; }
+  .foot.l { left: 6vw; }
+  .foot.r { right: 6vw; }
+
+  /* hairline labels beside the glass */
+  .lbl { position: fixed; left: 0; top: 0; z-index: 4; display: flex; align-items: center; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+  .lbl .ln { height: 1px; background: rgba(238, 240, 242, .34); transform-origin: left center; }
+  .lbl .dot { width: 3px; height: 3px; border-radius: 50%; background: #EEF0F2; margin-left: -1px; }
+  .lbl .tx { margin-left: 14px; white-space: nowrap; }
+  .lbl b { display: block; font-weight: 500; font-size: 14.5px; letter-spacing: .005em; }
+  .lbl s { display: block; text-decoration: none; margin-top: 3px; font-size: 12.5px; color: rgba(238, 240, 242, .52); }
+
+  #capCursor { position: fixed; left: 0; top: 0; z-index: 60; width: 22px; height: 22px; pointer-events: none; display: none; will-change: transform; }
+  body.is-capture #capCursor { display: block; }
+  #capCursor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+
+  @media (max-width: 860px) {
+    .copy { top: auto; bottom: 70px; transform: none; width: 60vw; }
+    .copy p, nav a:not(.cta) { display: none; }
+    .lbl .tx b { font-size: 12.5px; } .lbl s { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="track"></div>
+<div class="stage">
+  <div class="poster" id="poster"></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<header>
+  <div class="brand">Halden</div>
+  <nav><a href="#">Drinks</a><a href="#">Beans</a><a href="#">Visit</a><a href="#" class="cta">Order ahead</a></nav>
+</header>
+
+<section class="copy">
+  <h1>The Strata</h1>
+  <p>An iced coffee poured in five layers, heaviest first and never stirred: burnt caramel, oat milk, eighteen-hour cold brew, brown-sugar cream and cold foam. Every sip goes through all five.</p>
+  <div class="buy"><span class="price">€ 6.40</span><a href="#">Order for pickup</a></div>
+</section>
+
+<div class="foot l" id="hint">Scroll to pour. Hover the glass to tilt it.</div>
+<div class="foot r">Halden Coffee Bar, Hafenkante 12</div>
+
+<div id="labels"></div>
+
+<div id="capCursor"><svg viewBox="0 0 22 22"><path d="M3 2l14.5 10.3-6.4.9 3.6 6.9-2.6 1.3-3.6-6.9L3.5 19z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+
+<script>
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeInOut = (x) => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const DT = 1 / 60, DEG = Math.PI / 180;
+
+/* ---------- image space: everything is placed in the 1920x1080 frame of the photographs ---------- */
+const IW = 1920, IH = 1080;
+const STILLS = ['s0', 's2', 's4', 's6', 's7'];              // settled states between pours
+const POURS = [84, 64, 56, 34];                              // frames per pour clip
+const VID = { x: 570, y: 0, w: 780, h: 1080 };               // where the 520x720 pour frames sit
+const G = { x: 600, y: 40, w: 720, h: 1040 };                // the glass layer that tilts
+const GLASS = { l: 793, r: 1127, top: 198, base: 958, cx: 960 };
+const CAV = { l: 810, r: 1110, floor: 858 };                 // inside of the glass
+// liquid top and the caramel line for each settled state (null = empty)
+const LEVEL = [null, { top: 645, yb: 780 }, { top: 465, yb: 775 }, { top: 295, yb: 760 }, { top: 295, yb: 760 }];
+// layers: name, detail, band centre y, pour index + progress where it is settled, page tint
+const LAYERS = [
+  { n: 'Burnt caramel', d: '20 ml with sea salt',        y: 815, k: 0, u: 0.42, tint: '#C46A24' },
+  { n: 'Oat milk', d: '90 ml, poured cold',          y: 705, k: 0, u: 0.96, tint: '#B8B4AC' },
+  { n: 'Cold brew over clear ice', d: '80 ml, steeped 18 hours', y: 556, k: 1, u: 0.95, tint: '#8A4218' },
+  { n: 'Brown-sugar cream', d: '30 ml, whipped to ribbon', y: 428, k: 2, u: 0.93, tint: '#B98656' },
+  { n: 'Cold foam', d: '40 ml of aerated oat milk',          y: 342, k: 2, u: 0.97, tint: '#8EA2B6' },
+  { n: 'Cassia quill', d: 'split by hand',             y: 128, x: 1146, k: 3, u: 0.62, tint: null },
+];
+
+/* ---------- assets ---------- */
+let loadedFrames = 0;
+const imgs = {}, frames = POURS.map(n => new Array(n));
+function loadImg(src) {
+  return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im)); im.onerror = () => res(null); im.src = src; });
+}
+const firstPaint = loadImg('./assets/s0.webp').then(im => { imgs.s0 = im; });
+const allStills = firstPaint.then(() => Promise.all(STILLS.slice(1).map(s => loadImg(`./assets/${s}.webp`).then(im => { imgs[s] = im; }))));
+const allFrames = allStills.then(() => Promise.all(POURS.flatMap((n, k) =>
+  Array.from({ length: n }, (_, j) => loadImg(`./assets/pour/t${k + 1}/${String(j).padStart(3, '0')}.webp`).then(im => { frames[k][j] = im; loadedFrames++; })))));
+
+/* ---------- canvas + layout ---------- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const gc = document.createElement('canvas'), gx = gc.getContext('2d');      // glass layer
+const mc = document.createElement('canvas'), mx = mc.getContext('2d');      // its feather mask
+let W = 0, H = 0, DPR = 1, C = 1, OX = 0, OY = 0, K = 1;
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  C = Math.max(W / IW, H / IH); OX = (W - IW * C) / 2; OY = (H - IH * C) / 2; K = C * DPR;
+  gc.width = mc.width = Math.ceil(G.w * K); gc.height = mc.height = Math.ceil(G.h * K);
+  // feather the glass layer's edges (60 image px) so it melts into the photograph when it tilts
+  const f = 60 * K, w = mc.width, h = mc.height;
+  mx.clearRect(0, 0, w, h); mx.globalCompositeOperation = 'source-over';
+  let g = mx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(f / w, '#000'); g.addColorStop(1 - f / w, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  mx.fillStyle = g; mx.fillRect(0, 0, w, h);
+  mx.globalCompositeOperation = 'destination-in';
+  g = mx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(f / h, '#000'); g.addColorStop(1, '#000');
+  mx.fillStyle = g; mx.fillRect(0, 0, w, h);
+  mx.globalCompositeOperation = 'source-over';
+}
+const toScreen = (x, y) => [OX + x * C, OY + y * C];
+
+/* ---------- labels ---------- */
+const labelsEl = document.getElementById('labels');
+const labelEls = LAYERS.map(L => {
+  const el = document.createElement('div'); el.className = 'lbl';
+  el.innerHTML = `<span class="dot"></span><span class="ln"></span><span class="tx"><b>${L.n}</b><s>${L.d}</s></span>`;
+  labelsEl.appendChild(el); return { el, ln: el.querySelector('.ln') };
+});
+
+/* ---------- state ---------- */
+// P runs 0..4: pour k plays while P goes k -> k+1, resting on a sharp still at every whole number.
+function newState() { return { P: 0, a: 0, av: 0, phi: 0, phiv: 0 }; }
+const K_TILT = 70, Z_TILT = 0.62, W_SLOSH = 2 * Math.PI * 1.25, Z_SLOSH = 0.12, KAPPA = 1.15, MAX_TILT = 4.2 * DEG;
+function stepState(s, inp) {
+  // P chases the scroll target: pours play forward at 0.75 per second, drain back at 1.6
+  const d = inp.Pt - s.P;
+  s.P += d > 0 ? Math.min(d, 0.75 * DT) : Math.max(d, -1.6 * DT);
+  // glass tilts toward the pointer while it hovers the glass (spring)
+  const acc = K_TILT * (inp.tilt - s.a) - 2 * Z_TILT * Math.sqrt(K_TILT) * s.av;
+  s.av += acc * DT; s.a += s.av * DT;
+  // the liquid surface lags and sloshes (damped pendulum driven by the glass's angular acceleration)
+  const pacc = -W_SLOSH * W_SLOSH * s.phi - 2 * Z_SLOSH * W_SLOSH * s.phiv + KAPPA * acc;
+  s.phiv += pacc * DT; s.phi += s.phiv * DT;
+}
+function tiltTarget(px, py) {
+  const [l, t] = toScreen(GLASS.l - 20, 110), [r, b] = toScreen(GLASS.r + 20, GLASS.base + 10);
+  if (px < l || px > r || py < t || py > b) return 0;
+  const cx = (l + r) / 2, half = (r - l) / 2;
+  const n = clamp((px - cx) / half, -1, 1);
+  return Math.sign(n) * Math.pow(Math.abs(n), 0.7) * MAX_TILT;
+}
+
+/* ---------- draw ---------- */
+function stillFor(i) { return imgs[STILLS[i]] || imgs.s0; }
+function levelAt(P) {
+  const k = Math.min(3, Math.floor(P)), u = P - k;
+  const A = LEVEL[k], B = LEVEL[k + 1];
+  if (!A && !B) return null;
+  if (!A) return u > 0.3 ? { top: lerp(CAV.floor, B.top, smooth(0.3, 1, u)), yb: B.yb } : null;
+  return { top: lerp(A.top, B.top, smooth(0.15, 1, u)), yb: lerp(A.yb, B.yb, u) };
+}
+function paintGlassLayer(P) {
+  // the photograph (sharp still), then the pour frames on top while a pour plays
+  gx.setTransform(K, 0, 0, K, -G.x * K, -G.y * K);
+  gx.globalCompositeOperation = 'source-over'; gx.globalAlpha = 1;
+  const k = Math.min(3, Math.floor(P)), u = P - k;
+  gx.drawImage(stillFor(u > 0.999 ? k + 1 : k), 0, 0, IW, IH);
+  if (u > 0.0005 && u < 0.999) {
+    const n = POURS[k], f = u * (n - 1), a = Math.floor(f), w = f - a;
+    const A = frames[k][a], B = frames[k][Math.min(n - 1, a + 1)];
+    const va = smooth(0, 0.025, u);
+    if (A) { gx.globalAlpha = va; gx.drawImage(A, VID.x, VID.y, VID.w, VID.h); }
+    if (B && w > 0.01) { gx.globalAlpha = va * w; gx.drawImage(B, VID.x, VID.y, VID.w, VID.h); }
+    if (!A) { gx.globalAlpha = smooth(0.2, 0.9, u); gx.drawImage(stillFor(k + 1), 0, 0, IW, IH); } // frames not loaded yet
+    gx.globalAlpha = 1;
+  }
+  gx.setTransform(1, 0, 0, 1, 0, 0);
+  gx.globalCompositeOperation = 'destination-in'; gx.drawImage(mc, 0, 0);
+  gx.globalCompositeOperation = 'source-over';
+}
+function tintAt(P) {
+  // the page takes the colour of the newest settled layer
+  let col = null, amt = 0;
+  for (const L of LAYERS) { if (!L.tint) continue; const p = L.k + L.u; if (P >= p - 0.25) { col = L.tint; amt = smooth(p - 0.25, p + 0.05, P); } }
+  return { col, amt };
+}
+let lastTint = null;
+function draw(s) {
+  const P = s.P, k = Math.min(3, Math.floor(P)), u = P - k;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#12161B'; ctx.fillRect(0, 0, W, H);
+  const base = stillFor(u > 0.999 ? k + 1 : (u < 0.0005 ? k : k));
+  ctx.drawImage(base, OX, OY, IW * C, IH * C);
+
+  const tilted = Math.abs(s.a) > 0.0004 || Math.abs(s.phi) > 0.0004;
+  const pouring = u > 0.0005 && u < 0.999;
+  if (tilted || pouring) {
+    paintGlassLayer(P);
+    // rotate the glass about the corner of its foot that stays on the table
+    const px = s.a >= 0 ? GLASS.r - 6 : GLASS.l + 6, py = GLASS.base;
+    ctx.setTransform(K, 0, 0, K, OX * DPR, OY * DPR);
+    ctx.translate(px, py); ctx.rotate(s.a); ctx.translate(-px, -py);
+    ctx.drawImage(gc, G.x, G.y, G.w, G.h);
+    // keep the layers level: shift each thin column of the liquid by the slope of the world horizon
+    const lv = levelAt(P), rel = s.a - s.phi;
+    if (lv && Math.abs(rel) > 0.0004) {
+      const slope = -Math.tan(rel), y0 = lv.top - 26, yb = Math.min(lv.yb, CAV.floor - 30);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(CAV.l, y0 - 48); ctx.lineTo(CAV.r, y0 - 48); ctx.lineTo(CAV.r - 3, CAV.floor); ctx.lineTo(CAV.l + 3, CAV.floor); ctx.closePath(); ctx.clip();
+      const sw = 2;
+      for (let x = CAV.l; x < CAV.r; x += sw) {
+        const dy = slope * (x + sw / 2 - GLASS.cx);
+        const sx = (x - G.x) * K, sW = sw * K + 0.5;
+        // empty glass just above the surface: the shift fades in over 48 px so there is no seam
+        for (let b = 0; b < 4; b++) {
+          const ya = y0 - 48 + b * 12, f = (b + 0.5) / 4;
+          ctx.drawImage(gc, sx, (ya - G.y) * K, sW, 12 * K, x, ya + dy * f, sw + 0.3, 12.4);
+        }
+        // upper liquid: shifted as a block (every interface stays level)
+        ctx.drawImage(gc, sx, (y0 - G.y) * K, sW, (yb - y0) * K, x, y0 + dy, sw + 0.3, yb - y0);
+        // bottom layer: stretched so it still meets the floor of the glass
+        ctx.drawImage(gc, sx, (yb - G.y) * K, sW, (CAV.floor - yb) * K, x, yb + dy, sw + 0.3, CAV.floor - yb - dy);
+      }
+      ctx.restore();
+    }
+  }
+  // page tint, kept off the glass itself
+  const t = tintAt(P);
+  if (t.col && t.amt > 0.002) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'color';
+    const [gl] = toScreen(GLASS.l - 40, 0), [gr] = toScreen(GLASS.r + 40, 0);
+    const g = ctx.createLinearGradient(0, 0, W, 0), a = 0.28 * t.amt;
+    const rgba = (al) => { const c = parseInt(t.col.slice(1), 16); return `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${al})`; };
+    g.addColorStop(0, rgba(a)); g.addColorStop(clamp((gl - 170) / W, 0, 1), rgba(a)); g.addColorStop(clamp(gl / W, 0, 1), rgba(a * 0.12));
+    g.addColorStop(clamp(gr / W, 0, 1), rgba(a * 0.12)); g.addColorStop(clamp((gr + 170) / W, 0, 1), rgba(a)); g.addColorStop(1, rgba(a));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  drawLabels(s);
+}
+function rot(x, y, s) {
+  const px = s.a >= 0 ? GLASS.r - 6 : GLASS.l + 6, py = GLASS.base, c = Math.cos(s.a), sn = Math.sin(s.a);
+  const dx = x - px, dy = y - py; return [px + dx * c - dy * sn, py + dx * sn + dy * c];
+}
+function drawLabels(s) {
+  const [colX] = toScreen(GLASS.r + 150, 0);
+  const lv = levelAt(s.P), slope = -Math.tan(s.a - s.phi);
+  LAYERS.forEach((L, i) => {
+    const p = L.k + L.u, vis = smooth(p - 0.04, p + 0.12, s.P);
+    const { el, ln } = labelEls[i];
+    el.style.opacity = vis.toFixed(3);
+    if (vis <= 0) return;
+    // anchor on the outside of the right wall, at the band's height (follows tilt and liquid level)
+    const ax = L.x || GLASS.r + 4, ay = L.y + (L.x ? 0 : slope * (GLASS.r - GLASS.cx));
+    const [rx, ry] = rot(ax, ay, s), [sx, sy] = toScreen(rx, ry);
+    const len = Math.max(24, colX - sx - 12);
+    el.style.transform = `translate3d(${(sx + 10).toFixed(2)}px, ${(sy - 0.5).toFixed(2)}px, 0) translateY(-50%)`;
+    ln.style.width = len.toFixed(1) + 'px';
+    ln.style.transform = `scaleX(${easeOut(vis).toFixed(3)})`;
+    el.querySelector('.tx').style.transform = `translateX(${((1 - easeOut(vis)) * -10).toFixed(2)}px)`;
+  });
+  document.getElementById('hint').style.opacity = (1 - smooth(0.05, 0.4, s.P) * 0.55).toFixed(3);
+}
+
+/* ---------- capture timeline (7 s) ---------- */
+const capCursor = document.getElementById('capCursor');
+// pours driven by scroll: P keyframes (time, P)
+const PK = [[0, 0], [0.12, 0], [1.8, 1], [1.88, 1], [2.92, 2], [3.12, 2], [4.3, 3], [4.36, 3], [5.05, 4], [7, 4]];
+function capP(t) {
+  let i = 0; while (i < PK.length - 2 && t >= PK[i + 1][0]) i++;
+  const [ta, a] = PK[i], [tb, b] = PK[i + 1];
+  const x = clamp((t - ta) / (tb - ta), 0, 1);
+  return lerp(a, b, b > a ? (x < 0.12 ? x * x / 0.24 : x - 0.06) / 0.94 : x);   // quick ease in, then steady pour
+}
+function capCursorXY(t) {
+  const [gl, gt] = toScreen(GLASS.l, 0), [gr] = toScreen(GLASS.r, 0), cx = (gl + gr) / 2, [, cy] = toScreen(0, 520);
+  const K2 = [
+    [0.0, [W * 0.80, H * 0.70]], [1.8, [W * 0.81, H * 0.715]], [3.3, [W * 0.80, H * 0.705]], [5.05, [W * 0.815, H * 0.72]],
+    [5.55, [cx + (gr - gl) * 0.42, cy + 30]], [6.3, [cx - (gr - gl) * 0.40, cy + 10]], [6.75, [cx - (gr - gl) * 0.95, cy + 70]], [7.0, [cx - (gr - gl) * 1.15, cy + 90]],
+  ];
+  let i = 0; while (i < K2.length - 2 && t >= K2[i + 1][0]) i++;
+  const [ta, a] = K2[i], [tb, b] = K2[i + 1], x = easeInOut((t - ta) / (tb - ta));
+  return [lerp(a[0], b[0], x), lerp(a[1], b[1], x) + Math.sin(clamp(x, 0, 1) * Math.PI) * -10];
+}
+function capPress(t) {   // little wheel nudges while scrolling
+  let p = 0;
+  for (const te of [0.15, 0.6, 1.05, 1.9, 2.35, 3.15, 3.6, 4.05, 4.4, 4.75]) { const d = t - te; if (d > 0 && d < 0.16) p = Math.max(p, Math.sin(d / 0.16 * Math.PI)); }
+  return p;
+}
+const capStates = [];
+function capStateAt(f) {
+  if (!capStates.length) capStates.push(newState());
+  while (capStates.length <= f) {
+    const i = capStates.length - 1, s = { ...capStates[i] }, t = i / 60, [x, y] = capCursorXY(t);
+    stepState(s, { Pt: capP(t), tilt: tiltTarget(x, y) });
+    s.P = capP((i + 1) / 60);        // the demo scrubs P exactly
+    capStates.push(s);
+  }
+  return capStates[f];
+}
+let ready = false;
+window.__ready = () => ready;
+window.__seek = (t) => {
+  const f = Math.max(0, Math.round(t * 60)), s = capStateAt(f);
+  const scrollMax = document.documentElement.scrollHeight - innerHeight;
+  window.scrollTo(0, Math.min(scrollMax, s.P * 0.9 * innerHeight));
+  draw(s);
+  const [x, y] = capCursorXY(f / 60);
+  capCursor.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(1 - capPress(f / 60) * 0.14).toFixed(3)})`;
+};
+
+/* ---------- live ---------- */
+function startLive() {
+  const st = newState(); let ptr = { x: -1e4, y: -1e4 };
+  addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; });
+  addEventListener('pointerdown', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; });
+  document.documentElement.addEventListener('pointerleave', () => { ptr.x = ptr.y = -1e4; });
+  addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') ptr.x = ptr.y = -1e4; });
+  document.querySelectorAll('a[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+  let prev = performance.now() / 1000, acc = 0, lastKey = '';
+  function frame() {
+    const now = performance.now() / 1000; acc = Math.min(acc + now - prev, 0.25); prev = now;
+    const Pt = clamp(scrollY / (0.9 * innerHeight), 0, 4);
+    while (acc >= DT) { stepState(st, { Pt, tilt: tiltTarget(ptr.x, ptr.y) }); acc -= DT; }
+    // repaint only when something moved (idle page costs nothing)
+    const key = `${st.P.toFixed(4)}|${st.a.toFixed(5)}|${st.phi.toFixed(5)}|${W}x${H}|${loadedFrames}`;
+    if (key !== lastKey) { draw(st); lastKey = key; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- boot ---------- */
+layout();
+addEventListener('resize', layout);
+firstPaint.then(() => {
+  draw(newState());
+  document.getElementById('poster').style.display = 'none';
+  if (!IS_CAPTURE) startLive();
+});
+Promise.all([allFrames, document.fonts.ready]).then(() => {
+  if (IS_CAPTURE) { capStateAt(420); window.__seek(0); }
+  ready = true;
+});
+</script>
+</body>
+</html>

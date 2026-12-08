@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Verdant — Floral Scramble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0D4FA8; color: #FFFFFF;
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .sky-bg {
+    position: fixed; inset: 0; z-index: 1;
+    background:
+      linear-gradient(180deg, rgba(6, 40, 104, 0.30) 0%, rgba(12, 70, 160, 0.08) 42%, rgba(0, 0, 0, 0) 64%),
+      url('./assets/sky_meadow.jpg') center bottom / cover no-repeat;
+  }
+  .topbar {
+    position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+    z-index: 25; width: min(580px, 90vw);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(8, 36, 76, 0.28);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    border-radius: 999px; padding: 8px 10px 8px 22px;
+    color: #FFFFFF;
+  }
+  .brand { font-family: 'Instrument Serif', Georgia, serif; font-size: 20px; letter-spacing: 0.01em; }
+  .nav-mid { display: flex; gap: 22px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.94); }
+  .nav-cta {
+    background: #FFFFFF; color: #122E1A; font-weight: 600; font-size: 11.5px;
+    padding: 8px 16px; border-radius: 999px; border: none; cursor: pointer;
+  }
+
+  /* Two WebGL planes: #back sits behind the headline (far meadow + flowers peeking behind the type),
+     #front sits in front of it (mid-ground flowers, petals, blurred foreground stems and grass). */
+  #back, #front { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #back { z-index: 2; }
+  #front { z-index: 6; }
+
+  .ground-shade {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 22%; z-index: 7; pointer-events: none;
+    background: linear-gradient(180deg, rgba(14, 40, 10, 0) 0%, rgba(14, 40, 10, 0.22) 60%, rgba(8, 26, 6, 0.42) 100%);
+  }
+
+  .hero-copy {
+    position: fixed; left: 50%; top: 34.5%; transform: translate(-50%, -50%);
+    z-index: 4; text-align: center; pointer-events: auto;
+    width: min(760px, 88vw);
+  }
+  .hero-copy h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(50px, 5.8vw, 86px);
+    font-weight: 400; line-height: 0.96; letter-spacing: -0.02em;
+    color: #FFFFFF;
+    text-shadow: 0 4px 26px rgba(6, 42, 96, 0.50), 0 1px 4px rgba(6, 36, 82, 0.34);
+  }
+  .hero-cta {
+    margin-top: 24px; display: inline-flex; align-items: center; gap: 8px;
+    background: #FFFFFF; color: #122E1A; font-size: 13.5px; font-weight: 600;
+    padding: 13px 26px; border-radius: 999px; border: none; cursor: pointer;
+    box-shadow: 0 14px 32px rgba(6, 44, 92, 0.30);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hero-cta:hover { transform: translateY(-2px) scale(1.03); }
+
+  #fakeCursor {
+    position: fixed; left: 0; top: 0; width: 40px; height: 40px;
+    pointer-events: none; z-index: 40; display: none;
+    transform: translate(-4px, -4px);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.42));
+  }
+</style>
+</head>
+<body>
+<div class="sky-bg"></div>
+
+<header class="topbar">
+  <div class="brand">Verdant</div>
+  <div class="nav-mid">
+    <span>Seed Mixes</span>
+    <span>Rooftops</span>
+    <span>Field Notes</span>
+  </div>
+  <button class="nav-cta">Order Pack</button>
+</header>
+
+<canvas id="back"></canvas>
+
+<main class="hero-copy">
+  <h1 id="headline">Your city roof would<br>rather be a meadow.</h1>
+  <button class="hero-cta" id="burstBtn">Explore the seed</button>
+</main>
+
+<canvas id="front"></canvas>
+<div class="ground-shade"></div>
+
+<svg id="fakeCursor" viewBox="0 0 32 32" fill="none">
+  <path d="M5 3.5L26 16.5L16.5 18.8L12.2 27.5L5 3.5Z" fill="#0B0C0E" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const isCapture = params.has('capture');
+  const isQA = params.has('qa');
+  const fakeCursor = document.getElementById('fakeCursor');
+  if (isCapture) fakeCursor.style.display = 'block';
+
+  // ---------------------------------------------------------------------------------------------
+  // Assets: photoreal cut-outs, each split offline into a bendable stem sprite and a head sprite.
+  // Coordinates are image pixels: root = stem base, pivot = where the head sits on the stem,
+  // head = head sprite rect, hc = head centre (spin axis).
+  // ---------------------------------------------------------------------------------------------
+  const META = {"cosmos":{"w":512,"h":1000,"root":[252.5,988.0],"pivot":[243.5,249.6],"head":[1,0,389,345],"hc":[189.5,167.5]},"daisy":{"w":378,"h":1000,"root":[201.2,988.0],"pivot":[218.5,177.5],"head":[1,1,369,227],"hc":[181.1,117.0]},"poppy":{"w":514,"h":1000,"root":[254.0,988.0],"pivot":[242.8,239.4],"head":[5,1,374,318],"hc":[183.2,153.4]},"cornflower":{"w":368,"h":1000,"root":[129.3,988.0],"pivot":[145.0,218.4],"head":[48,0,319,242],"hc":[209.1,126.5]},"rudbeckia":{"w":448,"h":1000,"root":[235.5,988.0],"pivot":[211.0,190.0],"head":[1,1,415,313],"hc":[194.8,139.7]},"echinacea":{"w":507,"h":1000,"root":[259.1,988.0],"pivot":[233.0,153.3],"head":[1,2,370,303],"hc":[175.7,132.5]},"calpoppy":{"w":542,"h":1000,"root":[282.6,988.0],"pivot":[257.5,297.8],"head":[1,1,387,304],"hc":[201.4,145.9]},"buttercup":{"w":492,"h":1000,"root":[246.7,988.0],"pivot":[252.2,189.9],"head":[104,1,256,205],"hc":[227.8,105.5]},"scabious":{"w":447,"h":1000,"root":[229.1,988.0],"pivot":[243.4,190.5],"head":[48,0,329,266],"hc":[210.3,136.9]},"grass1":{"w":659,"h":1000,"root":[313.3,988.0],"pivot":[313.3,0.0]},"grass2":{"w":661,"h":1000,"root":[324.7,988.0],"pivot":[324.7,0.0]},"wcosmos":{"w":513,"h":1000,"root":[253.7,988.0],"pivot":[227.5,240.6],"head":[1,1,348,343],"hc":[164.5,165.7]},"bell":{"w":360,"h":1000,"root":[210.3,988.0],"pivot":[233.1,226.9],"head":[2,1,293,281],"hc":[153.5,143.7]},"aster":{"w":412,"h":1000,"root":[264.6,988.0],"pivot":[222.3,214.6],"head":[1,1,356,301],"hc":[176.8,146.7]}};
+
+  const PETAL_FILES = [
+    ['petal01', 'pink'], ['petal02', 'pink'], ['petal03', 'pink'],
+    ['petal04', 'white'], ['petal05', 'white'], ['petal06', 'white'],
+    ['petal07', 'red'], ['petal08', 'red'], ['petal09', 'orange'], ['petal10', 'orange'],
+    ['petal11', 'gold'], ['petal12', 'gold'],
+  ];
+  // species -> [petal kind, tint rgb]
+  const PETAL_OF = {
+    cosmos: ['pink', [1, 1, 1]], wcosmos: ['white', [1, 0.97, 0.97]], daisy: ['white', [1, 1, 1]],
+    poppy: ['red', [1, 1, 1]], calpoppy: ['orange', [1, 1, 1]], rudbeckia: ['gold', [1, 1, 1]],
+    buttercup: ['gold', [1, 1.04, 0.8]], echinacea: ['pink', [0.92, 0.74, 0.96]],
+    cornflower: ['white', [0.34, 0.5, 1.0]], bell: ['white', [0.58, 0.46, 0.98]],
+    aster: ['white', [0.66, 0.54, 0.96]], scabious: ['white', [0.8, 0.7, 0.98]],
+  };
+
+  // ---------------------------------------------------------------------------------------------
+  // The meadow, laid out on a 1440x900 design frame (x scales with width, sizes with height).
+  // r = stem root, p = resting head pivot, hw = head width (or ht = grass height), all design px.
+  // plane: 'back' = behind the headline, 'front' = in front. depth: 0 far, 1 mid, 2 near (blurred).
+  // tilt = resting head tilt on the stem (rad), turn = resting head turn (1 = facing, <1 = turned).
+  // ---------------------------------------------------------------------------------------------
+  const SPEC = [
+    // far: small blooms in the photographed grass, hazed, behind everything
+    { sp: 'daisy',      plane: 'back', depth: 0, r: [70, 700],   p: [64, 612],   hw: 30, tilt: 0.25 },
+    { sp: 'buttercup',  plane: 'back', depth: 0, r: [150, 730],  p: [158, 652],  hw: 24, tilt: -0.2 },
+    { sp: 'cosmos',     plane: 'back', depth: 0, r: [232, 660],  p: [226, 572],  hw: 32, tilt: 0.1 },
+    { sp: 'rudbeckia',  plane: 'back', depth: 0, r: [372, 770],  p: [364, 684],  hw: 36, tilt: -0.15 },
+    { sp: 'cornflower', plane: 'back', depth: 0, r: [482, 708],  p: [490, 622],  hw: 28, tilt: 0.2 },
+    { sp: 'aster',      plane: 'back', depth: 0, r: [566, 650],  p: [560, 586],  hw: 26, tilt: -0.1 },
+    { sp: 'daisy',      plane: 'back', depth: 0, r: [640, 752],  p: [650, 662],  hw: 32, tilt: -0.3 },
+    { sp: 'bell',       plane: 'back', depth: 0, r: [734, 654],  p: [740, 594],  hw: 24, tilt: 0.15 },
+    { sp: 'buttercup',  plane: 'back', depth: 0, r: [812, 712],  p: [806, 640],  hw: 24, tilt: 0.25 },
+    { sp: 'scabious',   plane: 'back', depth: 0, r: [906, 664],  p: [914, 594],  hw: 28, tilt: -0.2 },
+    { sp: 'wcosmos',    plane: 'back', depth: 0, r: [1012, 708], p: [1004, 620], hw: 32, tilt: 0.1 },
+    { sp: 'poppy',      plane: 'back', depth: 0, r: [1092, 652], p: [1100, 578], hw: 30, tilt: -0.15 },
+    { sp: 'cornflower', plane: 'back', depth: 0, r: [1150, 770], p: [1160, 680], hw: 32, tilt: -0.1 },
+    { sp: 'daisy',      plane: 'back', depth: 0, r: [1240, 626], p: [1234, 552], hw: 26, tilt: 0.3 },
+    { sp: 'echinacea',  plane: 'back', depth: 0, r: [1330, 696], p: [1340, 606], hw: 32, tilt: 0.05 },
+    { sp: 'calpoppy',   plane: 'back', depth: 0, r: [1410, 652], p: [1402, 580], hw: 28, tilt: 0.2 },
+
+    // mid, behind the type: two blooms peeking up from behind the middle of the words
+    { sp: 'scabious',   plane: 'back', depth: 1, r: [640, 1010], p: [652, 318],  hw: 74, tilt: -0.25, turn: 0.92 },
+    { sp: 'calpoppy',   plane: 'back', depth: 1, r: [842, 1010], p: [820, 262],  hw: 84, tilt: 0.3 },
+
+    // mid, in front: sharp blooms framing the headline and filling the meadow under it
+    { sp: 'bell',       plane: 'front', depth: 1, r: [300, 1010], p: [262, 128],  hw: 72, tilt: 0.2 },
+    { sp: 'cosmos',     plane: 'front', depth: 1, r: [250, 980],  p: [196, 228],  hw: 122, tilt: -0.1 },
+    { sp: 'echinacea',  plane: 'front', depth: 1, r: [366, 1000], p: [318, 344],  hw: 100, tilt: 0.15, turn: 0.9 },
+    { sp: 'daisy',      plane: 'front', depth: 1, r: [118, 1000], p: [80, 420],   hw: 112, tilt: -0.2 },
+    { sp: 'poppy',      plane: 'front', depth: 1, r: [178, 1060], p: [142, 566],  hw: 124, tilt: 0.25 },
+    { sp: 'daisy',      plane: 'front', depth: 1, r: [440, 1000], p: [418, 612],  hw: 96, tilt: 0.35 },
+    { sp: 'wcosmos',    plane: 'front', depth: 1, r: [566, 1030], p: [548, 474],  hw: 112, tilt: 0.1 },
+    { sp: 'buttercup',  plane: 'front', depth: 1, r: [700, 1000], p: [690, 566],  hw: 78, tilt: -0.3 },
+    { sp: 'scabious',   plane: 'front', depth: 1, r: [482, 1010], p: [472, 522],  hw: 76, tilt: 0.2, turn: 0.9 },
+    { sp: 'aster',      plane: 'front', depth: 1, r: [630, 1010], p: [618, 644],  hw: 84, tilt: -0.15 },
+    { sp: 'bell',       plane: 'front', depth: 1, r: [810, 1000], p: [800, 556],  hw: 62, tilt: 0.25 },
+    { sp: 'daisy',      plane: 'front', depth: 1, r: [1252, 1000], p: [1238, 660], hw: 92, tilt: -0.25 },
+    { sp: 'rudbeckia',  plane: 'front', depth: 1, r: [786, 1070], p: [772, 690],  hw: 116, tilt: 0.1 },
+    { sp: 'poppy',      plane: 'front', depth: 1, r: [870, 1030], p: [880, 478],  hw: 108, tilt: -0.15, turn: 0.88 },
+    { sp: 'cornflower', plane: 'front', depth: 1, r: [984, 1000], p: [994, 566],  hw: 84, tilt: 0.2 },
+    { sp: 'aster',      plane: 'front', depth: 1, r: [1066, 1010], p: [1094, 346], hw: 100, tilt: -0.2 },
+    { sp: 'cosmos',     plane: 'front', depth: 1, r: [1150, 1010], p: [1142, 604], hw: 100, tilt: 0.3, turn: 0.86 },
+    { sp: 'rudbeckia',  plane: 'front', depth: 1, r: [1186, 990],  p: [1218, 214], hw: 120, tilt: -0.1 },
+    { sp: 'calpoppy',   plane: 'front', depth: 1, r: [1290, 1050], p: [1302, 520], hw: 124, tilt: -0.2 },
+    { sp: 'cornflower', plane: 'front', depth: 1, r: [1332, 1000], p: [1344, 304], hw: 86, tilt: 0.1 },
+    { sp: 'scabious',   plane: 'front', depth: 1, r: [1404, 1010], p: [1398, 150], hw: 80, tilt: -0.15 },
+
+    // mid grass, sharp, crossing in front of the mid-ground stems
+    { sp: 'grass1', plane: 'front', depth: 1, r: [372, 985],  ht: 360, shade: 0.92 },
+    { sp: 'grass2', plane: 'front', depth: 1, r: [600, 995],  ht: 320, shade: 0.92 },
+    { sp: 'grass1', plane: 'front', depth: 1, r: [770, 1000], ht: 300, shade: 0.92 },
+    { sp: 'grass1', plane: 'front', depth: 1, r: [912, 985],  ht: 350, shade: 0.92 },
+    { sp: 'grass2', plane: 'front', depth: 1, r: [1120, 990], ht: 330, shade: 0.92 },
+
+    // near: big out-of-focus blooms along the bottom edges
+    { sp: 'poppy',    plane: 'front', depth: 2, r: [70, 1300],   p: [96, 770],   hw: 270, tilt: 0.2, blur: 9 },
+    { sp: 'calpoppy', plane: 'front', depth: 2, r: [330, 1260],  p: [300, 905],  hw: 230, tilt: -0.25, blur: 8 },
+    { sp: 'cosmos',   plane: 'front', depth: 2, r: [1400, 1300], p: [1362, 730], hw: 290, tilt: -0.15, blur: 10 },
+    { sp: 'daisy',    plane: 'front', depth: 2, r: [1170, 1200], p: [1196, 892], hw: 240, tilt: 0.3, blur: 8 },
+
+    // near grass blades in front of everything (soft, a touch shadowed)
+    { sp: 'grass2', plane: 'front', depth: 2, r: [-20, 985],  ht: 620, blur: 7, shade: 0.78 },
+    { sp: 'grass1', plane: 'front', depth: 2, r: [250, 1010], ht: 470, blur: 6, shade: 0.8 },
+    { sp: 'grass2', plane: 'front', depth: 2, r: [560, 1010], ht: 330, blur: 5, shade: 0.82 },
+    { sp: 'grass1', plane: 'front', depth: 2, r: [1020, 1010], ht: 350, blur: 5, shade: 0.82 },
+    { sp: 'grass2', plane: 'front', depth: 2, r: [1262, 1000], ht: 500, blur: 6, shade: 0.8 },
+    { sp: 'grass1', plane: 'front', depth: 2, r: [1470, 985], ht: 620, blur: 7, shade: 0.78 },
+  ];
+
+  // ---------------------------------------------------------------------------------------------
+  // Utilities
+  // ---------------------------------------------------------------------------------------------
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  function mulberry32(a) {
+    return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const TAU = Math.PI * 2;
+
+  // ---------------------------------------------------------------------------------------------
+  // Image loading
+  // ---------------------------------------------------------------------------------------------
+  const images = {};
+  function loadImg(name, src) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { images[name] = im; res(im); });
+      im.onerror = rej;
+      im.src = src;
+    });
+  }
+  const loads = [];
+  for (const k of Object.keys(META)) {
+    loads.push(loadImg(k + '_stem', `./assets/meadow/${k}_stem.webp`));
+    if (META[k].head) loads.push(loadImg(k + '_head', `./assets/meadow/${k}_head.webp`));
+  }
+  for (const [n] of PETAL_FILES) loads.push(loadImg(n, `./assets/meadow/${n}.webp`));
+
+  // Out-of-focus foreground: merge stem + head into one sprite and blur it once at load time.
+  const blurCache = new Map();
+  function blurredSprite(sp, blurTex) {
+    const key = sp + '@' + blurTex.toFixed(1);
+    if (blurCache.has(key)) return blurCache.get(key);
+    const m = META[sp];
+    const k = 0.5; // half resolution is plenty once blurred
+    const pad = Math.ceil(blurTex * 2.6);
+    const c = document.createElement('canvas');
+    c.width = Math.ceil((m.w + pad * 2) * k); c.height = Math.ceil((m.h + pad * 2) * k);
+    const g = c.getContext('2d');
+    const tmp = document.createElement('canvas'); tmp.width = m.w; tmp.height = m.h;
+    const tg = tmp.getContext('2d');
+    tg.drawImage(images[sp + '_stem'], 0, 0);
+    if (m.head) tg.drawImage(images[sp + '_head'], m.head[0], m.head[1]);
+    g.filter = `blur(${(blurTex * k).toFixed(2)}px)`;
+    g.drawImage(tmp, pad * k, pad * k, m.w * k, m.h * k);
+    const meta = {
+      w: c.width, h: c.height,
+      root: [(m.root[0] + pad) * k, (m.root[1] + pad) * k],
+      pivot: [(m.pivot[0] + pad) * k, (m.pivot[1] + pad) * k],
+      hwImg: (m.head ? m.head[2] : m.w) * k,
+    };
+    const out = { canvas: c, meta };
+    blurCache.set(key, out);
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // WebGL2 sprite renderer (one per plane)
+  // ---------------------------------------------------------------------------------------------
+  const VS = `#version 300 es
+  in vec2 aPos; in vec3 aUV;
+  uniform vec2 uRes;
+  out vec2 vUV; out float vFade;
+  void main(){ vUV = aUV.xy; vFade = aUV.z; vec2 p = aPos / uRes * 2.0 - 1.0; gl_Position = vec4(p.x, -p.y, 0.0, 1.0); }`;
+  const FS = `#version 300 es
+  precision mediump float;
+  in vec2 vUV; in float vFade;
+  uniform sampler2D uTex; uniform vec3 uTint; uniform float uHaze; uniform vec3 uHazeCol;
+  uniform float uBias; uniform float uAlpha;
+  out vec4 o;
+  void main(){
+    vec4 c = texture(uTex, vUV, uBias);
+    c.rgb *= uTint;
+    c.rgb = mix(c.rgb, uHazeCol * c.a, uHaze);
+    o = c * (uAlpha * vFade);
+  }`;
+
+  function makeRenderer(canvas) {
+    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: true, preserveDrawingBuffer: isQA });
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aUV');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const U = {};
+    for (const n of ['uRes', 'uTex', 'uTint', 'uHaze', 'uHazeCol', 'uBias', 'uAlpha']) U[n] = gl.getUniformLocation(prog, n);
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8);
+    gl.useProgram(prog);
+    gl.uniform1i(U.uTex, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const texCache = new Map();
+    function tex(src) {
+      let t = texCache.get(src);
+      if (t) return t;
+      t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      texCache.set(src, t);
+      return t;
+    }
+    let data = new Float32Array(1 << 16), n = 0;
+    const batches = [];
+    function begin() { n = 0; batches.length = 0; }
+    function ensure(k) { if (n + k > data.length) { const d = new Float32Array(Math.max(data.length * 2, n + k)); d.set(data); data = d; } }
+    function vert(x, y, u, v, f) { data[n++] = x; data[n++] = y; data[n++] = u; data[n++] = v; data[n++] = f; }
+    // a strip of `count` vertices pushed with vert(); state = {src, tint, haze, bias, alpha}
+    function strip(state, pushFn, count) {
+      ensure(count * 5);
+      const first = n / 5;
+      pushFn(vert);
+      batches.push({ ...state, first, count: n / 5 - first });
+    }
+    function flush(W, H, DPR, hazeCol) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n), gl.DYNAMIC_DRAW);
+      gl.uniform2f(U.uRes, W, H);
+      gl.uniform3fv(U.uHazeCol, hazeCol);
+      let lastTex = null;
+      for (const b of batches) {
+        const t = tex(b.src);
+        if (t !== lastTex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); lastTex = t; }
+        gl.uniform3fv(U.uTint, b.tint);
+        gl.uniform1f(U.uHaze, b.haze);
+        gl.uniform1f(U.uBias, b.bias);
+        gl.uniform1f(U.uAlpha, b.alpha);
+        gl.drawArrays(gl.TRIANGLE_STRIP, b.first, b.count);
+      }
+    }
+    return { gl, canvas, tex, begin, strip, flush };
+  }
+
+  const backR = makeRenderer(document.getElementById('back'));
+  const frontR = makeRenderer(document.getElementById('front'));
+  const HAZE_COL = [0.56, 0.68, 0.66];
+
+  // ---------------------------------------------------------------------------------------------
+  // Flower model: a stem bent by two modes (A from the root, B whip near the head) plus a head that
+  // hinges, spins about its own centre, turns (squash) and pops off on a spring when hit.
+  // ---------------------------------------------------------------------------------------------
+  let W = 0, H = 0, DPR = 1;
+  const flowers = [];
+  let ready = false;
+
+  function buildFlowers() {
+    flowers.length = 0;
+    SPEC.forEach((s, i) => {
+      const isGrass = s.sp.startsWith('grass');
+      const base = META[s.sp];
+      const f = {
+        i, spec: s, sp: s.sp, isGrass, plane: s.plane, depth: s.depth,
+        blur: s.blur || 0, tilt: s.tilt || 0, turn0: s.turn || 1,
+        seed: 1000 + i * 7919, rng: null,
+        // dynamic state
+        A: 0, vA: 0, B: 0, vB: 0, Hg: 0, vHg: 0, S: 0, vS: 0, sTarget: 0, T: 0, vT: 0,
+        ox: 0, oy: 0, vox: 0, voy: 0, P: 0, vP: 0,
+        hitAcc: 0, lastBurst: -9, bursts: 0,
+        prevHead: null, headVel: [0, 0],
+        meta: base, src: null, headSrc: null,
+      };
+      f.phase = (i * 2.399963) % TAU;
+      f.phase2 = (i * 1.7137) % TAU;
+      flowers.push(f);
+    });
+  }
+
+  function prepareSources() {
+    for (const f of flowers) {
+      if (f.blur > 0) {
+        f.blurNeeded = true; // resolved in layout (blur in texture px depends on scale)
+      } else {
+        f.src = images[f.sp + '_stem'];
+        f.headSrc = f.meta.head ? images[f.sp + '_head'] : null;
+        f.m = { ...f.meta, hwImg: f.meta.head ? f.meta.head[2] : f.meta.w };
+      }
+    }
+  }
+
+  // pose of the spine: returns {x, y, phi} at arc length s (in screen px), for given bend params
+  // phi(u) = K (2u - u^2) + B u^2, u = s / Lb, constant past Lb.
+  function phiAt(f, s, K, B) {
+    const u = s >= f.Lb ? 1 : s / f.Lb;
+    return K * (2 * u - u * u) + B * u * u;
+  }
+  function spinePoint(f, sEnd, K, B, steps) {
+    let x = 0, y = 0;
+    const n = steps || 18;
+    const ds = sEnd / n;
+    for (let k = 0; k < n; k++) {
+      const ph = phiAt(f, (k + 0.5) * ds, K, B);
+      x += Math.sin(ph) * ds; y -= Math.cos(ph) * ds;
+    }
+    return { x, y, phi: phiAt(f, sEnd, K, B) };
+  }
+  // screen position of an image point (ix, iy) of the sprite for bend params
+  function imagePoint(f, ix, iy, K, B) {
+    const m = f.m;
+    const s = f.E + (m.root[1] - iy) * f.scale;
+    const d = (ix - m.root[0]) * f.scale;
+    const sp = spinePoint(f, Math.min(s, f.Lb), K, B, 18);
+    let x = sp.x, y = sp.y;
+    const ph = sp.phi;
+    if (s > f.Lb) { x += Math.sin(ph) * (s - f.Lb); y -= Math.cos(ph) * (s - f.Lb); }
+    return { x: f.rx + x + d * Math.cos(ph), y: f.ry + y + d * Math.sin(ph), phi: ph };
+  }
+
+  function layoutFlower(f) {
+    const s = f.spec;
+    const kx = W / 1440, ky = H / 900;
+    f.rx = s.r[0] * kx; f.ry = s.r[1] * ky;
+    if (f.blur > 0) {
+      const base = f.meta;
+      const hwImg = base.head ? base.head[2] : base.w;
+      const scale0 = f.isGrass ? (s.ht * ky) / base.root[1] : (s.hw * ky) / hwImg;
+      const bs = blurredSprite(f.sp, (f.blur * ky) / scale0);
+      f.src = bs.canvas; f.headSrc = null; f.m = { ...bs.meta };
+    }
+    const m = f.m;
+    if (f.isGrass) {
+      f.scale = (s.ht * ky) / (m.root[1] - (m.pivot ? m.pivot[1] : 0));
+      f.E = 0; f.Li = m.root[1] * f.scale; f.Lb = f.Li; f.c = 0;
+      f.headPx = 60 * ky;
+    } else {
+      f.scale = (s.hw * ky) / m.hwImg;
+      f.headPx = s.hw * ky;
+      f.Li = (m.root[1] - m.pivot[1]) * f.scale;
+      const tx = s.p[0] * kx, ty = s.p[1] * ky;
+      // solve extension E and rest curvature c so the head pivot lands on (tx, ty)
+      let E = Math.max(0, Math.hypot(tx - f.rx, ty - f.ry) - f.Li), c = 0;
+      for (let it = 0; it < 40; it++) {
+        f.E = E; f.Lb = E + f.Li; f.c = c;
+        const p = imagePoint(f, m.pivot[0], m.pivot[1], c, 0);
+        const ex = tx - p.x, ey = ty - p.y;
+        c += (ex / f.Lb) * 0.9;
+        E = Math.max(0, E - ey * 0.9);
+      }
+      f.E = E; f.Lb = E + f.Li; f.c = c;
+    }
+    // rows along the spine: extension rows, then image rows
+    const rows = [];
+    const nE = f.E > 1 ? Math.max(2, Math.ceil(f.E / 28)) : 0;
+    for (let k = 0; k < nE; k++) rows.push({ s: (f.E * k) / nE, v: m.root[1] / m.h });
+    const nI = 26;
+    for (let k = 0; k <= nI; k++) {
+      const iy = m.root[1] * (1 - k / nI);
+      rows.push({ s: f.E + (m.root[1] - iy) * f.scale, v: iy / m.h });
+    }
+    f.rows = rows;
+    const totalS = rows[rows.length - 1].s;
+    // stems fade out where they enter the grass (far blooms), or just below the frame edge
+    f.fadeLen = f.depth === 0 ? Math.min(totalS * 0.42, 70 * ky) : 26 * ky;
+    f.dL = (0 - m.root[0]) * f.scale; f.dR = (m.w - m.root[0]) * f.scale;
+    // dynamics tuning by size: big things move slower
+    const size = f.isGrass ? s.ht * 0.35 : s.hw;
+    const slow = Math.pow(100 / size, 0.28);
+    f.wA = 9.5 * slow; f.wB = 15 * slow;
+    f.windAmp = f.isGrass ? 0.045 : (f.depth === 0 ? 0.05 : f.depth === 2 ? 0.02 : 0.028);
+    f.reach = f.isGrass ? 80 * ky : (80 * ky + f.headPx * 0.8);
+    f.haze = f.depth === 0 ? 0.2 : 0;
+    f.bias = f.depth === 0 ? 0.35 : 0;
+    f.alpha = 1;
+    const sh = s.shade || 1;
+    f.tint = [sh, sh, sh * 0.96];
+    f.rng = mulberry32(f.seed);
+  }
+
+  // breeze periods divide the 4 s capture loop, so the last frame flows back into the first
+  const WF1 = TAU / 4, WF2 = TAU / 2;
+  function windTarget(f, t) {
+    const x = f.rx / Math.max(W, 1);
+    const w = Math.sin(t * WF1 + x * 3.1 + f.phase) * 0.7 + Math.sin(t * WF2 + f.phase2) * 0.3;
+    return w * f.windAmp;
+  }
+  function windTargetVel(f, t) {
+    const x = f.rx / Math.max(W, 1);
+    return (Math.cos(t * WF1 + x * 3.1 + f.phase) * 0.7 * WF1 + Math.cos(t * WF2 + f.phase2) * 0.3 * WF2) * f.windAmp;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Petals
+  // ---------------------------------------------------------------------------------------------
+  const petals = [];
+  const PETAL_BY_KIND = {};
+  for (const [n, k] of PETAL_FILES) (PETAL_BY_KIND[k] = PETAL_BY_KIND[k] || []).push(n);
+
+  function emitPetals(f, count, sigma, m, hx, hy) {
+    const [kind, tint] = PETAL_OF[f.sp] || ['white', [1, 1, 1]];
+    const list = PETAL_BY_KIND[kind];
+    const r = f.rng;
+    const sizeBase = f.headPx * (f.depth === 0 ? 0.4 : 0.27);
+    for (let k = 0; k < count; k++) {
+      const name = list[Math.floor(r() * list.length) % list.length];
+      const im = images[name];
+      const ang = -Math.PI / 2 + sigma * 0.75 + (r() - 0.5) * 2.4;
+      const sp = (150 + 300 * r()) * (0.55 + 0.45 * m) * (f.depth === 0 ? 0.5 : 1);
+      const len = sizeBase * (0.75 + 0.5 * r());
+      petals.push({
+        x: hx + (r() - 0.5) * f.headPx * 0.4, y: hy + (r() - 0.5) * f.headPx * 0.3,
+        vx: Math.cos(ang) * sp + f.headVel[0] * 0.35, vy: Math.sin(ang) * sp + f.headVel[1] * 0.25,
+        rot: r() * TAU, vrot: (r() - 0.5) * 9,
+        flip: r() * TAU, vflip: (4 + r() * 6) * (r() < 0.5 ? -1 : 1),
+        sway: 20 + r() * 45, swayF: 2.5 + r() * 3.5, swayP: r() * TAU,
+        w: len * (im.naturalWidth / im.naturalHeight), h: len,
+        src: im, tint, age: 0, life: 2.1 + r() * 0.7,
+      });
+    }
+  }
+
+  function stepPetals(dt) {
+    for (let k = petals.length - 1; k >= 0; k--) {
+      const p = petals[k];
+      p.age += dt;
+      if (p.age > p.life || p.y > H + 60) { petals.splice(k, 1); continue; }
+      const drag = 1.7;
+      p.vy += (300 - p.vy * drag) * dt;
+      p.vx += (-p.vx * drag * 0.8) * dt;
+      // the air parts around the first/last letters of each line: petals swerve past them
+      for (const g of petalGuards) {
+        const e = Math.max(p.w, p.h) * 0.7 + 22;
+        if (p.x > g.x0 - e && p.x < g.x1 + e && p.y > g.y0 - e && p.y < g.y1 + e) {
+          const cx = (g.x0 + g.x1) / 2;
+          p.vx += (p.x < cx ? -1 : 1) * 5200 * dt;
+          p.vy *= Math.exp(-3 * dt);
+        }
+      }
+      p.x += (p.vx + Math.sin(p.age * p.swayF + p.swayP) * p.sway) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      p.flip += p.vflip * dt;
+      p.vrot *= Math.exp(-0.6 * dt);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Headline guard: the first and last letter of each line stay clear of front-plane blooms.
+  // ---------------------------------------------------------------------------------------------
+  let guards = [], petalGuards = [];
+  function measureGuards() {
+    guards = [];
+    const h1 = document.getElementById('headline');
+    const tw = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = tw.nextNode())) {
+      const t = node.textContent;
+      if (!t.trim()) continue;
+      const rect = (a, b) => { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); return r.getBoundingClientRect(); };
+      const lineR = rect(0, t.length);
+      const capTop = lineR.top + lineR.height * 0.14, capBot = lineR.bottom - lineR.height * 0.12;
+      const first = rect(0, 1);
+      let lastI = t.length - 1; while (lastI > 0 && /[.,!?]/.test(t[lastI])) lastI--;
+      const last = rect(lastI, t.length);
+      for (const r of [first, last]) guards.push({ x0: r.left - 10, x1: r.right + 10, y0: capTop - 8, y1: capBot + 8 });
+    }
+    // petals also steer around (and pass behind) the call-to-action button
+    const b = document.getElementById('burstBtn').getBoundingClientRect();
+    petalGuards = guards.concat([{ x0: b.left - 4, x1: b.right + 4, y0: b.top - 4, y1: b.bottom + 4 }]);
+  }
+  function overlapsGuard(x0, y0, x1, y1, list) {
+    for (const g of list || guards) if (x1 > g.x0 && x0 < g.x1 && y1 > g.y0 && y0 < g.y1) return g;
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Simulation step (deterministic for a given cursor track)
+  // ---------------------------------------------------------------------------------------------
+  let simT = 0;
+  function headCentre(f, K, B) {
+    const m = f.m;
+    if (f.isGrass) { const p = imagePoint(f, m.root[0], m.root[1] * 0.25, K, B); return [p.x, p.y]; }
+    const pv = imagePoint(f, m.pivot[0], m.pivot[1], K, B);
+    const th = pv.phi + f.Hg + f.tilt;
+    const cx = (m.hc ? m.hc[0] - m.pivot[0] : 0) * f.scale, cy = (m.hc ? m.hc[1] - m.pivot[1] : -40) * f.scale;
+    return [pv.x + f.ox + cx * Math.cos(th) - cy * Math.sin(th), pv.y + f.oy + cx * Math.sin(th) + cy * Math.cos(th)];
+  }
+
+  function burst(f, sigma, m) {
+    const r = f.rng;
+    f.lastBurst = simT; f.bursts++;
+    if (!f.isGrass && f.depth < 2) {
+      const turns = m > 0.72 && f.depth > 0 ? 2 : 1;
+      f.sTarget = Math.round(f.S / TAU) * TAU + sigma * TAU * turns;
+      f.vS += sigma * (12 + 6 * r()) * m;
+      f.vT += (r() < 0.5 ? -1 : 1) * (7 + 5 * r()) * m;
+      const kick = (f.depth === 0 ? 150 : 380 + 200 * r()) * m;
+      f.vox += sigma * kick * 0.8; f.voy -= kick * 0.55;
+      f.vP += 3.2 * m;
+      const [hx, hy] = headCentre(f, f.c + f.A, f.B);
+      const n = f.depth === 0 ? 1 + Math.round(r() * 2 * m) : Math.round((6 + r() * 4) * m);
+      emitPetals(f, n, sigma, m, hx, hy);
+    }
+  }
+
+  function stepSim(dt, cx, cy, cvx, cvy, active) {
+    simT += dt;
+    const speed = Math.hypot(cvx, cvy);
+    for (const f of flowers) {
+      const K0 = f.c + f.A;
+      // --- cursor contact: push the stem along the sweep and away from the cursor
+      let push = 0;
+      if (active && speed > 30) {
+        const m = f.m;
+        let mid;
+        if (f.isGrass) mid = imagePoint(f, m.root[0], m.root[1] * 0.55, K0, f.B);
+        else {
+          // a point on the stem 38% of the way up from the true root (inside the extension if any)
+          const sLow = f.Lb * 0.38;
+          const sp = spinePoint(f, sLow, K0, f.B, 10);
+          mid = { x: f.rx + sp.x, y: f.ry + sp.y };
+        }
+        const hc = headCentre(f, K0, f.B);
+        // distance from cursor to segment mid -> head
+        const sx = hc[0] - mid.x, sy = hc[1] - mid.y;
+        const l2 = sx * sx + sy * sy || 1;
+        const u = clamp(((cx - mid.x) * sx + (cy - mid.y) * sy) / l2, 0, 1);
+        const qx = mid.x + sx * u, qy = mid.y + sy * u;
+        const dist = Math.hypot(cx - qx, cy - qy);
+        if (dist < f.reach) {
+          const w = (1 - dist / f.reach) ** 2 * (f.isGrass ? 1 : 0.45 + 0.55 * u);
+          const radial = Math.sign(hc[0] - cx) || 1;
+          const drive = cvx * 0.85 + radial * speed * 0.35;
+          push = (0.03 * drive * Math.min(speed, 2600) * w) / Math.max(f.Lb, 60) * (f.isGrass ? 1.4 : 1) * (f.depth === 2 ? 0.45 : 1);
+        }
+      }
+      // --- guard: mid/near heads (in front of or right behind the type) stay off the first/last letters
+      let guardPush = 0;
+      if (f.depth >= 1 && !f.isGrass && guards.length) {
+        // look slightly ahead so the bloom turns away before it reaches the letter
+        const hc = headCentre(f, K0 + f.vA * 0.06, f.B + f.vB * 0.06);
+        const rr = f.headPx * 0.55;
+        const g = overlapsGuard(hc[0] - rr + f.vox * 0.06, hc[1] - rr, hc[0] + rr + f.vox * 0.06, hc[1] + rr);
+        if (g) {
+          const dir = hc[0] < (g.x0 + g.x1) / 2 ? -1 : 1;
+          guardPush = dir * 420;
+          if (f.vA * dir < 0) f.vA *= 0.6;
+          if (f.vB * dir < 0) f.vB *= 0.6;
+          if (f.vox * dir < 0) f.vox *= 0.5;
+        }
+      }
+      // --- stem modes
+      const wt = windTarget(f, simT);
+      const aA = -f.wA * f.wA * (f.A - wt) - 2 * 0.22 * f.wA * (f.vA - windTargetVel(f, simT)) + push + guardPush;
+      const aB = -f.wB * f.wB * f.B - 2 * 0.26 * f.wB * f.vB - 0.3 * aA + push * 1.2;
+      f.vA += aA * dt; f.vB += aB * dt;
+      f.A += f.vA * dt; f.B += f.vB * dt;
+      if (Math.abs(f.A) > 1.05) { f.A = Math.sign(f.A) * 1.05; f.vA *= -0.3; }
+      if (Math.abs(f.B) > 0.95) { f.B = Math.sign(f.B) * 0.95; f.vB *= -0.3; }
+      // --- burst trigger: accumulated hit strength from a fast pass
+      f.hitAcc = f.hitAcc * Math.exp(-3 * dt) + Math.abs(push * dt);
+      if (f.hitAcc > 2.6 && simT - f.lastBurst > 1.2) burst(f, Math.sign(push) || 1, clamp(speed / 1700, 0.45, 1));
+      if (f.isGrass) continue;
+      // --- head: hinge lags the stem tip, spin settles on a whole turn, turn/pop/offset spring back
+      const tipAcc = aA + aB;
+      const aHg = -18 * 18 * f.Hg - 2 * 0.3 * 18 * f.vHg - 0.35 * tipAcc * 0.05;
+      f.vHg += aHg * dt; f.Hg += f.vHg * dt; f.Hg = clamp(f.Hg, -0.5, 0.5);
+      f.vS += (-6.5 * 6.5 * (f.S - f.sTarget) - 2 * 0.5 * 6.5 * f.vS) * dt; f.S += f.vS * dt;
+      f.vT += (-9 * 9 * f.T - 2 * 0.25 * 9 * f.vT) * dt; f.T += f.vT * dt; f.T = clamp(f.T, -1.15, 1.15);
+      f.vox += (-8 * 8 * f.ox - 2 * 0.42 * 8 * f.vox) * dt; f.ox += f.vox * dt;
+      f.voy += (-8 * 8 * f.oy - 2 * 0.42 * 8 * f.voy) * dt; f.oy += f.voy * dt;
+      f.vP += (-14 * 14 * f.P - 2 * 0.3 * 14 * f.vP) * dt; f.P += f.vP * dt;
+      const hc = headCentre(f, f.c + f.A, f.B);
+      if (f.prevHead) { f.headVel[0] = (hc[0] - f.prevHead[0]) / dt; f.headVel[1] = (hc[1] - f.prevHead[1]) / dt; }
+      f.prevHead = hc;
+    }
+    stepPetals(dt);
+  }
+
+  function resetSim() {
+    simT = 0;
+    petals.length = 0;
+    for (const f of flowers) {
+      f.A = windTarget(f, 0); f.vA = windTargetVel(f, 0); f.B = 0; f.vB = 0;
+      f.Hg = 0; f.vHg = 0; f.S = 0; f.vS = 0; f.sTarget = 0; f.T = 0; f.vT = 0;
+      f.ox = 0; f.oy = 0; f.vox = 0; f.voy = 0; f.P = 0; f.vP = 0;
+      f.hitAcc = 0; f.lastBurst = -9; f.bursts = 0; f.prevHead = null; f.headVel = [0, 0];
+      f.rng = mulberry32(f.seed);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------------------------
+  const WHITE = [1, 1, 1];
+  function drawFlower(R, f) {
+    const m = f.m;
+    const K = f.c + f.A, B = f.B;
+    const rows = f.rows;
+    // stem / body strip
+    R.strip({ src: f.src, tint: f.tint, haze: f.haze, bias: f.bias, alpha: f.alpha }, (vert) => {
+      let x = 0, y = 0, sPrev = 0;
+      for (let j = 0; j < rows.length; j++) {
+        const s = rows[j].s;
+        // integrate from sPrev to s in small steps
+        const span = s - sPrev;
+        const n = Math.max(1, Math.ceil(span / 14));
+        const ds = span / n;
+        for (let k = 0; k < n; k++) { const ph = phiAt(f, sPrev + (k + 0.5) * ds, K, B); x += Math.sin(ph) * ds; y -= Math.cos(ph) * ds; }
+        sPrev = s;
+        const ph = phiAt(f, s, K, B);
+        const nx = Math.cos(ph), ny = Math.sin(ph);
+        const fade = smooth(0, f.fadeLen, s);
+        const px = f.rx + x, py = f.ry + y;
+        vert(px + f.dL * nx, py + f.dL * ny, 0, rows[j].v, fade);
+        vert(px + f.dR * nx, py + f.dR * ny, 1, rows[j].v, fade);
+      }
+    }, rows.length * 2);
+    if (!f.headSrc) return;
+    // head quad
+    const pv = imagePoint(f, m.pivot[0], m.pivot[1], K, B);
+    const th = pv.phi + f.Hg + f.tilt;
+    const ct = Math.cos(th), st = Math.sin(th);
+    const cxI = m.hc[0] - m.pivot[0], cyI = m.hc[1] - m.pivot[1];
+    const turn = f.turn0 * Math.cos(f.T);
+    const pop = 1 + f.P * 0.12;
+    const cs = Math.cos(f.S), ss = Math.sin(f.S);
+    const hx0 = m.head[0], hy0 = m.head[1], hw = m.head[2], hh = m.head[3];
+    const corner = (ix, iy) => {
+      let qx = ix - m.pivot[0] - cxI, qy = iy - m.pivot[1] - cyI; // relative to head centre
+      qx *= turn;
+      const rx = (qx * cs - qy * ss) * pop, ry = (qx * ss + qy * cs) * pop;
+      const lx = (rx + cxI) * f.scale, ly = (ry + cyI) * f.scale;
+      return [pv.x + f.ox + lx * ct - ly * st, pv.y + f.oy + lx * st + ly * ct];
+    };
+    const a = corner(hx0, hy0), b = corner(hx0 + hw, hy0), c = corner(hx0, hy0 + hh), d = corner(hx0 + hw, hy0 + hh);
+    R.strip({ src: f.headSrc, tint: WHITE, haze: f.haze, bias: f.bias, alpha: f.alpha }, (vert) => {
+      vert(a[0], a[1], 0, 0, 1); vert(b[0], b[1], 1, 0, 1); vert(c[0], c[1], 0, 1, 1); vert(d[0], d[1], 1, 1, 1);
+    }, 4);
+  }
+
+  function drawPetal(R, p) {
+    const fadeIn = smooth(0, 0.06, p.age), fadeOut = 1 - smooth(p.life - 0.55, p.life, p.age);
+    const fy = Math.cos(p.flip);
+    const sy = Math.sign(fy || 1) * Math.max(Math.abs(fy), 0.16);
+    const shade = 0.72 + 0.28 * Math.abs(fy);
+    const cr = Math.cos(p.rot), sr = Math.sin(p.rot);
+    const hw = p.w / 2, hh = (p.h / 2) * sy;
+    const pt = (lx, ly) => [p.x + lx * cr - ly * sr, p.y + lx * sr + ly * cr];
+    const a = pt(-hw, -hh), b = pt(hw, -hh), c = pt(-hw, hh), d = pt(hw, hh);
+    R.strip({ src: p.src, tint: [p.tint[0] * shade, p.tint[1] * shade, p.tint[2] * shade], haze: 0, bias: 0, alpha: fadeIn * fadeOut }, (vert) => {
+      vert(a[0], a[1], 0, 0, 1); vert(b[0], b[1], 1, 0, 1); vert(c[0], c[1], 0, 1, 1); vert(d[0], d[1], 1, 1, 1);
+    }, 4);
+  }
+
+  let drawOrder = null;
+  function render() {
+    if (!ready) return;
+    backR.begin(); frontR.begin();
+    for (const f of drawOrder.back) drawFlower(backR, f);
+    for (const f of drawOrder.frontMid) drawFlower(frontR, f);
+    for (const p of petals) {
+      const e = Math.max(p.w, p.h) * 0.5;
+      const g = overlapsGuard(p.x - e, p.y - e, p.x + e, p.y + e, petalGuards);
+      drawPetal(g ? backR : frontR, p);
+    }
+    for (const f of drawOrder.frontNear) drawFlower(frontR, f);
+    backR.flush(W, H, DPR, HAZE_COL);
+    frontR.flush(W, H, DPR, HAZE_COL);
+  }
+
+  function computeOrder() {
+    const byDepth = (a, b) => (a.depth - b.depth) || (a.isGrass - b.isGrass) || (a.ry - b.ry);
+    drawOrder = {
+      back: flowers.filter((f) => f.plane === 'back').sort(byDepth),
+      frontMid: flowers.filter((f) => f.plane === 'front' && f.depth < 2).sort(byDepth),
+      frontNear: flowers.filter((f) => f.plane === 'front' && f.depth === 2).sort((a, b) => (a.isGrass - b.isGrass) || (a.ry - b.ry)),
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Resize / init
+  // ---------------------------------------------------------------------------------------------
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    for (const R of [backR, frontR]) { R.canvas.width = Math.round(W * DPR); R.canvas.height = Math.round(H * DPR); }
+    if (ready || flowers.length) { for (const f of flowers) layoutFlower(f); }
+    measureGuards();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Scripted capture timeline: calm meadow -> one fast sweep through the mid-ground -> settle.
+  // ---------------------------------------------------------------------------------------------
+  // trapezoid speed profile with cosine ramps: a = ease-in, b = ease-out, total TS seconds
+  function sweepU(tau) {
+    const TS = 0.85, a = 0.16, b = 0.3, total = a / 2 + (TS - a - b) + b / 2;
+    if (tau <= 0) return 0;
+    if (tau >= TS) return 1;
+    let g;
+    if (tau < a) g = (tau - (a / Math.PI) * Math.sin((Math.PI * tau) / a)) / 2;
+    else if (tau < TS - b) g = a / 2 + (tau - a);
+    else { const q = tau - (TS - b); g = a / 2 + (TS - a - b) + (q + (b / Math.PI) * Math.sin((Math.PI * q) / b)) / 2; }
+    return g / total;
+  }
+  function scriptedCursor(t) {
+    const ss = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+    // 0.00-0.66 s: resting on the left meadow with a tiny drift (calm)
+    // 0.66-1.51 s: one fast flick left -> right through the blooms under the headline
+    //              (quick ease-in, near-constant speed across the meadow, soft ease-out)
+    // 1.51 s on : comes to rest on the right and holds while the meadow springs back
+    const x0 = 0.155, y0 = 0.5, x1 = 0.885, y1 = 0.555;
+    const drift = ss(t / 0.66);
+    const u = sweepU(t - 0.66);
+    const settle = ss((t - 1.51) / 1.6);
+    let x = x0 + 0.012 * drift + (x1 - x0 - 0.012) * u - 0.008 * settle;
+    let y = y0 + 0.01 * drift + (y1 - y0 - 0.01) * u + 0.06 * Math.sin(Math.PI * u) - 0.01 * settle;
+    return { x: x * W, y: y * H, active: true };
+  }
+
+  let manualSeek = false;
+  let simStep = -1;
+  const SUB = 2, DT = 1 / (60 * SUB);
+  function seekTo(t) {
+    const target = Math.round(t * 60 * SUB);
+    if (target < simStep || simStep < 0) { resetSim(); simStep = 0; }
+    while (simStep < target) {
+      const tt = (simStep + 1) * DT;
+      const c = scriptedCursor(tt);
+      const a = scriptedCursor(tt - DT * 0.5), b = scriptedCursor(tt + DT * 0.5);
+      stepSim(DT, c.x, c.y, (b.x - a.x) / DT, (b.y - a.y) / DT, c.active);
+      simStep++;
+    }
+    const cNow = scriptedCursor(t);
+    fakeCursor.style.left = `${cNow.x.toFixed(1)}px`;
+    fakeCursor.style.top = `${cNow.y.toFixed(1)}px`;
+    render();
+  }
+
+  // QA: count front-plane pixels covering the protected letters (needs ?qa=1)
+  function guardCoverage(R) {
+    R = R === 'back' ? backR : frontR;
+    const gl = R.gl; let worst = 0;
+    for (const g of guards) {
+      const x = Math.max(0, Math.round(g.x0 * DPR) + 8), y = Math.max(0, Math.round(g.y0 * DPR) + 8);
+      const w = Math.max(1, Math.round((g.x1 - g.x0) * DPR) - 16), h = Math.max(1, Math.round((g.y1 - g.y0) * DPR) - 16);
+      const buf = new Uint8Array(w * h * 4);
+      gl.readPixels(x, R.canvas.height - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      let cnt = 0; for (let k = 3; k < buf.length; k += 4) if (buf[k] > 40) cnt++;
+      worst = Math.max(worst, cnt);
+    }
+    return worst;
+  }
+
+  window.__ready = () => ready;
+  window.__seek = (t) => { manualSeek = true; seekTo(t); };
+  if (isQA) {
+    window.__guardCoverage = guardCoverage;
+    window.__guardWho = () => {
+      const out = [];
+      for (const p of petals) for (const g of guards) if (p.x > g.x0 - 30 && p.x < g.x1 + 30 && p.y > g.y0 - 30 && p.y < g.y1 + 30) out.push(['petal', Math.round(p.x), Math.round(p.y), Math.round(p.w), Math.round(p.h)]);
+      for (const f of flowers) if (f.depth >= 1 && !f.isGrass) { const hc = headCentre(f, f.c + f.A, f.B); for (const g of guards) if (hc[0] > g.x0 - f.headPx && hc[0] < g.x1 + f.headPx && hc[1] > g.y0 - f.headPx && hc[1] < g.y1 + f.headPx) out.push([f.sp, f.i, Math.round(hc[0]), Math.round(hc[1])]); }
+      return { guards: guards.map((g) => [g.x0, g.y0, g.x1, g.y1].map(Math.round)), out };
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Live interaction
+  // ---------------------------------------------------------------------------------------------
+  let mx = -9999, my = -9999, mvx = 0, mvy = 0, lastMoveT = 0, pointerIn = false;
+  window.addEventListener('pointermove', (e) => {
+    manualSeek = false;
+    const now = performance.now();
+    if (pointerIn && now > lastMoveT) {
+      const dt = Math.max((now - lastMoveT) / 1000, 1 / 240);
+      const k = 0.55;
+      mvx = mvx * (1 - k) + ((e.clientX - mx) / dt) * k;
+      mvy = mvy * (1 - k) + ((e.clientY - my) / dt) * k;
+    }
+    mx = e.clientX; my = e.clientY; lastMoveT = now; pointerIn = true;
+  });
+  document.addEventListener('pointerleave', () => { pointerIn = false; mvx = 0; mvy = 0; });
+  document.getElementById('burstBtn').addEventListener('click', (e) => {
+    manualSeek = false;
+    const r = e.currentTarget.getBoundingClientRect();
+    const bx = r.left + r.width / 2, by = r.top + r.height / 2;
+    for (const f of flowers) {
+      const hc = headCentre(f, f.c + f.A, f.B);
+      const d = Math.hypot(hc[0] - bx, hc[1] - by);
+      const m = clamp(1.15 - d / (Math.max(W, H) * 0.75), 0.3, 1);
+      const sigma = Math.sign(hc[0] - bx) || 1;
+      f.vA += sigma * 7 * m * (f.depth === 2 ? 0.4 : 1); f.vB += sigma * 6 * m;
+      burst(f, sigma, m);
+    }
+  });
+
+  let lastNow = performance.now(), acc = 0;
+  function loop(now) {
+    const frameDt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (ready && !manualSeek) {
+      if (now - lastMoveT > 60) { mvx *= 0.6; mvy *= 0.6; }
+      acc += frameDt;
+      let n = 0;
+      while (acc >= DT && n < 12) { stepSim(DT, mx, my, mvx, mvy, pointerIn); acc -= DT; n++; }
+      if (n === 12) acc = 0;
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  Promise.all([...loads, document.fonts.ready]).then(() => {
+    buildFlowers();
+    prepareSources();
+    resize();
+    computeOrder();
+    resetSim();
+    // upload every texture now so the first captured frame is complete
+    for (const f of flowers) {
+      const R = f.plane === 'back' ? backR : frontR;
+      R.tex(f.src); if (f.headSrc) R.tex(f.headSrc);
+    }
+    for (const [n] of PETAL_FILES) { frontR.tex(images[n]); backR.tex(images[n]); }
+    ready = true;
+    render();
+  });
+  window.addEventListener('resize', () => { resize(); computeOrder(); render(); });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

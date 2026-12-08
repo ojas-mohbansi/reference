@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ostra Bath Oil with sea fennel and cedar</title>
+<link rel="icon" href="data:," />
+<link rel="preload" as="image" href="assets/water/w00.webp" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #13292D;
+    --ink2: #4E5F62;
+    --teal: #0F4A53;
+    --foam: #EEF8F8;
+    --serif: 'Cormorant Garamond', 'Times New Roman', serif;
+    --sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; background: #0C3A44; color: var(--foam);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  body.capture-mode { height: 100vh; overflow: hidden; }
+
+  /* First paint: the first water frame as a CSS backdrop until WebGL draws. */
+  .poster {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: #0C3A44 url('assets/water/w00.webp') center bottom / cover no-repeat;
+    transform: scale(1.42); transform-origin: 50% 100%; filter: brightness(.7);
+  }
+  #gl { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; display: block; touch-action: pan-y; }
+  #track { position: relative; width: 100%; height: 520vh; z-index: 0; pointer-events: none; }
+  body.capture-mode #track { height: 100vh; }
+
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 20;
+    padding: 0 64px; display: flex; align-items: center; justify-content: space-between;
+    color: var(--nav, #EEF8F8); pointer-events: none;
+  }
+  .wordmark { font-family: var(--serif); font-weight: 500; font-size: 30px; letter-spacing: .02em; line-height: 1; }
+  .links { display: flex; gap: 36px; pointer-events: auto; }
+  .links button {
+    background: none; border: 0; cursor: pointer; color: inherit; font-family: var(--sans);
+    font-size: 12.5px; font-weight: 500; letter-spacing: .05em; padding: 6px 0; opacity: .82; transition: opacity .2s;
+  }
+  .links button:hover { opacity: 1; }
+  .links .bag { font-variant-numeric: tabular-nums; }
+
+  .copy { position: fixed; left: 72px; z-index: 12; will-change: opacity, transform; }
+  .hero { top: 50%; width: 500px; color: #F1FAFA; text-shadow: 0 1px 24px rgba(4, 34, 40, .25); pointer-events: none; }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 300; font-size: 76px; line-height: .98; letter-spacing: -.015em;
+  }
+  .hero p { margin-top: 30px; max-width: 336px; font-size: 14px; line-height: 1.72; color: rgba(236, 249, 249, .84); }
+  .hero .hint { margin-top: 34px; font-size: 12px; letter-spacing: .04em; color: rgba(236, 249, 249, .78); }
+
+  .cta { top: 22vh; width: 560px; color: var(--ink); visibility: hidden; }
+  .cta h1 { font-family: var(--serif); font-weight: 400; font-size: 78px; line-height: .95; letter-spacing: -.015em; }
+  .cta p { margin-top: 20px; max-width: 340px; font-size: 14px; line-height: 1.7; color: var(--ink2); }
+  .cta .row { margin-top: 28px; display: flex; align-items: center; gap: 26px; }
+  .cta .price { font-family: var(--serif); font-size: 34px; line-height: 1; color: var(--ink); }
+  .cta .price small { font-family: var(--sans); font-size: 12px; letter-spacing: .04em; color: var(--ink2); margin-left: 8px; }
+  .btn {
+    position: relative; cursor: pointer; border: 0; border-radius: 3px; background: var(--teal); color: #F2F8F8;
+    font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: .03em; padding: 15px 24px;
+    min-width: 150px; transition: background .25s, transform .2s;
+  }
+  .btn:hover, .btn.is-hover { background: #12606B; }
+  .btn.is-down { transform: scale(.97); }
+  .btn .done { display: none; }
+  .btn.added .label { display: none; }
+  .btn.added .done { display: inline-flex; align-items: center; gap: 8px; }
+  .link {
+    cursor: pointer; background: none; border: 0; font-family: var(--sans); font-size: 13px; color: var(--ink);
+    text-decoration: underline; text-decoration-color: rgba(19, 41, 45, .35); text-underline-offset: 5px;
+  }
+
+  #capCursor {
+    position: fixed; left: 0; top: 0; z-index: 50; width: 24px; height: 24px; pointer-events: none; display: none;
+    will-change: transform;
+  }
+  body.is-capture #capCursor { display: block; }
+
+  @media (max-width: 820px) {
+    .nav { padding: 0 24px; height: 68px; }
+    .links { gap: 18px; }
+    .links button:not(.bag) { display: none; }
+    .copy { left: 24px; }
+    .hero { top: auto; bottom: 10vh; width: calc(100vw - 48px); }
+    .hero h1 { font-size: 46px; }
+    .hero p { font-size: 13px; margin-top: 18px; }
+    .cta { top: 12vh; width: calc(100vw - 48px); }
+    .cta h1 { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="poster" id="poster"></div>
+<canvas id="gl"></canvas>
+<div id="track"></div>
+
+<header class="nav" id="nav">
+  <div class="wordmark">Ostra</div>
+  <nav class="links">
+    <button type="button" data-p="0">Bath oils</button>
+    <button type="button" data-p="0.3">Rituals</button>
+    <button type="button" data-p="1">Journal</button>
+    <button type="button" class="bag" id="bagLink">Bag (0)</button>
+  </nav>
+</header>
+
+<section class="copy hero" id="hero">
+  <h1>Bath oil that comes up warm from the water</h1>
+  <p>Ostra is a bath oil of sea fennel, cedar and cold-pressed camellia. It blooms into a fine veil in warm water and leaves skin soft, never slick.</p>
+  <div class="hint">Scroll down to bring the bottle up, or touch a bubble to pop it.</div>
+</section>
+
+<section class="copy cta" id="cta">
+  <h1>Ostra Bath Oil</h1>
+  <p>Bath oil with sea fennel, Atlas cedar and camellia seed. Four capfuls under warm running water.</p>
+  <div class="row">
+    <div class="price">$42<small>100 ml</small></div>
+    <button class="btn" id="btnAdd" type="button"><span class="label">Add to bag</span><span class="done"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M2 6.8 L5.2 9.8 L11 3.4" fill="none" stroke="#F2F8F8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Added</span></button>
+    <button class="link" id="btnIng" type="button">Ingredients</button>
+  </div>
+</section>
+
+<svg id="capCursor" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M5 2.5 L5 19.2 L9.2 15.3 L11.9 21.4 L14.6 20.2 L11.9 14.2 L17.6 14.2 Z" fill="#13292D" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+'use strict';
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('capture-mode', 'is-capture');
+
+// ---------------------------------------------------------------- helpers
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const easeIO = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const easeSine = (u) => -(Math.cos(Math.PI * u) - 1) / 2;
+function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const mod = (a, n) => ((a % n) + n) % n;
+
+// ---------------------------------------------------------------- GL setup
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: IS_CAPTURE });
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+let W = innerWidth, H = innerHeight, dpr = DPR();
+
+const COMMON = `#version 300 es
+precision highp float;
+uniform vec2 uView; uniform float uTime; uniform float uWater; uniform float uS; uniform vec4 uSpl[2];
+float waterY(float x){
+  float y = uWater + uS * (1.4 * sin(x * 0.012 / uS + uTime * 1.6) + 0.8 * sin(x * 0.029 / uS - uTime * 2.2) + 0.45 * sin(x * 0.067 / uS + uTime * 3.3));
+  for (int i = 0; i < 2; i++) {
+    vec4 s = uSpl[i];
+    if (s.w <= 0.0 || s.y < 0.0) continue;
+    float dx = abs(x - s.x); float tau = s.y; float front = tau * 0.7 * uView.x + 30.0 * uS;
+    y -= s.w * uS * exp(-1.4 * tau) * sin(dx * 0.045 / uS - tau * 10.0) * exp(-dx / (0.3 * uView.x)) * smoothstep(front + 24.0, front - 24.0, dx);
+  }
+  return y;
+}
+float caustic(vec2 p, float t){
+  vec2 i = p; float c = 1.0; float inten = 0.005;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
+  }
+  c /= 4.0; c = 1.17 - pow(c, 1.4);
+  return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+}
+`;
+// js mirror of waterY
+const splash = [[0, -1, 0, 0], [0, -1, 0, 0]];
+let gTime = 0, gWater = 0, gS = 1;
+function waterY(x) {
+  let y = gWater + gS * (1.4 * Math.sin(x * 0.012 / gS + gTime * 1.6) + 0.8 * Math.sin(x * 0.029 / gS - gTime * 2.2) + 0.45 * Math.sin(x * 0.067 / gS + gTime * 3.3));
+  for (const s of splash) {
+    if (s[3] <= 0 || s[1] < 0) continue;
+    const dx = Math.abs(x - s[0]), tau = s[1], front = tau * 0.7 * W + 30 * gS;
+    y -= s[3] * gS * Math.exp(-1.4 * tau) * Math.sin(dx * 0.045 / gS - tau * 10) * Math.exp(-dx / (0.3 * W)) * smooth(front + 24, front - 24, dx);
+  }
+  return y;
+}
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace('[0]', '')] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+
+// Pass 1a: scene backdrop (water plate below the waterline, the bathroom above it)
+const SCENE_VS = `#version 300 es
+void main(){ vec2 v = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(v * 2.0 - 1.0, 0.0, 1.0); }`;
+const SCENE_FS = COMMON + `
+uniform float uDpr; uniform vec2 uRes;
+uniform sampler2D uPlateA, uPlateB; uniform float uPlateMix; uniform vec4 uPlateRect;
+uniform sampler2D uShelf; uniform vec4 uShelfRect; uniform float uDeep; uniform float uShelfOn;
+out vec4 o;
+vec3 plate(vec2 px){
+  vec2 uv = clamp((px - uPlateRect.xy) / uPlateRect.zw, vec2(0.0), vec2(1.0));
+  return mix(texture(uPlateA, uv).rgb, texture(uPlateB, uv).rgb, uPlateMix);
+}
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+  float wl = waterY(px.x);
+  vec3 col;
+  if (px.y < wl && uShelfOn > 0.5) {
+    vec2 uv = (px - uShelfRect.xy) / uShelfRect.zw;
+    col = texture(uShelf, uv).rgb;
+    float d = wl - px.y;
+    // sunlight bouncing off the water draws moving caustics on the wall just above it
+    float k = exp(-d / (0.15 * uView.y)) * smoothstep(0.0, 6.0 * uS, d);
+    float c = caustic(vec2(px.x * 0.75, d * 1.9) / (0.075 * uView.y), uTime * 0.55);
+    col += vec3(1.0, 0.985, 0.94) * c * k * 0.30;
+    col *= 1.0 - 0.10 * exp(-d / (4.0 * uS));      // soft contact shade where wall meets water
+  } else {
+    col = plate(px);
+    float d = px.y - wl;
+    float depth = clamp(px.y / uView.y, 0.0, 1.0);
+    col *= mix(1.0, 0.80 - 0.26 * depth, uDeep);   // deeper water reads darker
+    col = mix(col, col * vec3(0.55, 0.72, 0.74), exp(-d / (1.3 * uS)) * 0.75);   // meniscus line
+    col += vec3(0.85, 0.96, 0.96) * exp(-pow((d - 3.0 * uS) / (1.6 * uS), 2.0)) * 0.22;
+  }
+  o = vec4(col, 1.0);
+}`;
+
+// Pass 1b: bottle, its wall shadow and its contact shadow
+const BOTTLE_VS = `#version 300 es
+precision highp float;
+in vec2 aCorner;
+uniform vec2 uView; uniform vec2 uC; uniform vec2 uSize; uniform float uRot; uniform vec2 uOff; uniform float uPad;
+out vec2 vUV; out vec2 vPx;
+void main(){
+  vec2 l = aCorner * 0.5 * uSize * uPad;
+  float c = cos(uRot), s = sin(uRot);
+  vec2 r = vec2(c * l.x - s * l.y, s * l.x + c * l.y);
+  vec2 px = uC + uOff + r; vPx = px;
+  vUV = aCorner * 0.5 * uPad + 0.5;
+  gl_Position = vec4(px.x / uView.x * 2.0 - 1.0, 1.0 - px.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const BOTTLE_FS = COMMON + `
+in vec2 vUV; in vec2 vPx;
+uniform sampler2D uBottle; uniform int uMode; uniform float uWet; uniform vec2 uSize; uniform float uAlpha; uniform float uDeep; uniform float uClipY;
+uniform sampler2D uPlateA, uPlateB; uniform float uPlateMix; uniform vec4 uPlateRect;
+out vec4 o;
+void main(){
+  float wl = waterY(vPx.x);
+  float under = smoothstep(wl - 0.8, wl + 0.8, vPx.y);
+  if (uMode == 2) {                       // contact shadow on the shelf
+    vec2 q = (vUV - 0.5) * 2.0;
+    float a = exp(-dot(q * vec2(1.0, 1.0), q) * 3.2) * uAlpha;
+    a *= 1.0 - under;
+    o = vec4(0.10, 0.12, 0.12, a); return;
+  }
+  if (uMode == 1) {                       // soft sun shadow on the wall
+    if (vUV.x < 0.0 || vUV.x > 1.0 || vUV.y < 0.0 || vUV.y > 1.0) discard;
+    float a = textureLod(uBottle, vUV, 4.0).a * uAlpha * (1.0 - under) * step(vPx.y, uClipY);
+    o = vec4(0.16, 0.17, 0.18, a); return;
+  }
+  vec2 uv = vUV;
+  // refraction wobble through moving water (two frequencies, both axes)
+  uv.x += under * (0.0050 * sin(vPx.y * 0.045 / uS + uTime * 2.4) + 0.0022 * sin(vPx.y * 0.13 / uS - uTime * 3.3));
+  uv.y += under * 0.0012 * sin(vPx.x * 0.09 / uS + uTime * 1.9);
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+  vec4 tx = texture(uBottle, uv);
+  vec3 c = tx.rgb;
+  if (under > 0.0) {
+    float depth = clamp((vPx.y - wl) / uView.y + 0.2 * uDeep, 0.0, 1.4);
+    float dA = min(depth, 0.55);
+    // Beer-Lambert style absorption: red goes first, then green
+    vec3 absorb = exp(-vec3(0.90, 0.38, 0.34) * (0.22 + 0.80 * dA));
+    vec3 cu = c * absorb * 1.12;
+    cu = mix(cu, vec3(0.07, 0.34, 0.40), 0.08 + 0.16 * dA);         // in-scattered water colour
+    // two layers of caustic light sliding across the glass
+    float ca = caustic(vPx / (0.085 * uView.y) + vec2(uTime * 0.05, -uTime * 0.12), uTime * 0.75);
+    float cb = caustic(vPx / (0.135 * uView.y) + vec2(-uTime * 0.04, uTime * 0.06), uTime * 0.5 + 3.0);
+    float facing = 0.65 + 0.35 * (1.0 - uv.x);                       // sun from upper left
+    cu += vec3(0.92, 1.0, 0.86) * (ca * 0.62 + cb * 0.38) * 0.50 * exp(-1.1 * dA) * facing;
+    // soft rim light from the bright surface above: top edges and the two side edges
+    float aUp = texture(uBottle, uv - vec2(0.0, 0.010)).a;
+    float aL = texture(uBottle, uv - vec2(0.035, 0.0)).a, aR = texture(uBottle, uv + vec2(0.035, 0.0)).a;
+    float rimTop = clamp(tx.a - aUp, 0.0, 1.0);
+    float rimSide = clamp(tx.a * 2.0 - aL - aR, 0.0, 1.0);
+    cu += vec3(0.70, 0.94, 0.95) * (rimTop * 0.9 + rimSide * (0.30 + 0.25 * (1.0 - uv.y))) * 0.65 * exp(-0.9 * dA);
+    vec2 puv = clamp((vPx - uPlateRect.xy) / uPlateRect.zw, vec2(0.0), vec2(1.0));
+    vec3 pl = mix(texture(uPlateA, puv).rgb, texture(uPlateB, puv).rgb, uPlateMix);
+    float lum = dot(pl, vec3(0.3, 0.55, 0.15));
+    cu += pl * smoothstep(0.45, 0.9, lum) * 0.22 * smoothstep(0.0, 0.12, depth + 0.02);            // light rays pass in front of the bottle
+    cu *= mix(1.0, 0.90 - 0.18 * dA, uDeep);
+    c = mix(c, cu, under);
+  }
+  float above = wl - vPx.y;
+  float wet = uWet * (1.0 - under) * exp(-max(above, 0.0) / (0.30 * uSize.y));
+  float streak = 0.5 + 0.5 * sin(uv.x * 71.0 + sin(uv.x * 23.0) * 2.0);
+  c = mix(c, c * vec3(0.92, 1.0, 1.0) + vec3(0.05, 0.07, 0.07) * streak, wet * 0.55);
+  float men = exp(-pow((vPx.y - wl) / (1.7 * uS), 2.0));
+  c = mix(c, vec3(0.93, 0.98, 1.0), men * 0.6);
+  o = vec4(c, tx.a * uAlpha);
+}`;
+
+// Pass 2: composite + instanced bubbles / drops / rings that refract the scene
+const BLIT_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uScene; uniform vec2 uRes; out vec4 o;
+void main(){ o = texture(uScene, gl_FragCoord.xy / uRes); }`;
+const INST_VS = `#version 300 es
+precision highp float;
+in vec2 aCorner; in vec4 a0; in vec4 a1; in vec4 a2;
+uniform vec2 uView;
+out vec2 vQ; out vec2 vPx; flat out vec4 v0; flat out vec4 v1; flat out vec4 v2;
+void main(){
+  float pad = a0.w > 1.5 ? 1.0 : 1.35;
+  vec2 sc = a0.w > 2.5 ? vec2(1.0, 0.38) : vec2(1.0);
+  vec2 px = a0.xy + aCorner * a0.z * pad * sc;
+  vQ = aCorner * pad; vPx = px; v0 = a0; v1 = a1; v2 = a2;
+  gl_Position = vec4(px.x / uView.x * 2.0 - 1.0, 1.0 - px.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const INST_FS = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec2 vPx; flat in vec4 v0; flat in vec4 v1; flat in vec4 v2;
+uniform sampler2D uScene; uniform vec2 uRes; uniform float uDpr; uniform vec2 uView;
+uniform sampler2D uBottle; uniform vec2 uBC; uniform vec2 uBSize; uniform float uBRot; uniform float uBOn;
+float bottleCover(){
+  vec2 d = vPx - uBC; float c = cos(-uBRot), s = sin(-uBRot);
+  vec2 l = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / uBSize + 0.5;
+  if (l.x < 0.0 || l.x > 1.0 || l.y < 0.0 || l.y > 1.0) return 0.0;
+  return texture(uBottle, l).a * uBOn;
+}
+out vec4 o;
+vec3 scene(vec2 px){ vec2 uv = vec2(px.x * uDpr, uRes.y - px.y * uDpr) / uRes; return texture(uScene, clamp(uv, vec2(0.001), vec2(0.999))).rgb; }
+void main(){
+  float kind = v0.w; float R = v0.z; vec2 C = v0.xy;
+  float alpha = v1.x, ph = v1.y, obl = v1.z, wob = v1.w;
+  vec2 q = vQ;
+  if (kind > 1.5) {                                 // pop ring (2) or flattened surface ring (3)
+    float pr = v2.x; float d = length(q);
+    float w = 0.05 + 0.05 * pr;
+    float ring = exp(-pow((d - (0.25 + 0.75 * pr)) / w, 2.0));
+    float dots = 0.0;
+    for (int i = 0; i < 7; i++) {
+      float a = float(i) * 0.8976 + ph;
+      vec2 dp = vec2(cos(a), sin(a)) * (0.35 + 1.0 * pr);
+      dots += exp(-dot(q - dp, q - dp) / (0.004 + 0.004 * (1.0 - pr)));
+    }
+    float a = (ring * 0.85 + dots * 0.9 * step(kind, 2.5)) * pow(1.0 - pr, 1.4) * alpha;
+    vec2 n = d > 0.0 ? q / d : vec2(0.0);
+    vec3 bg = scene(C + q * R + n * ring * 3.0);
+    vec3 col = mix(bg, vec3(0.92, 0.99, 1.0), clamp(a, 0.0, 1.0));
+    o = vec4(col, clamp(a * 1.2, 0.0, 1.0)); return;
+  }
+  float ang = atan(q.y, q.x);
+  float wb = wob * (0.07 * sin(2.0 * ang + ph) + 0.035 * sin(3.0 * ang - ph * 1.3));
+  vec2 qs = q / vec2(1.0 + obl, 1.0 - obl);
+  float d = length(qs) / (1.0 + wb);
+  float aa = max(fwidth(d) * 1.2, 0.002);
+  float mask = 1.0 - smoothstep(1.0 - aa, 1.0, d);
+  if (mask <= 0.0) discard;
+  vec2 n = qs / (1.0 + wb);
+  vec3 col;
+  if (kind < 0.5) {                                 // air bubble in water: minified upright image, bright TIR rim
+    vec3 bg = scene(C + n * R * 1.9);
+    float lum = dot(bg, vec3(0.3, 0.55, 0.15));
+    float rim = pow(smoothstep(0.52, 1.0, d), 2.2);
+    float top = 0.62 + 0.38 * clamp(-n.y * 1.3 + 0.2, 0.0, 1.0);
+    col = bg * 1.04;
+    col = mix(col, vec3(0.86, 0.97, 1.0) * (0.70 + 0.45 * lum) * top, rim * 0.88);
+    col *= 1.0 - 0.32 * smoothstep(0.90, 0.985, d) * (1.0 - smoothstep(0.985, 1.0, d)) * (0.5 + 0.5 * n.y);
+    vec2 hp = n - vec2(-0.36, -0.44);
+    col += vec3(1.0) * exp(-dot(hp, hp) * 38.0) * 0.95;
+    vec2 bp = n - vec2(0.12, 0.62);
+    col += vec3(0.80, 1.0, 0.96) * exp(-dot(bp * vec2(1.0, 2.2), bp * vec2(1.0, 2.2)) * 14.0) * 0.22;
+  } else {                                          // water drop in air: inverted magnified image, dark rim
+    vec3 bg = scene(C - n * R * 0.9);
+    float rim = smoothstep(0.45, 1.0, d);
+    col = mix(bg * 0.92, vec3(0.30, 0.62, 0.66), 0.30);           // a drop of bath water carries its colour
+    col *= 1.0 - 0.55 * rim * (0.6 + 0.4 * n.y);
+    vec2 hp = n - vec2(-0.32, -0.38);
+    col += vec3(1.0) * exp(-dot(hp, hp) * 26.0) * 1.0;
+    vec2 bp = n - vec2(0.18, 0.55);
+    col += vec3(0.85, 1.0, 0.98) * exp(-dot(bp, bp) * 20.0) * 0.25;
+  }
+  float behind = v2.y > 0.5 ? 1.0 - bottleCover() : 1.0;
+  if (kind < 0.5 && v2.y > 0.5) col = mix(col, col * vec3(0.86, 0.95, 0.97), 0.4);   // a touch dimmer: further away
+  o = vec4(col, mask * alpha * behind);
+}`;
+
+const P_SCENE = program(SCENE_VS, SCENE_FS);
+const P_BOTTLE = program(BOTTLE_VS, BOTTLE_FS);
+const P_BLIT = program(SCENE_VS, BLIT_FS);
+const P_INST = program(INST_VS, INST_FS);
+
+// geometry
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const vaoBottle = gl.createVertexArray();
+gl.bindVertexArray(vaoBottle);
+let loc = gl.getAttribLocation(P_BOTTLE.p, 'aCorner');
+gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+const MAX_INST = 320, INST_F = 12;
+const instData = new Float32Array(MAX_INST * INST_F);
+const instBuf = gl.createBuffer();
+const vaoInst = gl.createVertexArray();
+gl.bindVertexArray(vaoInst);
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+loc = gl.getAttribLocation(P_INST.p, 'aCorner');
+gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+gl.bufferData(gl.ARRAY_BUFFER, instData.byteLength, gl.DYNAMIC_DRAW);
+['a0', 'a1', 'a2'].forEach((name, k) => {
+  const l = gl.getAttribLocation(P_INST.p, name);
+  gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, INST_F * 4, k * 16); gl.vertexAttribDivisor(l, 1);
+});
+gl.bindVertexArray(null);
+const vaoEmpty = gl.createVertexArray();
+
+function makeTex(mip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([12, 58, 68, 255]));
+  return t;
+}
+const texPlate = [makeTex(false), makeTex(false)];
+const plateSlot = [-1, -1];
+const texShelf = makeTex(true), texBottle = makeTex(true);
+
+// scene FBO
+let fbo = gl.createFramebuffer(), fboTex = makeTex(false), fboW = 0, fboH = 0;
+function resize() {
+  W = innerWidth; H = innerHeight; dpr = DPR(); gS = H / 900;
+  const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  canvas.width = cw; canvas.height = ch;
+  if (cw !== fboW || ch !== fboH) {
+    fboW = cw; fboH = ch;
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cw, ch, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  buildBubbles();
+}
+
+// ---------------------------------------------------------------- assets
+const PLATE_N = 84, PLATE_FPS = 12, PLATE_AR = 1280 / 720;
+const plateImgs = new Array(PLATE_N).fill(null);
+let plateLoaded = 0;
+function loadImg(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+const SHELF_AR = 2880 / 1800, BOTTLE_AR = 592 / 2024;
+let shelfReady = false, bottleReady = false, bottleShownAt = -1;
+let bottleMask = null;     // alpha samples for clinging bubbles
+
+function uploadPlate(frame) {
+  const slot = frame % 2;
+  if (plateSlot[slot] === frame) return true;
+  const im = plateImgs[frame];
+  if (!im) return false;
+  gl.bindTexture(gl.TEXTURE_2D, texPlate[slot]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  plateSlot[slot] = frame;
+  return true;
+}
+function nearestLoaded(f) {
+  for (let k = 0; k < PLATE_N; k++) {
+    const a = f - k, b = f + k;
+    if (a >= 0 && plateImgs[a]) return a;
+    if (b < PLATE_N && plateImgs[b]) return b;
+  }
+  return -1;
+}
+
+async function loadAssets() {
+  const first = await loadImg('assets/water/w00.webp');
+  plateImgs[0] = first; plateLoaded++;
+  const rest = [];
+  for (let i = 1; i < PLATE_N; i++) {
+    rest.push(loadImg(`assets/water/w${String(i).padStart(2, '0')}.webp`).then((im) => { plateImgs[i] = im; plateLoaded++; }));
+  }
+  const bottleP = Promise.all([loadImg('assets/bottle.webp'), document.fonts.ready]).then(([im]) => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    // print the label (blank paper on the image): wordmark, scent, contents
+    const cx = 288; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = 'rgba(24, 40, 42, 0.90)';
+    x.font = '500 118px "Cormorant Garamond"'; x.letterSpacing = '22px'; x.fillText('OSTRA', cx + 11, 1018);
+    x.fillStyle = 'rgba(24, 40, 42, 0.55)'; x.fillRect(cx - 34, 1060, 68, 2);
+    x.fillStyle = 'rgba(24, 40, 42, 0.88)';
+    x.font = '400 58px "Cormorant Garamond"'; x.letterSpacing = '2px'; x.fillText('Sea Fennel', cx + 1, 1152);
+    x.font = '500 25px Manrope'; x.letterSpacing = '6px'; x.fillStyle = 'rgba(24, 40, 42, 0.72)';
+    x.fillText('BATH OIL', cx + 3, 1252);
+    x.font = '400 22px Manrope'; x.letterSpacing = '3px'; x.fillText('100 ML   3.4 FL OZ', cx + 1.5, 1296);
+    gl.bindTexture(gl.TEXTURE_2D, texBottle);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    bottleMask = { w: c.width, h: c.height, a: (u, v) => d[(Math.floor(v * (c.height - 1)) * c.width + Math.floor(u * (c.width - 1))) * 4 + 3] };
+    buildCling();
+    bottleReady = true;
+  });
+  const shelfP = loadImg('assets/shelf.jpg').then((im) => {
+    gl.bindTexture(gl.TEXTURE_2D, texShelf);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    shelfReady = true;
+  });
+  await Promise.all([bottleP, shelfP, ...rest]);
+}
+
+// ---------------------------------------------------------------- choreography (all a function of scroll p and time t)
+function layout(p) {
+  // the water plate: zoomed in (deep) and anchored at the bottom, then slides down as we surface
+  let pw = W, ph = W / PLATE_AR;
+  if (ph < H) { ph = H; pw = H * PLATE_AR; }
+  const k = lerp(1.42, 1.0, easeSine(clamp(p / 0.40, 0, 1)));
+  const w = pw * k, h = ph * k;
+  const slideEnd = 1.07 * H - 0.045 * ph;   // the waterline ends below the fold
+  const slide = slideEnd * easeIO(clamp((p - 0.40) / 0.40, 0, 1));
+  const plate = { x: (W - w) * 0.5 + (k - 1) * W * 0.06, y: H - h + slide, w, h };
+  const water = plate.y + 0.045 * h;
+  // the bathroom wall rides on top of the water line
+  const sh = 1.7 * H, sw = sh * SHELF_AR;
+  const shelf = { x: 0.655 * W - 0.675 * sw, y: water - 1.482 * H, w: sw, h: sh };
+  const shelfTop = shelf.y + 0.647 * sh;
+  return { plate, water, shelf, shelfTop, slide, k };
+}
+function bottleAt(p, t, L) {
+  const s = gS;
+  let cx = 0.63 * W, base = 0.83 * H, h = 0.62 * H;
+  const r = easeIO(clamp((p - 0.36) / 0.28, 0, 1));
+  base = lerp(0.83 * H, 0.40 * H, r); h = lerp(0.62 * H, 0.355 * H, r);
+  cx = lerp(0.63 * W, 0.655 * W, r);
+  // landing: drop onto the shelf with a small hop
+  const u = clamp((p - 0.64) / 0.20, 0, 1);
+  let land;
+  if (u < 0.62) land = easeSine(u / 0.62);
+  else { const v = (u - 0.62) / 0.38; land = 1 - 0.07 * Math.abs(Math.sin(2 * Math.PI * v)) * Math.exp(-3.5 * v); }
+  if (p > 0.64) base = lerp(0.40 * H, L.shelfTop + 1.5 * s, land);
+  const calm = 1 - smooth(0.62, 0.80, p);
+  const bob = Math.sin(t * 1.1) * 6 * s * calm;
+  const rot = (0.03 * Math.sin(t * 0.9 + 0.6) + 0.012 * Math.sin(t * 2.1)) * calm + (p > 0.64 ? (1 - land) * 0.03 * (1 - u) : 0);
+  const cy = base - h / 2 + bob;
+  return { cx, cy, h, w: h * BOTTLE_AR, rot, base: base + bob, top: cy - h / 2, land: p > 0.64 ? land : 0 };
+}
+
+// ---------------------------------------------------------------- bubbles
+let bubbles = [], cling = [];
+function buildBubbles() {
+  const rnd = mulberry(1907);
+  bubbles = [];
+  const N = W < 820 ? 70 : 118;
+  for (let i = 0; i < N; i++) {
+    const par = 0.62 + rnd() * 0.62;
+    let r = (2.2 + 24 * Math.pow(rnd(), 3.0)) * (0.7 + 0.45 * par) * gS;
+    if (i < 10) r = (11 + rnd() * 10) * gS;     // a few featured, poppable ones
+    bubbles.push({
+      i, par, r,
+      x0: (i < 10 ? 0.40 + rnd() * 0.55 : rnd()) * W,
+      y0: rnd() * 1.3 * H,
+      speed: Math.min(320, 58 + 8.5 * r / gS) * gS * (0.85 + rnd() * 0.3),
+      ax: (3 + r / gS * 0.45) * gS, f: 0.9 + rnd() * 1.4, ph: rnd() * 6.283,
+      wob: smooth(9, 24, r / gS), obl: 0.12 * smooth(8, 26, r / gS),
+    });
+  }
+}
+function buildCling() {
+  const rnd = mulberry(77);
+  cling = [];
+  let guard = 0;
+  while (cling.length < 18 && guard++ < 4000) {
+    const u = rnd(), v = 0.13 + rnd() * 0.84;
+    if (v > 0.385 && v < 0.68) continue;                // not on the paper label
+    if (bottleMask.a(u, v) < 250) continue;
+    const edge = Math.min(u, 1 - u);
+    if (edge > 0.16 + rnd() * 0.25) continue;            // mostly near the curved edges
+    let okEdge = bottleMask.a(Math.max(0, u - 0.03), v) > 200 && bottleMask.a(Math.min(1, u + 0.03), v) > 200;
+    if (!okEdge) continue;
+    cling.push({ u, v, r: 0.0045 + rnd() * rnd() * 0.012, ph: rnd() * 6.283 });
+  }
+}
+const BAND = () => 1.3 * H;
+function riseOf(p) { return 1.45 * H * easeSine(clamp(p / 0.64, 0, 1)); }
+function bubblePos(b, t, p, L) {
+  const raw = b.y0 - b.speed * t + b.par * riseOf(p);
+  const band = BAND();
+  const cycle = Math.floor(raw / band);
+  const y = mod(raw, band) - 0.12 * H + L.slide;
+  const x = b.x0 + b.ax * Math.sin(t * b.f + b.ph);
+  return { x, y, cycle };
+}
+
+// ---------------------------------------------------------------- splash drops (water frame relative to the line)
+function makeDrops(seed, n, strong) {
+  const rnd = mulberry(seed); const a = [];
+  for (let i = 0; i < n; i++) {
+    const side = rnd() < 0.5 ? -1 : 1;
+    a.push({
+      ox: side * (0.25 + rnd() * 0.45), vx: side * (0.08 + rnd() * 0.30) + (rnd() - 0.5) * 0.08,
+      vy: strong ? 0.50 + rnd() * 0.75 : 0.08 + rnd() * 0.30, r: (strong ? 2.8 + rnd() * rnd() * 9.5 : 2.2 + rnd() * 3.4),
+      dl: rnd() * (strong ? 0.08 : 0.35),
+    });
+  }
+  return a;
+}
+const DROPS = [makeDrops(41, 46, true), makeDrops(97, 18, false)];
+const G = 5.2;   // in H per s^2
+
+// ---------------------------------------------------------------- DOM
+const hero = document.getElementById('hero');
+const cta = document.getElementById('cta');
+const nav = document.getElementById('nav');
+const capCursor = document.getElementById('capCursor');
+const btnAdd = document.getElementById('btnAdd');
+const bagLink = document.getElementById('bagLink');
+let bagCount = 0;
+
+function applyDom(p, L) {
+  const heroOut = smooth(0.28, 0.42, p);
+  hero.style.opacity = (1 - heroOut).toFixed(3);
+  hero.style.transform = W < 820 ? 'none' : 'translateY(-50%)';
+  hero.style.visibility = heroOut > 0.999 ? 'hidden' : 'visible';
+  const ctaIn = smooth(0.82, 0.95, p);
+  cta.style.opacity = ctaIn.toFixed(3);
+  
+  cta.style.visibility = ctaIn < 0.001 ? 'hidden' : 'visible';
+  cta.style.pointerEvents = ctaIn > 0.6 ? 'auto' : 'none';
+  const dark = smooth(26, 70, L.water);
+  const c0 = [238, 248, 248], c1 = [19, 41, 45];
+  nav.style.setProperty('--nav', `rgb(${c0.map((v, i) => Math.round(lerp(v, c1[i], dark))).join(',')})`);
+}
+
+// ---------------------------------------------------------------- render
+let pops = [];          // {i, cycle, t, x, y, r}
+function isPopped(i, cycle, t) {
+  for (const e of pops) if (e.i === i && e.cycle === cycle && e.t <= t) return true;
+  return false;
+}
+function frameState(t, p) {
+  const L = layout(p);
+  gTime = t; gWater = L.water;
+  return L;
+}
+
+function render(t, p, opts) {
+  const L = frameState(t, p);
+  const B = bottleAt(p, t, L);
+  for (let k = 0; k < 2; k++) {
+    const e = opts.splashes[k];
+    splash[k][0] = e ? e.x : 0; splash[k][1] = e ? t - e.t : -1; splash[k][3] = e ? e.amp : 0;
+    if (e && t - e.t > 3.5) splash[k][3] = 0;
+  }
+  // plate frame (12 fps with crossfade)
+  const ft = opts.plateT * PLATE_FPS;
+  let f0 = Math.floor(ft) % PLATE_N, f1 = (f0 + 1) % PLATE_N, mix = ft - Math.floor(ft);
+  if (!plateImgs[f0] || !plateImgs[f1]) { f0 = f1 = nearestLoaded(f0); mix = 0; }
+  if (f0 >= 0) {
+    if (f0 === f1) { uploadPlate(f0); }
+    else { uploadPlate(f0); uploadPlate(f1); }
+  }
+  const sA = f0 >= 0 ? f0 % 2 : 0, sB = f1 >= 0 ? f1 % 2 : 0;
+  const deep = 1 - smooth(0.0, 0.42, p);
+
+  // ---- pass 1: scene into FBO
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.viewport(0, 0, fboW, fboH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(P_SCENE.p);
+  const U = P_SCENE.u;
+  gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uWater, L.water); gl.uniform1f(U.uS, gS);
+  gl.uniform4fv(U.uSpl, splash.flat());
+  gl.uniform1f(U.uDpr, dpr); gl.uniform2f(U.uRes, fboW, fboH);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texPlate[sA]); gl.uniform1i(U.uPlateA, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texPlate[sB]); gl.uniform1i(U.uPlateB, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texShelf); gl.uniform1i(U.uShelf, 2);
+  gl.uniform1f(U.uPlateMix, f0 === f1 ? 0 : mix);
+  gl.uniform4f(U.uPlateRect, L.plate.x, L.plate.y, L.plate.w, L.plate.h);
+  gl.uniform4f(U.uShelfRect, L.shelf.x, L.shelf.y, L.shelf.w, L.shelf.h);
+  gl.uniform1f(U.uDeep, deep); gl.uniform1f(U.uShelfOn, shelfReady ? 1 : 0);
+  gl.bindVertexArray(vaoEmpty);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  if (bottleReady) {
+    let fade = 1;
+    if (!IS_CAPTURE) { if (bottleShownAt < 0) bottleShownAt = opts.now; fade = smooth(0, 0.45, opts.now - bottleShownAt); }
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(P_BOTTLE.p);
+    const V = P_BOTTLE.u;
+    gl.uniform2f(V.uView, W, H); gl.uniform1f(V.uTime, t); gl.uniform1f(V.uWater, L.water); gl.uniform1f(V.uS, gS);
+    gl.uniform4fv(V.uSpl, splash.flat()); gl.uniform1f(V.uDeep, deep);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texBottle); gl.uniform1i(V.uBottle, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texPlate[sA]); gl.uniform1i(V.uPlateA, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texPlate[sB]); gl.uniform1i(V.uPlateB, 2);
+    gl.uniform1f(V.uPlateMix, f0 === f1 ? 0 : mix);
+    gl.uniform4f(V.uPlateRect, L.plate.x, L.plate.y, L.plate.w, L.plate.h);
+    gl.bindVertexArray(vaoBottle);
+    // wall shadow (sun from upper left)
+    const near = clamp(1 - (L.shelfTop - B.base) / (0.08 * H), 0, 1);
+    const wallA = smooth(0.62, 0.84, p) * 0.30 * fade;
+    if (wallA > 0.002) {
+      gl.uniform1i(V.uMode, 1); gl.uniform1f(V.uAlpha, wallA); gl.uniform1f(V.uClipY, L.shelfTop + 1);
+      gl.uniform2f(V.uC, B.cx, B.cy); gl.uniform2f(V.uSize, B.w * 1.04, B.h * 1.0); gl.uniform1f(V.uRot, B.rot - 0.05);
+      gl.uniform2f(V.uOff, B.h * 0.13, -B.h * 0.015); gl.uniform1f(V.uPad, 1.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    const contA = near * smooth(0.6, 0.7, p) * 0.55 * fade;
+    if (contA > 0.002) {
+      gl.uniform1i(V.uMode, 2); gl.uniform1f(V.uAlpha, contA);
+      gl.uniform2f(V.uC, B.cx + B.w * 0.08, L.shelfTop + 1.5 * gS); gl.uniform2f(V.uSize, B.w * 1.45, B.w * 0.20); gl.uniform1f(V.uRot, 0);
+      gl.uniform2f(V.uOff, 0, 0); gl.uniform1f(V.uPad, 1.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    const sp = opts.splashes[0];
+    gl.uniform1f(V.uWet, sp && t >= sp.t ? Math.exp(-(t - sp.t) / 1.6) : 0);
+    gl.uniform1i(V.uMode, 0); gl.uniform1f(V.uAlpha, fade);
+    gl.uniform2f(V.uC, B.cx, B.cy); gl.uniform2f(V.uSize, B.w, B.h); gl.uniform1f(V.uRot, B.rot);
+    gl.uniform2f(V.uOff, 0, 0); gl.uniform1f(V.uPad, 1.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // ---- pass 2: composite + refractive instances
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.disable(gl.BLEND);
+  gl.useProgram(P_BLIT.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
+  gl.uniform1i(P_BLIT.u.uScene, 0); gl.uniform2f(P_BLIT.u.uRes, fboW, fboH);
+  gl.bindVertexArray(vaoEmpty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  let n = 0;
+  const push = (x, y, r, kind, a, ph, obl, wob, pr, behind = 0) => {
+    if (n >= MAX_INST) return;
+    const o = n * INST_F;
+    instData[o] = x; instData[o + 1] = y; instData[o + 2] = r; instData[o + 3] = kind;
+    instData[o + 4] = a; instData[o + 5] = ph; instData[o + 6] = obl; instData[o + 7] = wob;
+    instData[o + 8] = pr; instData[o + 9] = behind; instData[o + 10] = 0; instData[o + 11] = 0;
+    n++;
+  };
+  // free bubbles
+  for (const b of bubbles) {
+    const q = bubblePos(b, t, p, L);
+    const wl = waterY(q.x);
+    if (q.y < -40 || q.y > H + 40) continue;
+    if (q.y - b.r * 0.6 > wl) {
+      if (isPopped(b.i, q.cycle, t)) continue;
+      const a = smooth(wl, wl + b.r * 2.2, q.y) * smooth(0.0, 0.25, 1);
+      push(q.x, q.y, b.r, 0, a, t * (2.2 + b.f) + b.ph, b.obl, b.wob, 0, b.par < 0.9 ? 1 : 0);
+    } else {
+      const above = wl - q.y;
+      const span = 30 * gS;
+      if (above >= -b.r * 0.6 && above < span && b.r > 3 * gS && !isPopped(b.i, q.cycle, t)) {
+        push(q.x, wl + 1, b.r * 2.1, 3, 0.8, b.ph, 0, 0, clamp((above + b.r * 0.6) / span, 0, 1));
+      }
+    }
+  }
+  // cursor pops
+  for (const e of pops) {
+    const age = t - e.t;
+    if (age < 0 || age > 0.42) continue;
+    push(e.x, e.y + (L.slide - e.slide), e.r * 2.3, 2, 1, e.i * 1.7, 0, 0, age / 0.42);
+  }
+  // bubbles clinging to the glass (hidden once out of the water)
+  if (bottleReady) {
+    const c = Math.cos(B.rot), s = Math.sin(B.rot);
+    for (const g of cling) {
+      const lx = (g.u - 0.5) * B.w, ly = (g.v - 0.5) * B.h;
+      const x = B.cx + c * lx - s * ly, y = B.cy + s * lx + c * ly;
+      const r = g.r * B.h * (0.55 + 0.45 * (1 - smooth(0.36, 0.6, p)));
+      if (y - r < waterY(x)) continue;
+      push(x, y, r, 0, 0.92, g.ph + t, 0, 0, 0);
+    }
+  }
+  // splash drops
+  for (let k = 0; k < 2; k++) {
+    const e = opts.splashes[k]; if (!e) continue;
+    const set = DROPS[e.kind];
+    for (const d of set) {
+      const tau = t - e.t - d.dl;
+      if (tau <= 0) continue;
+      const xx = e.x + d.ox * e.w + d.vx * H * tau;
+      const yr = -d.vy * H * tau + 0.5 * G * H * tau * tau;
+      if (yr > 0) {
+        const tl = tau - (2 * d.vy / G);
+        if (tl > 0 && tl < 0.3) push(xx, waterY(xx) + 1, d.r * 2.6 * gS, 3, 0.7, d.ox * 9, 0, 0, tl / 0.3);
+        continue;
+      }
+      push(xx, waterY(xx) + yr, d.r * gS, 1, 1, 0, 0, 0, 0);
+    }
+  }
+  if (n) {
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(P_INST.p);
+    gl.uniform2f(P_INST.u.uView, W, H); gl.uniform2f(P_INST.u.uRes, fboW, fboH); gl.uniform1f(P_INST.u.uDpr, dpr);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texBottle); gl.uniform1i(P_INST.u.uBottle, 1);
+    gl.uniform2f(P_INST.u.uBC, B.cx, B.cy); gl.uniform2f(P_INST.u.uBSize, B.w, B.h); gl.uniform1f(P_INST.u.uBRot, B.rot);
+    gl.uniform1f(P_INST.u.uBOn, bottleReady ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.uniform1i(P_INST.u.uScene, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, instData, 0, n * INST_F);
+    gl.bindVertexArray(vaoInst);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    gl.bindVertexArray(null);
+  }
+  applyDom(p, L);
+  return { L, B };
+}
+
+// pop test shared by live + capture precompute
+function popAt(cx, cy, t, p, L, list, slack) {
+  for (const b of bubbles) {
+    const q = bubblePos(b, t, p, L);
+    if (q.y - b.r * 0.6 <= waterY(q.x)) continue;
+    if (Math.hypot(q.x - cx, q.y - cy) > b.r + slack) continue;
+    if (list.some((e) => e.i === b.i && e.cycle === q.cycle)) continue;
+    list.push({ i: b.i, cycle: q.cycle, t, x: q.x, y: q.y, r: b.r, slide: L.slide });
+  }
+}
+
+// crossing detection: top of the bottle (strong splash) and its base (drips)
+function crossState(p, t) {
+  const L = layout(p); gTime = t; gWater = L.water;
+  const B = bottleAt(p, t, L);
+  return { top: B.top < L.water, base: B.base < L.water, x: B.cx, w: B.w, L };
+}
+
+// ---------------------------------------------------------------- capture timeline
+const KEYS = [[0, 0], [0.3, 0.012], [1.9, 0.24], [2.9, 0.47], [3.6, 0.62], [4.6, 0.82], [5.4, 0.96], [6.0, 1.0], [7.2, 1.0]];
+// monotone cubic (Fritsch-Carlson) through the scroll keys
+const capP = (() => {
+  const n = KEYS.length, xs = KEYS.map((k) => k[0]), ys = KEYS.map((k) => k[1]);
+  const d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m.push(d[0]);
+  for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+  m.push(d[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const tt = 3 / Math.sqrt(s); m[i] = tt * a * d[i]; m[i + 1] = tt * b * d[i]; }
+  }
+  return (x) => {
+    if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 0; while (x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], u = (x - xs[i]) / h;
+    const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+    return h00 * ys[i] + h10 * h * m[i] + h01 * ys[i + 1] + h11 * h * m[i + 1];
+  };
+})();
+
+let CUR = null;         // cursor keys [t, x, y]
+let capSplashes = [null, null];
+const CLICK_T = 6.12;
+function btnPoint() {
+  const r = btnAdd.getBoundingClientRect();
+  return { x: r.left + r.width * 0.58, y: r.top + r.height * 0.62 };
+}
+function cursorAt(t) {
+  let i = 0; while (i < CUR.length - 2 && t >= CUR[i + 1][0]) i++;
+  const res = (k) => (k[1] === 'btn' ? [k[0], btnPoint().x, btnPoint().y] : k);
+  const [t0, x0, y0] = res(CUR[i]), [t1, x1, y1] = res(CUR[i + 1]);
+  const u = easeIO(clamp((t - t0) / (t1 - t0), 0, 1));
+  return { x: lerp(x0, x1, u), y: lerp(y0, y1, u) };
+}
+function precomputeCapture() {
+  // 1) cursor hunts four larger bubbles in the first two seconds
+  const keys = [[0, 0.78 * W, 0.80 * H]];
+  let prev = { x: 0.78 * W, y: 0.80 * H };
+  const chosen = new Set();
+  for (const tk of [0.62, 1.02, 1.42, 1.84]) {
+    const p = capP(tk), L = layout(p); gTime = tk; gWater = L.water;
+    const B = bottleAt(p, tk, L);
+    let best = null, bd = 1e9;
+    for (const b of bubbles) {
+      if (chosen.has(b.i) || b.r < 9 * gS) continue;
+      const q = bubblePos(b, tk, p, L);
+      if (q.x < 0.42 * W || q.x > 0.93 * W || q.y < 0.24 * H || q.y > 0.86 * H) continue;
+      if (Math.abs(q.x - B.cx) < B.w * 0.75) continue;
+      const dd = Math.hypot(q.x - prev.x, q.y - prev.y) + Math.abs(q.y - prev.y) * 0.3;
+      if (dd < bd && dd > 60 * gS) { bd = dd; best = { b, q }; }
+    }
+    if (best) { chosen.add(best.b.i); keys.push([tk, best.q.x, best.q.y]); prev = best.q; }
+  }
+  keys.push([2.5, 0.83 * W, 0.66 * H]);
+  keys.push([4.9, 0.80 * W, 0.70 * H]);
+  keys.push([5.95, 'btn'], [7.2, 'btn']);
+  CUR = keys;
+  // 2) pops: step the timeline at 60 fps with the cursor (cursor is pure; button keys added after layout)
+  pops = [];
+  for (let f = 0; f <= 150; f++) {
+    const t = f / 60, p = capP(t), L = layout(p); gTime = t; gWater = L.water;
+    const c = cursorAt(t);
+    popAt(c.x, c.y, t, p, L, pops, 4 * gS);
+  }
+  // 3) splash events from crossings
+  capSplashes = [null, null];
+  let prev2 = crossState(capP(0), 0);
+  for (let f = 1; f <= 420; f++) {
+    const t = f / 60, cs = crossState(capP(t), t);
+    if (!capSplashes[0] && cs.top && !prev2.top) capSplashes[0] = { t, x: cs.x, w: cs.w, amp: 9, kind: 0 };
+    if (!capSplashes[1] && cs.base && !prev2.base) capSplashes[1] = { t, x: cs.x, w: cs.w * 0.8, amp: 4.5, kind: 1 };
+    prev2 = cs;
+  }
+}
+
+window.__seek = function (t) {
+  const p = capP(t);
+  btnAdd.classList.toggle('is-hover', t > 5.75);
+  btnAdd.classList.toggle('is-down', t > CLICK_T && t < CLICK_T + 0.14);
+  const added = t >= CLICK_T + 0.1;
+  btnAdd.classList.toggle('added', added);
+  bagLink.textContent = `Bag (${added ? 1 : 0})`;
+  render(t, p, { plateT: t, splashes: capSplashes, now: t });
+  const c = cursorAt(t);
+  const press = t > CLICK_T && t < CLICK_T + 0.14 ? 0.88 : 1;
+  capCursor.style.transform = `translate(${(c.x - 5).toFixed(1)}px, ${(c.y - 2.5).toFixed(1)}px) scale(${press})`;
+};
+
+let ready = false;
+window.__ready = () => ready;
+
+// ---------------------------------------------------------------- boot
+resize();
+render(0, 0, { plateT: 0, splashes: [null, null], now: 0 });
+loadAssets().then(() => {
+  document.getElementById('poster').style.display = 'none';
+  if (IS_CAPTURE) {
+    precomputeCapture();
+    document.fonts.ready.then(() => { window.__seek(0); ready = true; });
+  }
+});
+// first frame as soon as it is decoded
+(async () => {
+  while (!plateImgs[0]) await new Promise((r) => setTimeout(r, 16));
+  if (IS_CAPTURE) return;
+  document.getElementById('poster').style.display = 'none';
+})();
+
+if (!IS_CAPTURE) {
+  let targetP = 0, smoothP = 0, last = performance.now(), elapsed = 0, plateT = 0, plateDir = 1;
+  let mouse = null;
+  const liveSplash = [null, null];
+  let prevCross = null;
+  const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const readScroll = () => { targetP = clamp(scrollY / maxScroll(), 0, 1); };
+  addEventListener('scroll', readScroll, { passive: true }); readScroll(); smoothP = targetP;
+  addEventListener('resize', resize);
+  const setMouse = (e) => { mouse = { x: e.clientX, y: e.clientY }; };
+  addEventListener('pointermove', setMouse, { passive: true });
+  addEventListener('pointerdown', setMouse, { passive: true });
+  document.addEventListener('pointerleave', () => { mouse = null; });
+  document.querySelectorAll('[data-p]').forEach((el) => el.addEventListener('click', () => {
+    scrollTo({ top: parseFloat(el.dataset.p) * maxScroll(), behavior: 'smooth' });
+  }));
+  btnAdd.addEventListener('click', () => {
+    bagCount++; bagLink.textContent = `Bag (${bagCount})`;
+    btnAdd.classList.add('added');
+    setTimeout(() => btnAdd.classList.remove('added'), 2200);
+  });
+  document.getElementById('btnIng').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+  function raf(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
+    smoothP += (targetP - smoothP) * (1 - Math.exp(-5.5 * dt));
+    if (Math.abs(targetP - smoothP) < 1e-5) smoothP = targetP;
+    // the water clip plays forward and back so it never jumps
+    plateT += dt * plateDir;
+    const span = (PLATE_N - 1) / PLATE_FPS;
+    if (plateT > span) { plateT = span; plateDir = -1; } else if (plateT < 0) { plateT = 0; plateDir = 1; }
+    const cs = crossState(smoothP, elapsed);
+    if (prevCross && bottleReady) {
+      if (cs.top !== prevCross.top) liveSplash[0] = { t: elapsed, x: cs.x, w: cs.w, amp: cs.top ? 9 : 5, kind: 0 };
+      if (cs.base !== prevCross.base) liveSplash[1] = { t: elapsed, x: cs.x, w: cs.w * 0.8, amp: 4.5, kind: 1 };
+    }
+    prevCross = cs;
+    if (mouse) {
+      gTime = elapsed; gWater = cs.L.water;
+      popAt(mouse.x, mouse.y, elapsed, smoothP, cs.L, pops, 6 * gS);
+    }
+    // forget old pops so the list stays short (a bubble returns on its next cycle anyway)
+    if (pops.length > 60) pops = pops.filter((e) => elapsed - e.t < 20);
+    render(elapsed, smoothP, { plateT, splashes: liveSplash, now: elapsed });
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+})();
+</script>
+</body>
+</html>

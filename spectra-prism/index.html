@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Hesper — Cut glass for the last hour of light</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #15120F; color: #1C232B;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  #room { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; cursor: crosshair; touch-action: none; }
+
+  .nav {
+    position: fixed; z-index: 10; top: 0; left: 0; right: 0;
+    height: 84px; padding: 0 56px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    pointer-events: none;
+  }
+  .nav a, .nav span { pointer-events: auto; }
+  .nav-l, .nav-r { display: flex; gap: 30px; font-size: 13px; letter-spacing: 0.01em; }
+  .nav-r { justify-content: flex-end; }
+  .nav a { color: rgba(28,35,43,0.78); text-decoration: none; transition: color 200ms ease; }
+  .nav a:hover { color: #0F141A; }
+  .mark {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500;
+    font-size: 25px; letter-spacing: 0.32em; text-indent: 0.32em; color: #141A20;
+  }
+
+  .head {
+    position: fixed; z-index: 10; left: 0; right: 0; top: 11.2vh;
+    text-align: center; pointer-events: none;
+  }
+  .head h1 {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 300;
+    font-size: clamp(44px, 4.6vw, 72px); line-height: 1.0; letter-spacing: -0.012em;
+    color: #151B22;
+  }
+  .head h1 em { font-style: italic; font-weight: 300; }
+  .head p {
+    margin-top: 16px; font-size: 14.5px; line-height: 1.5; letter-spacing: 0.005em;
+    color: rgba(24,31,39,0.72);
+  }
+
+  .foot {
+    position: fixed; z-index: 10; left: 56px; right: 56px; bottom: 44px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    color: #D9D2C8; pointer-events: none;
+  }
+  .clock { display: flex; align-items: baseline; gap: 14px; }
+  .clock .t {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400;
+    font-size: 30px; letter-spacing: 0.01em; color: #EDE6DA;
+    font-variant-numeric: lining-nums tabular-nums; min-width: 74px;
+  }
+  .clock .l { font-size: 12.5px; color: rgba(217,210,200,0.62); letter-spacing: 0.01em; }
+  .piece { display: flex; align-items: baseline; gap: 26px; text-align: right; }
+  .piece .n {
+    font-family: 'Cormorant Garamond', Georgia, serif; font-size: 26px; font-weight: 400;
+    color: #EDE6DA; letter-spacing: 0.005em;
+  }
+  .piece .d { font-size: 12.5px; color: rgba(217,210,200,0.62); }
+  .piece a {
+    pointer-events: auto; font-size: 13px; color: #EDE6DA; text-decoration: none;
+    padding-bottom: 3px; border-bottom: 1px solid rgba(237,230,218,0.38);
+    transition: border-color 200ms ease;
+  }
+  .piece a:hover { border-color: #EDE6DA; }
+
+  .cap-cursor {
+    display: none; position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none;
+    width: 22px; height: 30px; transform: translate(-100px, -100px); transform-origin: 2px 2px;
+    filter: drop-shadow(0 2px 4px rgba(10,14,20,0.35));
+  }
+  body.is-capture .cap-cursor { display: block; }
+  body.is-capture #room { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="room"></canvas>
+
+<header class="nav">
+  <nav class="nav-l"><a href="#pieces" onclick="return false">Pieces</a><a href="#studio" onclick="return false">Studio</a></nav>
+  <span class="mark">HESPER</span>
+  <nav class="nav-r"><a href="#visit" onclick="return false">Visit</a><a href="#bag" onclick="return false">Bag (0)</a></nav>
+</header>
+
+<section class="head">
+  <h1>Cut glass for the <em>last hour</em> of light</h1>
+  <p>Hand-cut crystal, made slowly by two people in a small studio.</p>
+</section>
+
+<footer class="foot">
+  <div class="clock"><span class="t" id="clock">18:40</span><span class="l" id="sunline">sun 12° above the sea</span></div>
+  <div class="piece"><span class="d">Lead-free crystal, 1.1 L — €340</span><span class="n">No. 4 Decanter</span><a href="#reserve" onclick="return false">Reserve</a></div>
+</footer>
+
+<svg class="cap-cursor" id="capCursor" viewBox="0 0 22 30" fill="none">
+  <path d="M2 2 L2 24 L7.6 18.6 L11.4 27.2 L15 25.6 L11.3 17.2 L19 17.2 Z" fill="#FFFFFF" stroke="#1A2027" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+
+<script>
+(() => {
+  const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+  if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+  const canvas = document.getElementById('room');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  const clockEl = document.getElementById('clock');
+  const sunEl = document.getElementById('sunline');
+  const capCursor = document.getElementById('capCursor');
+
+  // ---------- scene constants (image space: u right, v down, image aspect 1.6) ----------
+  const A = 1.6, VS = 0.671, VF = 0.829, ZD = 1.0, KZ = (VF - VS) / ZD;
+  const MASK = [0.53993, 0.26, 0.70, 0.77];                  // decanter mask box in image uv
+  const DEC_Z = (0.7517 - VS) / KZ;                            // decanter depth in front of the wall
+  const WIN = { x: 1.95, z0: 1.10, z1: 3.00, y0: 0.62, y1: 1.34, bar: 0.05 };
+  const PHI = [38, 68], THETA = [16, 4];                       // degrees: pointer x -> azimuth, pointer y -> elevation
+
+  const VS_SRC = `#version 300 es
+  in vec2 a_pos; out vec2 v_uv;
+  void main(){ v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+  const FS_SRC = `#version 300 es
+  precision highp float;
+  in vec2 v_uv; out vec4 o;
+  uniform sampler2D uRoom, uMask;
+  uniform vec2 uRes;
+  uniform vec4 uView;     // uv = uView.xy + frag01 * uView.zw
+  uniform vec3 uL;        // unit vector toward the sun
+  uniform vec2 uSunN;     // normalised azimuth, elevation (0..1)
+  uniform vec3 uSunCol;
+  uniform float uDecLit;
+  uniform float uSpin, uSpinV;   // the decanter turned on the table by a click (spring)
+  uniform float uT;
+
+  const float A = 1.6, VS = ${VS.toFixed(4)}, VF = ${VF.toFixed(4)}, ZD = ${ZD.toFixed(3)}, KZ = ${KZ.toFixed(5)};
+  const float DZ = ${DEC_Z.toFixed(5)}, DX = ${(0.62 * A).toFixed(4)};
+  const vec4 MB = vec4(${MASK.map(v => v.toFixed(5)).join(',')});
+  const float WX = ${WIN.x.toFixed(3)}, WZ0 = ${WIN.z0.toFixed(3)}, WZ1 = ${WIN.z1.toFixed(3)}, WY0 = ${WIN.y0.toFixed(3)}, WY1 = ${WIN.y1.toFixed(3)}, BAR = ${WIN.bar.toFixed(3)};
+
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  vec2 maskUV(vec2 c){ return vec2((c.x + 0.5) * 0.5, (c.y + 0.25) / 1.5); }
+  float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+  // soft visible spectrum, w: 0 = red .. 1 = violet
+  vec3 spectrum(float w){
+    w = clamp(w, 0.0, 1.0);
+    vec3 c = vec3(
+      smoothstep(0.62, 0.0, w) * 1.05 + smoothstep(0.78, 1.0, w) * 0.35,
+      exp(-pow((w - 0.42) / 0.21, 2.0)),
+      smoothstep(0.38, 0.82, w) * (1.0 - smoothstep(0.92, 1.0, w) * 0.25));
+    return c;
+  }
+
+  vec3 worldOf(vec2 uv){
+    if (uv.y < VS) return vec3(uv.x * A, 1.0 - uv.y, 0.0);
+    return vec3(uv.x * A, 1.0 - VS, (uv.y - VS) / KZ);
+  }
+
+  // fraction of the sun's disc seen through the window from point P
+  float windowLight(vec3 P){
+    float s = (WX - P.x) / uL.x;
+    vec3 Q = P + s * uL;
+    float pen = 0.006 + s * 0.016;
+    float a = smoothstep(WZ0 - pen, WZ0 + pen, Q.z) * (1.0 - smoothstep(WZ1 - pen, WZ1 + pen, Q.z));
+    a *= smoothstep(WY0 - pen, WY0 + pen, Q.y) * (1.0 - smoothstep(WY1 - pen, WY1 + pen, Q.y));
+    float zb1 = mix(WZ0, WZ1, 0.3333), zb2 = mix(WZ0, WZ1, 0.6667), yb = mix(WY0, WY1, 0.64);
+    float hb = BAR * 0.5;
+    a *= smoothstep(hb - pen, hb + pen, abs(Q.z - zb1));
+    a *= smoothstep(hb - pen, hb + pen, abs(Q.z - zb2));
+    a *= smoothstep(hb * 0.8 - pen, hb * 0.8 + pen, abs(Q.y - yb));
+    return a;
+  }
+
+  // what the glass does to the light, in decanter-local coords c (0..1 box), per wavelength w
+  float glassT(vec2 c, float w, float s){
+    float d = w - 0.5;
+    vec2 sn = uSunN;
+    float t = 0.0;
+    float body = smoothstep(0.565, 0.6, c.y) * (1.0 - smoothstep(0.92, 0.95, c.y));
+    float band = smoothstep(0.44, 0.46, c.y) * (1.0 - smoothstep(0.565, 0.6, c.y));
+    float neck = smoothstep(0.25, 0.28, c.y) * (1.0 - smoothstep(0.44, 0.46, c.y));
+    float ball = 1.0 - smoothstep(0.235, 0.26, c.y);
+    float bx = (c.x - 0.085) / 0.828;
+    float rim = smoothstep(0.0, 0.14, bx) * smoothstep(1.0, 0.86, bx);
+
+    // body: a fluted cylinder = one broad focus + one thin line per flute
+    float xf = 0.5 + (sn.x - 0.5) * 0.30 + d * (0.05 + 0.05 * s);
+    float sig = 0.045 + 0.05 * abs(s - 0.55);
+    float core = exp(-pow((bx - xf) / sig, 2.0)) * 2.3;
+    float wob = 0.35 * sin(c.y * 11.0 + sn.x * 4.0 + bx * 3.0) + 0.18 * sin(c.y * 23.0 - sn.y * 5.0);
+    float ph = bx * 7.0 + uSpin * 1.4 + sn.x * 2.4 + sn.y * 0.8 + wob * 0.28 + pow(bx - 0.5, 2.0) * (2.0 + 3.0 * sn.y) + d * (0.10 + 0.08 * s);
+    float fid = floor(ph), f = fract(ph) - 0.5;
+    float wl = 0.06 + 0.05 * hash(vec2(fid, 3.0)) + 0.02 * s;
+    float lines = exp(-pow(f / wl, 2.0)) * (0.35 + 1.15 * hash(vec2(fid, 9.0)));
+    vec2 cq = vec2(bx * 7.0, c.y * 16.0) + vec2(sn.x * 3.0, sn.y * 2.0) + d * 0.3;
+    float net = 1.0 - pow(abs(sin(cq.x + sin(cq.y * 0.7) * 1.3) * sin(cq.y * 0.6 + sin(cq.x * 0.8) * 1.1)), 0.16);
+    t += body * rim * (0.10 + core + lines * 0.8 + net * 0.55);
+
+    // diamond band: each facet throws a small displaced spark
+    vec2 q = vec2(bx * 14.0, (c.y - 0.45) / 0.13 * 3.0);
+    vec2 qr = vec2(q.x + q.y, q.x - q.y) * 0.7071;
+    vec2 cell = floor(qr), fc = fract(qr) - 0.5;
+    float hsh = hash(cell);
+    vec2 off = vec2(sin(hsh * 6.28 + sn.x * 5.0 + uSpin * 3.0), cos(hsh * 4.1 + sn.y * 4.0)) * 0.36 + vec2(d * 0.5, d * 0.12) * (0.6 + s);
+    vec2 e = fc - off; e.y *= 1.8;
+    float spark = exp(-dot(e, e) / 0.03) * step(0.5, hsh);
+    t += band * (0.16 + spark * 0.3) * rim;
+
+    // neck: a narrow lens, one bright thread
+    float nx = (c.x - 0.5) / 0.16;
+    t += neck * (0.12 + exp(-pow((nx - (sn.x - 0.5) * 0.6 - d * 0.18) / 0.16, 2.0)) * 1.2) * smoothstep(1.0, 0.6, abs(nx));
+
+    // faceted ball stopper: a focused point with a facet halo
+    vec2 bc = (c - vec2(0.5, 0.13)) * vec2(1.0, 0.502);
+    vec2 fpos = vec2((sn.x - 0.5) * 0.05 + d * 0.012 * (1.0 + s), (sn.y - 0.5) * 0.03);
+    float bd = length(bc - fpos);
+    float facet = step(0.5, hash(floor(bc * 38.0 + sn * 3.0)));
+    t += ball * (exp(-bd * bd / 0.0006) * 2.6 + facet * 0.35 * smoothstep(0.05, 0.02, length(bc)) + 0.08);
+    return t;
+  }
+
+  // rainbow streaks thrown by the shoulder facets (lands outside the glass's own shadow)
+  vec3 streaks(vec2 c, float s){
+    vec2 q = vec2(c.x * 0.502, c.y);
+    vec3 acc = vec3(0.0);
+    for (int k = 0; k < 16; k++){
+      float fk = float(k);
+      float h1 = hash(vec2(fk, 1.7)), h2 = hash(vec2(fk, 7.3)), h3 = hash(vec2(fk, 3.1));
+      vec2 an = vec2((0.15 + 0.7 * h1) * 0.502, 0.47 + 0.09 * h2);
+      float sgn = h3 > 0.5 ? 1.0 : -1.0;
+      float ang = (h2 * 6.2832) + (uSunN.x - 0.5) * 2.1 * sgn + (uSunN.y - 0.5) * 1.1 + uSpin * (0.6 + 0.6 * h1) * sgn;
+      vec2 dir = vec2(cos(ang), sin(ang));
+      float dist = 0.22 + 0.42 * h3;
+      float sc = 0.6 + s * 0.9;
+      vec2 ctr = an + dir * dist * sc;
+      vec2 rel = q - ctr;
+      vec2 ax = normalize(dir + vec2(-dir.y, dir.x) * 0.35);
+      float along = dot(rel, ax), across = dot(rel, vec2(-ax.y, ax.x));
+      float L = (0.085 + 0.08 * h1) * sc, Wd = (0.009 + 0.006 * h2) * sc;
+      float m = smoothstep(L, L * 0.55, abs(along)) * exp(-across * across / (Wd * Wd));
+      acc += spectrum(along / L * 0.5 + 0.5) * m * (0.9 + 0.7 * h1) / sc;
+    }
+    return acc;
+  }
+
+  // sun light reaching a surface point (rgb, in units of direct sun)
+  vec3 sunAt(vec3 P){
+    float W = windowLight(P);
+    if (W <= 0.0001) return vec3(0.0);
+    // the decanter's silhouette as a card through its axis, turned to face the sun
+    vec3 nh = normalize(vec3(uL.x, 0.0, uL.z));
+    vec3 Dc = vec3(DX, 0.0, DZ);
+    float s = dot(Dc - P, nh) / dot(uL, nh);
+    if (s <= 0.0) return vec3(W);
+    vec3 H = P + s * uL;
+    float lx = dot(H - Dc, vec3(nh.z, 0.0, -nh.x));
+    vec2 huv = vec2((DX + lx) / A, 1.0 - H.y + DZ * KZ);
+    vec2 c = (huv - MB.xy) / (MB.zw - MB.xy);
+    vec3 st = streaks(c, s);
+    if (c.x < -0.48 || c.x > 1.48 || c.y < -0.24 || c.y > 1.24) return vec3(W) + st * W;
+    float lod = log2(max(1.0, s * 40.0));
+    float m = textureLod(uMask, maskUV(c), lod).r;
+    vec3 tr = vec3(0.0), norm = vec3(0.0);
+    for (int i = 0; i < 7; i++){
+      float w = float(i) / 6.0;
+      vec3 sc = spectrum(w);
+      tr += sc * glassT(c, w, s);
+      norm += sc;
+    }
+    tr /= norm;
+    return W * ((1.0 - m) + m * tr) + st * W;
+  }
+
+  vec3 shoulder(vec3 c){
+    vec3 k = 0.84 + 0.16 * (1.0 - exp(-(c - 0.84) / 0.16));
+    return mix(c, k, step(0.84, c));
+  }
+
+  void main(){
+    vec2 uv = uView.xy + vec2(v_uv.x, 1.0 - v_uv.y) * uView.zw;
+    vec3 img = texture(uRoom, uv).rgb;
+    vec3 imgB = textureLod(uRoom, uv, 3.2).rgb;
+    float relief = luma(img) - luma(imgB);
+
+    float md = 0.0;
+    vec2 mc = (uv - MB.xy) / (MB.zw - MB.xy);
+    if (mc.x > -0.4 && mc.x < 1.4 && mc.y > -0.2 && mc.y < 1.2) md = smoothstep(0.3, 0.95, textureLod(uMask, maskUV(mc), 0.0).r);
+
+    float apron = smoothstep(VF - 0.002, VF + 0.004, uv.y);
+    vec3 amb = mix(vec3(0.66, 0.71, 0.82), vec3(0.56, 0.60, 0.72), 1.0 - uSunN.y);
+    vec3 sun = vec3(0.0);
+    if (apron < 1.0) sun = sunAt(worldOf(uv)) * (1.0 - apron);
+
+    float gain = 1.55;
+    vec3 lit = img * (amb + uSunCol * gain * sun);
+    lit *= 1.0 + relief * 3.2 * luma(sun) * smoothstep(0.004, 0.014, abs(uv.y - VS));
+
+    // glass pixels: the sunlit room seen through the decanter, plus facet glints
+    if (md > 0.002){
+      vec2 dc = vec2(0.62, 0.53);
+      vec2 ruv = dc + (uv - dc) * vec2(-0.55, 0.92);
+      vec3 through = sunAt(worldOf(ruv));
+      vec3 g = img * (amb + uSunCol * (0.42 * through + 0.22 * uDecLit));
+      float hi = max(0.0, luma(img) - luma(imgB));
+      g += uSunCol * pow(max(luma(img) - 0.55, 0.0), 1.5) * 2.2 * uDecLit;
+      g += uSunCol * hi * 3.0 * uDecLit;
+      float er = md - textureLod(uMask, maskUV(mc + vec2(0.05, 0.0)), 0.0).r;
+      g += uSunCol * max(er, 0.0) * smoothstep(0.6, 0.95, md) * (0.5 + 1.6 * pow(max(luma(img) - 0.3, 0.0), 0.7)) * uDecLit;
+      vec2 gc = floor(uv * vec2(260.0, 160.0));
+      float tw = hash(gc + floor(uSunN * 9.0 + uSpin * 3.0));
+      float spark = smoothstep(0.985, 1.0, tw) * smoothstep(0.62, 0.9, luma(img)) * uDecLit;
+      g += mix(uSunCol, spectrum(hash(gc * 1.3)), 0.5) * spark * (1.4 + abs(uSpinV) * 0.9);
+      lit = mix(lit, g, md);
+    }
+
+    // a faint warm haze where the beams cross the air in front of the wall
+    vec3 Pw = worldOf(uv);
+    float haze = 0.0;
+    float j = hash(gl_FragCoord.xy + fract(uT)) * 0.25;
+    for (int i = 0; i < 6; i++){
+      float z = Pw.z + (float(i) + j) * 0.26;
+      vec3 Pa = vec3(Pw.x, Pw.y + (z - Pw.z) * KZ, z);
+      haze += windowLight(Pa);
+    }
+    lit += uSunCol * haze / 6.0 * 0.035 * (1.0 - apron);
+
+    lit = shoulder(lit);
+    float dither = (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    o = vec4(lit + dither, 1.0);
+  }`;
+
+  // dust motes in the sunbeams
+  const MOTE_VS = `#version 300 es
+  in vec4 a_m;   // x, y in clip, size px, brightness
+  out float v_b;
+  void main(){ v_b = a_m.w; gl_Position = vec4(a_m.xy, 0.0, 1.0); gl_PointSize = a_m.z; }`;
+  const MOTE_FS = `#version 300 es
+  precision mediump float;
+  in float v_b; out vec4 o;
+  uniform vec3 uSunCol;
+  void main(){
+    vec2 d = gl_PointCoord - 0.5;
+    float a = exp(-dot(d, d) * 14.0);
+    o = vec4(uSunCol * a * v_b, 1.0);
+  }`;
+
+  function compile(type, src){
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs){
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  const prog = program(VS_SRC, FS_SRC);
+  const mprog = program(MOTE_VS, MOTE_FS);
+
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ);
+  const lp = gl.getAttribLocation(prog, 'a_pos');
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+
+  const N_MOTES = 110;
+  const moteData = new Float32Array(N_MOTES * 4);
+  const moteBuf = gl.createBuffer();
+  const vaoM = gl.createVertexArray(); gl.bindVertexArray(vaoM);
+  gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, moteData.byteLength, gl.DYNAMIC_DRAW);
+  const lm = gl.getAttribLocation(mprog, 'a_m');
+  gl.enableVertexAttribArray(lm); gl.vertexAttribPointer(lm, 4, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  const U = {}; ['uRoom','uMask','uRes','uView','uL','uSunN','uSunCol','uDecLit','uT','uSpin','uSpinV'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  const uMoteCol = gl.getUniformLocation(mprog, 'uSunCol');
+
+  function texFrom(img, unit, mono){
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, mono ? gl.R8 : gl.RGBA8, mono ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  function loadImg(src){
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(() => res(i), () => res(i)); i.onerror = rej; i.src = src; });
+  }
+
+  // ---------- geometry helpers mirrored in JS ----------
+  let W = 1440, H = 900, DPR = 1, view = [0, 0, 1, 1];
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    const va = W / H;
+    let vw = 1, vh = 1;
+    if (va > A) vh = A / va; else vw = va / A;
+    const cx = Math.min(Math.max(0.6, vw / 2), 1 - vw / 2);
+    const cy = Math.min(Math.max(0.5, vh / 2), 1 - vh / 2);
+    view = [cx - vw / 2, cy - vh / 2, vw, vh];
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const rad = d => d * Math.PI / 180;
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  function sunFromPointer(px, py){
+    const phi = rad(PHI[0] + (PHI[1] - PHI[0]) * clamp01(px));
+    const th = rad(THETA[0] + (THETA[1] - THETA[0]) * clamp01(py));
+    return { phi, th, L: [Math.cos(th) * Math.cos(phi), Math.sin(th), Math.cos(th) * Math.sin(phi)],
+             n: [clamp01(px), 1 - clamp01(py)] };
+  }
+  function windowLightJS(P, L){
+    const s = (WIN.x - P[0]) / L[0];
+    const qy = P[1] + s * L[1], qz = P[2] + s * L[2];
+    if (qz < WIN.z0 || qz > WIN.z1 || qy < WIN.y0 || qy > WIN.y1) return 0;
+    const zb1 = WIN.z0 + (WIN.z1 - WIN.z0) / 3, zb2 = WIN.z0 + (WIN.z1 - WIN.z0) * 2 / 3, yb = WIN.y0 + (WIN.y1 - WIN.y0) * 0.64;
+    if (Math.abs(qz - zb1) < WIN.bar / 2 || Math.abs(qz - zb2) < WIN.bar / 2 || Math.abs(qy - yb) < WIN.bar * 0.4) return 0;
+    return 1;
+  }
+  function sunColor(n){
+    const e = n[1];
+    return [1.0, 0.50 + 0.14 * e, 0.17 + 0.13 * e];
+  }
+
+  // seeded motes
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const motes = Array.from({ length: N_MOTES }, () => ({
+    x: rnd() * 1.9, y: 0.36 + rnd() * 0.72, z: 0.08 + rnd() * 1.5,
+    a: rnd() * 6.283, b: rnd() * 6.283, f: 0.12 + rnd() * 0.22, tw: rnd() * 6.283, s: rnd()
+  }));
+  function imgToScreen(u, v){ return [(u - view[0]) / view[2] * W, (v - view[1]) / view[3] * H]; }
+
+  function updateMotes(t, L, ptr){
+    for (let i = 0; i < N_MOTES; i++){
+      const m = motes[i];
+      const P = [m.x + 0.035 * Math.sin(t * m.f + m.a), m.y + 0.022 * Math.sin(t * m.f * 0.7 + m.b), m.z];
+      const lit = windowLightJS(P, L);
+      let [sx, sy] = imgToScreen(P[0] / A, 1 - P[1] + P[2] * KZ);
+      const dx = sx - ptr[0], dy = sy - ptr[1], d = Math.hypot(dx, dy), R = 150;
+      if (d < R && d > 0.01){
+        const k = Math.pow(1 - d / R, 2) * 46;
+        const sw = Math.sin(t * 2.0 + m.a) * 0.35;
+        sx += (dx / d + -dy / d * sw) * k; sy += (dy / d + dx / d * sw) * k;
+      }
+      const size = (2.2 + m.z * 2.8) * DPR;
+      const tw = 0.55 + 0.45 * Math.sin(t * (1.3 + m.s * 1.6) + m.tw);
+      const b = lit * tw * (0.62 - m.z * 0.16);
+      moteData[i * 4] = sx / W * 2 - 1;
+      moteData[i * 4 + 1] = 1 - sy / H * 2;
+      moteData[i * 4 + 2] = size;
+      moteData[i * 4 + 3] = b;
+    }
+  }
+
+  let ready = false;
+  function render(px, py, t, ptrScreen, spin = 0, spinV = 0){
+    if (!ready) return;
+    const sun = sunFromPointer(px, py);
+    const col = sunColor(sun.n);
+    const dec = [0.62 * A, 1 - 0.53, DEC_Z];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.BLEND);
+    gl.useProgram(prog); gl.bindVertexArray(vaoQ);
+    gl.uniform1i(U.uRoom, 0); gl.uniform1i(U.uMask, 1);
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform4f(U.uView, view[0], view[1], view[2], view[3]);
+    gl.uniform3f(U.uL, sun.L[0], sun.L[1], sun.L[2]);
+    gl.uniform2f(U.uSunN, sun.n[0], sun.n[1]);
+    gl.uniform3f(U.uSunCol, col[0], col[1], col[2]);
+    gl.uniform1f(U.uDecLit, windowLightJS(dec, sun.L));
+    gl.uniform1f(U.uT, t);
+    gl.uniform1f(U.uSpin, spin); gl.uniform1f(U.uSpinV, spinV);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    updateMotes(t, sun.L, ptrScreen);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(mprog); gl.bindVertexArray(vaoM);
+    gl.uniform3f(uMoteCol, col[0], col[1], col[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, moteData);
+    gl.drawArrays(gl.POINTS, 0, N_MOTES);
+    gl.bindVertexArray(null);
+
+    // the clock follows the sun: 17:58 at the highest, 19:04 at the lowest
+    const th = sun.th * 180 / Math.PI;
+    const mins = Math.round(17 * 60 + 58 + (THETA[0] - th) / (THETA[0] - THETA[1]) * 66);
+    const hh = Math.floor(mins / 60), mm = mins % 60;
+    const txt = `${hh}:${String(mm).padStart(2, '0')}`;
+    if (clockEl.textContent !== txt) clockEl.textContent = txt;
+    const sl = `sun ${Math.round(th)}° above the sea`;
+    if (sunEl.textContent !== sl) sunEl.textContent = sl;
+  }
+
+  // ---------- scripted demo (capture) ----------
+  const KEYS = [
+    { t: 0.00, x: 0.50, y: 0.44 },
+    { t: 1.15, x: 0.84, y: 0.30 },
+    { t: 2.45, x: 0.24, y: 0.46 },
+    { t: 3.55, x: 0.40, y: 0.86 },
+    { t: 4.50, x: 0.61, y: 0.57 },
+    { t: 5.40, x: 0.615, y: 0.565 },
+  ];
+  const ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  function path(t){
+    const tc = Math.max(0, Math.min(KEYS[KEYS.length - 1].t, t));
+    for (let i = 0; i < KEYS.length - 1; i++){
+      const a = KEYS[i], b = KEYS[i + 1];
+      if (tc <= b.t){ const u = ease((tc - a.t) / (b.t - a.t)); return [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u]; }
+    }
+    const k = KEYS[KEYS.length - 1]; return [k.x, k.y];
+  }
+
+  // click spring: the decanter turns by SPIN_STEP with a light overshoot
+  const SPIN_STEP = 0.9, SPIN_W = 9.5, SPIN_Z = 0.42, CLICK_T = 4.6;
+  function springStep(tau){
+    if (tau <= 0) return [0, 0];
+    const wd = SPIN_W * Math.sqrt(1 - SPIN_Z * SPIN_Z), e = Math.exp(-SPIN_Z * SPIN_W * tau);
+    const x = 1 - e * (Math.cos(wd * tau) + (SPIN_Z * SPIN_W / wd) * Math.sin(wd * tau));
+    const v = e * (SPIN_W * SPIN_W / wd) * Math.sin(wd * tau);
+    return [x * SPIN_STEP, v];
+  }
+
+  window.__ready = () => ready && fontsReady;
+  window.__seek = (t) => {
+    const [cx, cy] = path(t);
+    const [lx, ly] = path(Math.max(0, t - 0.08));
+    const [sp, spv] = springStep(t - CLICK_T);
+    render(lx + (cx - lx) * 0.5, ly + (cy - ly) * 0.5, t, [cx * W, cy * H], sp, spv);
+    if (document.body.classList.contains('is-capture')) {
+      const press = (t >= CLICK_T - 0.06 && t < CLICK_T + 0.12) ? 0.86 : 1;
+      capCursor.style.transform = `translate(${(cx * W - 2).toFixed(1)}px, ${(cy * H - 2).toFixed(1)}px) scale(${press})`;
+    } else {
+      capCursor.style.transform = 'translate(-100px,-100px)';
+    }
+  };
+
+  let fontsReady = false;
+  document.fonts.ready.then(() => { fontsReady = true; });
+
+  Promise.all([loadImg('assets/room.webp'), loadImg('assets/decanter-mask.png')]).then(([room, mask]) => {
+    texFrom(room, 0, false);
+    texFrom(mask, 1, true);
+    ready = true;
+    if (IS_CAPTURE) window.__seek(0); else startLive();
+  });
+
+  // ---------- live: spring-follow the pointer ----------
+  function startLive(){
+    let tx = 0.52, ty = 0.46, x = 0.66, y = 0.36, vx = 0, vy = 0, ptr = [-999, -999];
+    const onMove = (e) => { tx = e.clientX / W; ty = e.clientY / H; ptr = [e.clientX, e.clientY]; };
+    window.addEventListener('pointermove', onMove);
+    let spin = 0, spinT = 0, spinV = 0;
+    const overDecanter = (e) => {
+      const u = view[0] + e.clientX / W * view[2], v = view[1] + e.clientY / H * view[3];
+      return u > MASK[0] + 0.012 && u < MASK[2] - 0.012 && v > MASK[1] + 0.01 && v < 0.752;
+    };
+    window.addEventListener('pointerdown', (e) => { onMove(e); if (overDecanter(e)) spinT += SPIN_STEP; });
+    canvas.addEventListener('pointermove', (e) => { canvas.style.cursor = overDecanter(e) ? 'pointer' : 'crosshair'; });
+    document.addEventListener('pointerleave', () => { ptr = [-999, -999]; });
+    let last = performance.now(), t0 = last;
+    function tick(now){
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      vx += ((tx - x) * 70 - vx * 15) * dt; vy += ((ty - y) * 70 - vy * 15) * dt;
+      x += vx * dt; y += vy * dt;
+      spinV += ((spinT - spin) * SPIN_W * SPIN_W - spinV * 2 * SPIN_Z * SPIN_W) * dt;
+      spin += spinV * dt;
+      render(x, y, (now - t0) / 1000, ptr, spin, spinV / SPIN_STEP);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>

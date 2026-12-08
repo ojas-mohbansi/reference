@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kinetix Lab — Limbs that feel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23FFFFFF'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23111111' stroke-width='2.4'/><circle cx='16' cy='16' r='3' fill='%23111111'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="preload" as="image" href="assets/hand-human.webp" />
+<link rel="preload" as="image" href="assets/hand-bionic.webp" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FFFFFF;
+    --ink: #0E0F12;
+    --muted: #A4A7AE;
+    --pill-bg: #F4F5F7;
+    --pill-border: #E4E6EA;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+  body.is-capture { cursor: none; }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  /* One WebGL2 canvas: iridescent ring, contact field, soft shadows and both hands */
+  #gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Headline sits above the reach; the hands and the ring frame it from below */
+  .hero-copy {
+    position: absolute;
+    left: 50%;
+    top: 24%;
+    transform: translateX(-50%);
+    z-index: 2;
+    text-align: center;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .hero-title {
+    font-weight: 600;
+    font-size: clamp(42px, min(4.75vw, 7.7vh), 80px);
+    line-height: 1.02;
+    letter-spacing: -0.042em;
+    color: var(--ink);
+  }
+  .hero-title .line { display: block; }
+  .hero-title .muted { color: var(--muted); font-weight: 500; }
+
+  .chrome-top {
+    position: absolute;
+    top: 3.4%;
+    left: 3.2%;
+    right: 3.2%;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .chrome-top > * { pointer-events: auto; }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 17.5px;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    cursor: pointer;
+  }
+  .brand-glyph { width: 34px; height: 24px; display: block; }
+
+  .nav-center { display: inline-flex; align-items: center; gap: 12px; }
+
+  .pill-more {
+    appearance: none;
+    border: none;
+    height: 55px;
+    padding: 6px 26px 6px 6px;
+    border-radius: 999px;
+    background: #0A0A0A;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+  }
+  .pill-more:hover { background: #1C1D22; transform: translateY(-1px); }
+  .more-circle {
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: #0A0A0A;
+    display: grid;
+    place-items: center;
+  }
+
+  .pill-group {
+    height: 55px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill-link {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    color: #181A1F;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .pill-link:hover, .pill-link.active {
+    background: #FFFFFF;
+    color: #0A0A0A;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .nav-right {
+    display: inline-flex;
+    align-items: center;
+    height: 55px;
+    padding: 6px 28px 6px 6px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    gap: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-right:hover { border-color: #CFCFD6; transform: translateY(-1px); }
+  .right-icon-btn {
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    background: #0A0A0A;
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .nav-right-label { font-size: 15px; font-weight: 500; letter-spacing: -0.012em; color: #141518; }
+
+  .chrome-bottom {
+    position: absolute;
+    left: 3.2%;
+    right: 3.2%;
+    bottom: 4.8%;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    pointer-events: none;
+  }
+  .chrome-bottom > * { pointer-events: auto; }
+  .footer-copy { max-width: 420px; }
+  .footer-eyebrow {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    color: #7A7C84;
+    margin-bottom: 13px;
+  }
+  .footer-statement {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.38;
+    letter-spacing: -0.016em;
+    color: #141518;
+  }
+  .footer-divider {
+    width: 1px;
+    height: 46px;
+    background: #D2D5DC;
+    margin-bottom: 6px;
+    pointer-events: none;
+  }
+  .footer-pills { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+  .tag-pill {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid #D4D7DE;
+    border-radius: 999px;
+    padding: 16px 34px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    color: #4A4D56;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+  .tag-pill:hover, .tag-pill.active {
+    border-color: #111111;
+    color: #111111;
+    background: #FFFFFF;
+    transform: translateY(-1px);
+  }
+
+  /* Capture-only scripted cursor (macOS arrow) */
+  .capture-cursor {
+    display: none;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    z-index: 90;
+    pointer-events: none;
+    transform-origin: 5px 3px;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+  }
+  body.is-capture .capture-cursor { display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+
+  <div class="hero-copy" id="heroCopy">
+    <h1 class="hero-title">
+      <span class="line">Kinetix Lab</span>
+      <span class="line"><span class="muted">Limbs</span> that feel</span>
+    </h1>
+  </div>
+
+  <header class="chrome-top">
+    <a class="brand" id="brandHome" href="#top">
+      <svg class="brand-glyph" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+        <circle cx="7" cy="10" r="4.2" fill="#111111" />
+        <circle cx="20.5" cy="10" r="4.2" stroke="#111111" stroke-width="2" />
+        <circle cx="20.5" cy="10" r="1.5" fill="#111111" />
+        <path d="M10.8 10H16.2" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <span>Kinetix Lab</span>
+    </a>
+
+    <div class="nav-center">
+      <button class="pill-more" id="morePill" type="button">
+        <span class="more-circle" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 11 11" fill="none">
+            <circle cx="2.5" cy="2.5" r="1.3" fill="#0A0A0A" />
+            <circle cx="8.5" cy="2.5" r="1.3" fill="#0A0A0A" />
+            <circle cx="2.5" cy="8.5" r="1.3" fill="#0A0A0A" />
+            <circle cx="8.5" cy="8.5" r="1.3" fill="#0A0A0A" />
+          </svg>
+        </span>
+        <span>More</span>
+      </button>
+
+      <div class="pill-group" role="navigation" aria-label="Research domains">
+        <button class="pill-link" data-reach="0.55" type="button">Neural Skins</button>
+        <button class="pill-link" data-reach="1" type="button">Haptic Loops</button>
+      </div>
+    </div>
+
+    <button class="nav-right" id="modularBtn" type="button">
+      <span class="right-icon-btn" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1.6L12.4 7L7 12.4L1.6 7L7 1.6Z" stroke="#FFFFFF" stroke-width="1.4" />
+          <circle cx="7" cy="7" r="1.4" fill="#FFFFFF" />
+        </svg>
+      </span>
+      <span class="nav-right-label">Modular Arms</span>
+    </button>
+  </header>
+
+  <footer class="chrome-bottom">
+    <div class="footer-copy">
+      <div class="footer-eyebrow">Tactile Engineering</div>
+      <p class="footer-statement">
+        Bridging nerve signals and forged titanium<br />
+        through responsive pressure feedback and<br />
+        human-scale precision.
+      </p>
+    </div>
+
+    <div class="footer-divider" aria-hidden="true"></div>
+
+    <div class="footer-pills" role="group" aria-label="Disciplines">
+      <button class="tag-pill" data-tag="bionics" type="button">Bionics</button>
+      <button class="tag-pill" data-tag="sensors" type="button">Sensors</button>
+      <button class="tag-pill" data-tag="robotics" type="button">Robotics</button>
+    </div>
+  </footer>
+</div>
+
+<svg class="capture-cursor" id="captureCursor" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+  <path d="M5.2 3.2V24.6L10.4 19.6L14.2 27.8L17.9 26.2L14.1 18.1H21.4L5.2 3.2Z"
+        fill="#0B0B0D" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+</svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const isCapture = new URLSearchParams(location.search).has('capture');
+  if (isCapture) document.body.classList.add('is-capture');
+
+  const DUR = 7.4;          // demo timeline length (s)
+  const FPS = 60;
+  const SUB = 4;            // physics substeps per 1/60 s frame
+
+  // Cut-out metrics, in image pixels. tip = index fingertip, wrist / knuckle = bend pivots.
+  const HANDS = {
+    human:  { src: 'assets/hand-human.webp',  w: 2314, h: 673, tip: [2296, 148], wrist: [1040, 160], knuckle: [1660, 118], dir: 1,  reach: 2296 },
+    bionic: { src: 'assets/hand-bionic.webp', w: 2330, h: 636, tip: [16, 209],   wrist: [1300, 238], knuckle: [760, 165],  dir: -1, reach: 2314 },
+  };
+
+  // ---------- math ----------
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const easeInOutCubic = (x) => { const t = clamp(x, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  const easeInOutSine = (x) => -(Math.cos(Math.PI * clamp(x, 0, 1)) - 1) / 2;
+  const softplus = (x, k) => k * Math.log1p(Math.exp(x / k));
+  // attack-decay envelope that peaks (=1) at tp seconds
+  const pulseEnv = (tau, tp) => (tau <= 0 ? 0 : (tau / tp) * Math.exp(1 - tau / tp));
+
+  // ---------- DOM ----------
+  const canvas = document.getElementById('gl');
+  const heroCopy = document.getElementById('heroCopy');
+  const cursorEl = document.getElementById('captureCursor');
+  const footerEl = document.querySelector('.chrome-bottom');
+
+  // ---------- layout ----------
+  const L = { VW: 0, VH: 0, DPR: 1, u: 1, s: 0.33, cx: 0, tipY: 0, ringY: 0, ringR: 0, gap: 15, rest: 0, drop: 0 };
+  function layout() {
+    L.VW = window.innerWidth;
+    L.VH = window.innerHeight;
+    L.DPR = Math.min(window.devicePixelRatio || 1, 2);
+    L.u = Math.min(L.VW / 1440, L.VH / 900);
+    // hand scale (image px -> CSS px): hero size, but always long enough for the forearm to leave the screen
+    L.s = Math.max(0.35 * L.u, (L.VW / 2 + 56) / Math.min(HANDS.human.reach, HANDS.bionic.reach));
+    L.cx = L.VW / 2;
+    const navB = document.querySelector('.chrome-top').getBoundingClientRect().bottom;
+    const ft = footerEl.getBoundingClientRect().top;
+    // the ring frames both the headline (upper half) and the touch (lower half)
+    L.ringR = Math.min(0.30 * L.VH, 0.235 * L.VW);
+    L.ringY = navB + 0.034 * L.VH + L.ringR;
+    // headline: the wide second line sits just inside the ring, the first line above it
+    const lines = heroCopy.querySelectorAll('.line');
+    const rng = document.createRange();
+    rng.selectNodeContents(lines[1]);
+    const w2 = rng.getBoundingClientRect().width / 2 + 54 * L.u;
+    const lh = lines[1].getBoundingClientRect().height || 72;
+    const dy2 = Math.sqrt(Math.max(L.ringR * L.ringR - w2 * w2, 0));
+    const y2 = L.ringY - Math.max(Math.min(dy2 * 0.94, 0.42 * L.ringR), 0.06 * L.ringR);
+    const headTop = y2 - lh * 1.5;
+    heroCopy.style.top = headTop.toFixed(2) + 'px';
+    const hb = headTop + lh * 2;
+    const above = 194 * L.s;   // tallest part of either hand above its fingertip
+    const below = 508 * L.s;   // lowest finger below the fingertip
+    let tipY = Math.max(hb + 0.04 * L.VH + above, L.ringY + 0.2 * L.ringR);
+    tipY = Math.min(tipY, ft - 24 * L.u - below);
+    L.tipY = Math.max(tipY, L.VH * 0.42);
+    L.gap = 15 * L.u;
+    L.rest = 0.31 * L.VW;      // half distance between fingertips at rest
+    L.drop = 34 * L.u;         // fingertips sit lower at rest
+    const pw = Math.round(L.VW * L.DPR), ph = Math.round(L.VH * L.DPR);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  }
+
+  // ---------- scripted demo (capture + idle autoplay) ----------
+  // Cursor path in viewport fractions; null = off screen.
+  const CURSOR_KEYS = [
+    { t: 0.70, x: 0.88, y: 1.06 },
+    { t: 1.85, x: 0.565, y: 0.715 },
+    { t: 2.55, x: 0.555, y: 0.69 },
+    { t: 3.20, x: 0.452, y: 0.512 },
+    { t: 3.55, x: 0.452, y: 0.512 },
+    { t: 4.35, x: 0.515, y: 0.565 },
+    { t: 5.25, x: 0.90, y: 1.07 },
+  ];
+  const CLICK_T = 3.32;
+  function scriptedCursor(t) {
+    if (t < CURSOR_KEYS[0].t || t > CURSOR_KEYS[CURSOR_KEYS.length - 1].t) return null;
+    for (let i = 0; i < CURSOR_KEYS.length - 1; i++) {
+      const a = CURSOR_KEYS[i], b = CURSOR_KEYS[i + 1];
+      if (t <= b.t) {
+        const k = easeInOutSine((t - a.t) / (b.t - a.t));
+        return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) };
+      }
+    }
+    return null;
+  }
+  function scriptedReach(t) {
+    // reach in -0.15 -> 0.85 s (already moving on frame 0), hold, retract 5.25 -> 6.25 s
+    if (t < 3) return easeInOutCubic((t + 0.15) / 1.0);
+    return 1 - easeInOutCubic((t - 5.25) / 1.0);
+  }
+
+  // ---------- physics (pure function of the target stream) ----------
+  function newState() {
+    return { c: 0, cv: 0, px: 0, pxv: 0, py: 0, pyv: 0, bh: -0.05, bhv: 0, bb: -0.04, bbv: 0, near: 0, nearv: 0 };
+  }
+  // targets: { c, px, py, near } with px/py the meeting-point pull in layout units (u)
+  function step(S, T, dt) {
+    // convergence: slightly under-damped spring
+    const wc = 7.2, zc = 0.74;
+    S.cv += ((T.c - S.c) * wc * wc - 2 * zc * wc * S.cv) * dt;
+    S.c += S.cv * dt;
+    // magnetic meeting point
+    const wp = 5.2, zp = 0.86;
+    S.pxv += ((T.px - S.px) * wp * wp - 2 * zp * wp * S.pxv) * dt; S.px += S.pxv * dt;
+    S.pyv += ((T.py - S.py) * wp * wp - 2 * zp * wp * S.pyv) * dt; S.py += S.pyv * dt;
+    const wn = 6.0;
+    S.nearv += ((T.near - S.near) * wn * wn - 2 * wn * S.nearv) * dt; S.near += S.nearv * dt;
+    // wrists: relaxed droop at rest, level at touch, lift with reach speed; human soft, bionic tight
+    const lift = clamp(S.cv, -3, 3) * 0.05;
+    const tBend = lerp(-0.055, 0.0, clamp(S.c, 0, 1.2)) + lift;
+    const wh = 8.5, zh = 0.36;
+    S.bhv += ((tBend - S.bh) * wh * wh - 2 * zh * wh * S.bhv) * dt; S.bh += S.bhv * dt;
+    const wb = 12.5, zb = 0.55;
+    S.bbv += ((tBend * 0.85 - S.bb) * wb * wb - 2 * zb * wb * S.bbv) * dt; S.bb += S.bbv * dt;
+  }
+  function copyState(S) { return Object.assign({}, S); }
+
+  // targets from a cursor (CSS px) or none
+  function targetsFromCursor(cur, reachBase) {
+    const T = { c: reachBase, px: 0, py: 0, near: 0 };
+    if (!cur) return T;
+    const dx = (cur.x - L.cx) / L.u, dy = (cur.y - L.tipY) / L.u;
+    T.px = clamp(dx * 0.30, -56, 56);
+    T.py = clamp(dy * 0.30, -30, 30);
+    const d = Math.hypot(dx, dy);
+    T.near = 1 - smooth(50, 240, d);
+    return T;
+  }
+  function scriptedTargets(t) {
+    const c0 = scriptedReach(t);
+    const cur = scriptedCursor(t);
+    const T = targetsFromCursor(cur ? { x: cur.x * L.VW, y: cur.y * L.VH } : null, c0);
+    T.near *= smooth(0.0, 1.0, c0);
+    return T;
+  }
+
+  // frame cache for deterministic seeking
+  let cache = [];
+  let cacheKey = '';
+  function stateAtFrame(f) {
+    const key = L.VW + 'x' + L.VH + '@' + L.tipY.toFixed(2);
+    if (key !== cacheKey) { cache = [newState()]; cacheKey = key; }
+    while (cache.length <= f) {
+      const S = copyState(cache[cache.length - 1]);
+      const f0 = cache.length - 1;
+      for (let i = 0; i < SUB; i++) {
+        const t = (f0 + (i + 1) / SUB) / FPS;
+        step(S, scriptedTargets(t), 1 / (FPS * SUB));
+      }
+      cache.push(S);
+    }
+    return cache[f];
+  }
+
+  // ---------- pose: physics state + time -> hand transforms (CSS px) ----------
+  function pose(S, t, clickTau) {
+    const u = L.u;
+    const env = pulseEnv(clickTau, 0.11);
+    const hover = smooth(0.72, 1.0, S.c);
+    const mx = L.cx + S.px * u;
+    const my = L.tipY + S.py * u;
+    // fingertip half-gap: rest distance -> near touch, never crossing (soft floor)
+    let g = L.gap * (1 - 0.32 * clamp(S.near, 0, 1)) * (1 - 0.72 * env);
+    g += hover * 1.7 * u * Math.sin(t * 2 * Math.PI * 0.9 + 0.4) * (1 - env);
+    const raw = g / 2 + (L.rest - g / 2) * (1 - S.c);
+    const floor = 1.6 * u;
+    const half = floor + softplus(raw - floor, 1.4 * u);
+    const restK = clamp(1 - S.c, -0.2, 1);
+    const hy = hover * 2.4 * u;
+    const breath = (1 - hover) * 2.0 * u;   // slow breathing while apart
+    const ax = mx - half, ay = my + L.drop * restK + hy * Math.sin(t * 2 * Math.PI * 0.62) + breath * Math.sin(t * 2 * Math.PI * 0.32);
+    const bx = mx + half, by = my + L.drop * 0.8 * restK + hy * Math.sin(t * 2 * Math.PI * 0.62 + 1.9) + breath * Math.sin(t * 2 * Math.PI * 0.32 + 2.4);
+    // arms pivot from off-screen shoulders: aim follows the fingertip height
+    const lever = 720 * u;
+    const angA = Math.atan2(ay - L.tipY, lever) * 0.9;
+    const angB = -Math.atan2(by - L.tipY, lever) * 0.9;
+    // index micro-flex: lifts a hair while hovering, flicks forward on the click
+    const flexA = hover * (0.012 * Math.sin(t * 2 * Math.PI * 0.45) + 0.008) + env * 0.035;
+    const flexB = hover * (0.009 * Math.sin(t * 2 * Math.PI * 0.45 + 2.2) + 0.006) + env * 0.028;
+    // roll: follows the wrist's swing
+    const rollA = clamp(S.bhv * 0.9, -1, 1) + hover * 0.25 * Math.sin(t * 2 * Math.PI * 0.33);
+    const rollB = clamp(S.bbv * 0.7, -1, 1) + hover * 0.2 * Math.sin(t * 2 * Math.PI * 0.33 + 1.3);
+    return {
+      A: { x: ax, y: ay, ang: angA, bend: S.bh, flex: flexA, roll: rollA },
+      B: { x: bx, y: by, ang: angB, bend: S.bb, flex: flexB, roll: rollB },
+      mid: { x: (ax + bx) / 2, y: (ay + by) / 2 },
+      gapPx: Math.max(0, bx - ax),
+      prox: clamp(S.c, 0, 1),
+      env,
+      near: clamp(S.near, 0, 1),
+    };
+  }
+
+  // ---------- WebGL2 ----------
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  let glReady = false;
+
+  const FS_QUAD_VS = `#version 300 es
+  in vec2 aPos;
+  void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  // Backdrop: white studio, crisp iridescent glass ring, faint aura, contact field
+  const BG_FS = `#version 300 es
+  precision highp float;
+  out vec4 o;
+  uniform vec2 uRes;
+  uniform float uDpr;
+  uniform vec2 uC;        // ring centre (device px, top-left origin)
+  uniform float uR;       // ring radius
+  uniform float uW;       // tube half-width
+  uniform float uT;
+  uniform float uProx;
+  uniform float uPulse;   // click wave life 0..1
+  uniform float uPulseR;  // click wave radius offset
+  uniform float uField;   // contact field 0..1
+  uniform float uFlash;   // click flash 0..1
+  uniform vec2 uA;        // human fingertip
+  uniform vec2 uB;        // bionic fingertip
+
+  // pastel thin-film spectrum: apricot, rose, lavender, ice-cyan
+  vec3 film(float t) {
+    vec3 c0 = vec3(1.000, 0.655, 0.490);
+    vec3 c1 = vec3(0.965, 0.640, 0.880);
+    vec3 c2 = vec3(0.700, 0.640, 1.000);
+    vec3 c3 = vec3(0.560, 0.860, 1.000);
+    float x = fract(t) * 4.0;
+    float f = smoothstep(0.0, 1.0, fract(x));
+    if (x < 1.0) return mix(c0, c1, f);
+    if (x < 2.0) return mix(c1, c2, f);
+    if (x < 3.0) return mix(c2, c3, f);
+    return mix(c3, c0, f);
+  }
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  void main() {
+    vec2 f = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec2 d = f - uC;
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+    float an = ang / 6.2831853;
+    vec3 col = vec3(1.0);
+    float tint = 0.0;
+
+    float R = uR;
+    float dr = r - R;
+
+    // faint wide aura so the ring still glows into the white
+    float sig = uW * 6.0;
+    float aura = exp(-dr * dr / (2.0 * sig * sig)) * (0.07 + 0.07 * uProx + 0.10 * uPulse);
+    vec3 auraCol = film(an + uT * 0.035 + 0.15);
+    col = mix(col, auraCol, aura);
+    // soft inner light around the contact
+    vec2 dm = f - 0.5 * (uA + uB);
+    float rin = length(dm);
+    float inner = exp(-rin * rin / (2.0 * pow(R * 0.42, 2.0))) * (0.04 + 0.05 * uProx) ;
+    col = mix(col, vec3(1.0, 0.95, 0.93), inner);
+    tint += aura + inner;
+
+    // crisp glass tube (face-on torus) with thin-film colour
+    float u = dr / uW;
+    float aa = 0.85 / uW;
+    float cov = clamp((1.0 - abs(u)) / aa + 0.5, 0.0, 1.0);
+    if (cov > 0.0) {
+      float uc = clamp(u, -1.0, 1.0);
+      float nz = sqrt(max(1.0 - uc * uc, 0.0));
+      vec2 rd = d / max(r, 1e-3);
+      vec3 n = normalize(vec3(rd * uc, nz));
+      vec3 Lk = normalize(vec3(-0.50, -0.70, 0.62));
+      vec3 H = normalize(Lk + vec3(0.0, 0.0, 1.0));
+      float spec = pow(max(dot(n, H), 0.0), 140.0);
+      float sheen = pow(max(dot(n, H), 0.0), 18.0);
+      float fres = pow(1.0 - nz, 1.6);
+      // film thickness drifts around the ring; viewing angle across the tube shifts the colour
+      float th = an + uT * 0.045 + uProx * 0.10 + (1.0 - nz) * 0.42 + 0.06 * sin(ang * 3.0 + uT * 0.7);
+      vec3 irid = film(th);
+      vec3 irid2 = film(th + 0.22);
+      vec3 body = mix(vec3(0.995), irid, 0.40 + 0.45 * fres);
+      // saturated thin-film rims define the edge on white (no muddy darkening)
+      vec3 rim = mix(irid2, irid2 * irid2, 0.32);
+      body = mix(body, rim, smoothstep(0.55, 1.0, abs(uc)) * 0.55);
+      body *= 1.0 - 0.035 * smoothstep(0.80, 1.0, abs(uc));
+      body = mix(body, vec3(1.0), clamp(sheen * 0.35 + spec * 1.1, 0.0, 1.0));
+      float strength = 0.80 + 0.20 * uProx;
+      col = mix(col, body, cov * strength);
+      tint += cov;
+    }
+
+    // click wave: hairline that leaves the ring
+    if (uPulse > 0.001) {
+      float wr = R + uPulseR;
+      float lw = 1.1 * uDpr;
+      float wave = exp(-pow((r - wr) / lw, 2.0)) * uPulse * 0.85;
+      col = mix(col, film(an + uT * 0.05 + 0.3) * 0.9, wave);
+      tint += wave;
+    }
+
+    // contact field between the fingertips: soft charged glow, a spark across the gap, faint ripples
+    if (uField > 0.002) {
+      vec2 mid = 0.5 * (uA + uB);
+      vec2 ab = uB - uA;
+      float len = max(length(ab), 1.0);
+      vec2 dir = ab / len;
+      vec2 pq = f - mid;
+      float along = dot(pq, dir);
+      float across = dot(pq, vec2(-dir.y, dir.x));
+      float rr = length(pq);
+      // warm side (human) to cool side (bionic)
+      float side = clamp(along / (40.0 * uDpr) * 0.5 + 0.5, 0.0, 1.0);
+      vec3 warm = vec3(1.00, 0.62, 0.50);
+      vec3 cool = vec3(0.50, 0.56, 1.00);
+      vec3 glowCol = mix(warm, cool, side);
+      float close = 1.0 - smoothstep(22.0 * uDpr, 70.0 * uDpr, len);
+      float halo = exp(-rr * rr / (2.0 * pow((40.0 + 26.0 * uFlash) * uDpr, 2.0)));
+      float core = exp(-(along * along / pow(len * 0.5 + 6.0 * uDpr, 2.0) + across * across / pow(7.0 * uDpr, 2.0)));
+      col = mix(col, mix(glowCol, vec3(0.86, 0.80, 1.0), 0.40), halo * (0.55 + 0.25 * uFlash) * uField);
+      col = mix(col, glowCol * 0.88, core * (0.68 + 0.3 * uFlash) * uField * close);
+      // spark: a hairline arc of light across the gap, gently flickering
+      float hl = len * 0.5 + 1.5 * uDpr;
+      float bow = 1.6 * uDpr * sin(uT * 9.0) * (1.0 - pow(clamp(along / hl, -1.0, 1.0), 2.0));
+      float spark = exp(-pow((across - bow) / (0.9 * uDpr), 2.0)) * (1.0 - smoothstep(hl - 1.5 * uDpr, hl + 1.0 * uDpr, abs(along)));
+      float flick = 0.7 + 0.3 * sin(uT * 31.0) * sin(uT * 11.3 + 1.0);
+      col = mix(col, mix(vec3(0.42, 0.40, 0.98), vec3(0.98, 0.42, 0.62), 0.5 - 0.5 * cos(uT * 2.0)) * 0.95, spark * 0.8 * uField * flick * close);
+      // field ripples, fading as they travel
+      for (int k = 0; k < 2; k++) {
+        float ph = fract(uT * 0.55 + float(k) * 0.5);
+        float rad = (10.0 + ph * 84.0) * uDpr;
+        float ring = exp(-pow((rr - rad) / (0.8 * uDpr), 2.0)) * pow(1.0 - ph, 2.2);
+        col = mix(col, mix(film(ph * 0.5 + uT * 0.05 + 0.45), vec3(0.62, 0.58, 1.0), 0.45) * 0.88, ring * 0.24 * uField);
+        tint += ring * uField;
+      }
+      tint += halo * uField;
+    }
+
+    float dither = (hash12(gl_FragCoord.xy) - 0.5) / 255.0 * smoothstep(0.0, 0.02, tint);
+    o = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+  }`;
+
+  // Hand mesh: 2D skinning (knuckle flex, wrist bend, roll squash), anchored at the fingertip
+  const HAND_VS = `#version 300 es
+  in vec2 aUv;
+  uniform vec2 uImg;
+  uniform vec2 uTip;
+  uniform vec2 uWrist;
+  uniform vec2 uKnuckle;
+  uniform float uDir;
+  uniform float uBend;
+  uniform float uFlex;
+  uniform float uRoll;
+  uniform vec2 uPos;      // fingertip in device px
+  uniform float uAng;
+  uniform float uScale;   // image px -> device px
+  uniform vec2 uRes;
+  uniform vec2 uOff;      // shadow offset (device px)
+  uniform vec2 uExpand;   // shadow quad padding (uv units)
+  out vec2 vUv;
+  out float vHand;
+  out float vPerp;
+
+  vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+  vec2 deform(vec2 p, out float wHand, out float perpN) {
+    float wk = smoothstep(-34.0, 34.0, (p.x - uKnuckle.x) * uDir);
+    float ww = smoothstep(-90.0, 90.0, (p.x - uWrist.x) * uDir);
+    vec2 axis = normalize(uTip - uWrist);
+    vec2 nrm = vec2(-axis.y, axis.x);
+    float perp = dot(p - uWrist, nrm);
+    perpN = perp / 260.0;
+    vec2 q = p;
+    q = uKnuckle + rot(q - uKnuckle, -uFlex * uDir * wk);
+    q -= nrm * perp * (uRoll * 0.045) * ww;
+    q = uWrist + rot(q - uWrist, -uBend * uDir * ww);
+    wHand = ww;
+    return q;
+  }
+  void main() {
+    vec2 uv = aUv * (1.0 + 2.0 * uExpand) - uExpand;
+    vec2 p = uv * uImg;
+    float wh, pn, wt, pt;
+    vec2 q = deform(p, wh, pn);
+    vec2 tipD = deform(uTip, wt, pt);
+    vec2 world = uPos + rot((q - tipD) * uScale, uAng) + uOff;
+    vUv = aUv;
+    vHand = wh;
+    vPerp = pn * uDir;
+    gl_Position = vec4(world.x / uRes.x * 2.0 - 1.0, 1.0 - world.y / uRes.y * 2.0, 0.0, 1.0);
+  }`;
+
+  const HAND_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  in float vHand;
+  in float vPerp;
+  out vec4 o;
+  uniform sampler2D uTex;
+  uniform float uRoll;
+  void main() {
+    vec4 c = texture(uTex, vUv);
+    // roll: the side turning toward the key light lifts a touch, the far side falls off
+    float shade = 1.0 + uRoll * 0.05 * vHand * clamp(-vPerp, -1.0, 1.0);
+    o = vec4(min(c.rgb * shade, vec3(c.a)), c.a);
+  }`;
+
+  const SHADOW_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 o;
+  uniform sampler2D uTex;
+  uniform float uK;
+  void main() {
+    float a = texture(uTex, vUv).a * uK;
+    o = vec4(mix(vec3(1.0), vec3(0.74, 0.76, 0.82), a), 1.0);
+  }`;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'shader');
+    return sh;
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+    return { p, u };
+  }
+
+  let bgProg, handProg, shadowProg, quadVao, meshVao, meshCount;
+  const tex = {};
+
+  function initGL() {
+    bgProg = program(FS_QUAD_VS, BG_FS);
+    handProg = program(HAND_VS, HAND_FS);
+    shadowProg = program(HAND_VS, SHADOW_FS);
+
+    quadVao = gl.createVertexArray();
+    gl.bindVertexArray(quadVao);
+    const qb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const qloc = gl.getAttribLocation(bgProg.p, 'aPos');
+    gl.enableVertexAttribArray(qloc);
+    gl.vertexAttribPointer(qloc, 2, gl.FLOAT, false, 0, 0);
+
+    // grid mesh over the cut-out (dense along the arm)
+    const NX = 96, NY = 24;
+    const verts = new Float32Array((NX + 1) * (NY + 1) * 2);
+    let k = 0;
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { verts[k++] = i / NX; verts[k++] = j / NY; }
+    const idx = new Uint16Array(NX * NY * 6);
+    k = 0;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1;
+      idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
+    }
+    meshCount = idx.length;
+    meshVao = gl.createVertexArray();
+    gl.bindVertexArray(meshVao);
+    const mb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, mb);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    const mloc = gl.getAttribLocation(handProg.p, 'aUv');
+    gl.enableVertexAttribArray(mloc);
+    gl.vertexAttribPointer(mloc, 2, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+  }
+
+  const aniso = gl && (gl.getExtension('EXT_texture_filter_anisotropic'));
+  function uploadTexture(source, mip) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (mip) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    } else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    }
+    return t;
+  }
+
+  // soft shadow mask made from the cut-out's alpha at load time
+  const SH_DOWN = 4, SH_PAD = 44, SH_BLUR = 15;
+  function makeShadow(img, H) {
+    const w = Math.round(H.w / SH_DOWN), h = Math.round(H.h / SH_DOWN);
+    const c = document.createElement('canvas');
+    c.width = w + SH_PAD * 2; c.height = h + SH_PAD * 2;
+    const ctx = c.getContext('2d');
+    ctx.filter = `blur(${SH_BLUR}px)`;
+    ctx.drawImage(img, SH_PAD, SH_PAD, w, h);
+    return { tex: uploadTexture(c, false), ex: [SH_PAD / w, SH_PAD / h] };
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(img));
+      img.onerror = () => reject(new Error('image ' + src));
+      img.src = src;
+    });
+  }
+
+  let fontsReady = false;
+  let assetsReady = false;
+  let drewOnce = false;
+
+  // ---------- draw ----------
+  function drawHand(H, T, P, scaleDev) {
+    const pr = handProg;
+    gl.useProgram(pr.p);
+    gl.uniform2f(pr.u.uImg, H.w, H.h);
+    gl.uniform2f(pr.u.uTip, H.tip[0], H.tip[1]);
+    gl.uniform2f(pr.u.uWrist, H.wrist[0], H.wrist[1]);
+    gl.uniform2f(pr.u.uKnuckle, H.knuckle[0], H.knuckle[1]);
+    gl.uniform1f(pr.u.uDir, H.dir);
+    gl.uniform1f(pr.u.uBend, P.bend);
+    gl.uniform1f(pr.u.uFlex, P.flex);
+    gl.uniform1f(pr.u.uRoll, P.roll);
+    gl.uniform2f(pr.u.uPos, P.x * L.DPR, P.y * L.DPR);
+    gl.uniform1f(pr.u.uAng, P.ang);
+    gl.uniform1f(pr.u.uScale, scaleDev);
+    gl.uniform2f(pr.u.uRes, canvas.width, canvas.height);
+    gl.uniform2f(pr.u.uOff, 0, 0);
+    gl.uniform2f(pr.u.uExpand, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, T.tex);
+    gl.uniform1i(pr.u.uTex, 0);
+    gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+  }
+  function drawShadow(H, T, P, scaleDev, k) {
+    const pr = shadowProg;
+    gl.useProgram(pr.p);
+    gl.uniform2f(pr.u.uImg, H.w, H.h);
+    gl.uniform2f(pr.u.uTip, H.tip[0], H.tip[1]);
+    gl.uniform2f(pr.u.uWrist, H.wrist[0], H.wrist[1]);
+    gl.uniform2f(pr.u.uKnuckle, H.knuckle[0], H.knuckle[1]);
+    gl.uniform1f(pr.u.uDir, H.dir);
+    gl.uniform1f(pr.u.uBend, P.bend);
+    gl.uniform1f(pr.u.uFlex, P.flex);
+    gl.uniform1f(pr.u.uRoll, P.roll);
+    gl.uniform2f(pr.u.uPos, P.x * L.DPR, P.y * L.DPR);
+    gl.uniform1f(pr.u.uAng, P.ang);
+    gl.uniform1f(pr.u.uScale, scaleDev);
+    gl.uniform2f(pr.u.uRes, canvas.width, canvas.height);
+    gl.uniform2f(pr.u.uOff, 16 * L.u * L.DPR, 62 * L.u * L.DPR);
+    gl.uniform2f(pr.u.uExpand, T.ex[0], T.ex[1]);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, T.tex);
+    gl.uniform1i(pr.u.uTex, 0);
+    gl.uniform1f(pr.u.uK, k);
+    gl.drawElements(gl.TRIANGLES, meshCount, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function render(S, t, clickTau) {
+    if (!glReady || !assetsReady) return;
+    const P = pose(S, t, clickTau);
+    const D = L.DPR;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+
+    // 1. backdrop + ring + field
+    gl.disable(gl.BLEND);
+    gl.useProgram(bgProg.p);
+    const b = bgProg.u;
+    const pulseLife = clickTau > 0 ? Math.exp(-clickTau * 3.0) : 0;
+    const pulseR = clickTau > 0 ? (1 - Math.exp(-clickTau * 3.2)) * 110 * L.u : 0;
+    const field = clamp(smooth(0.86, 1.0, P.prox) * (0.5 + 0.5 * P.near) + 0.9 * P.env + 0.35 * pulseLife, 0, 1);
+    const ringR = L.ringR * (1 - 0.018 * P.prox) + 5 * L.u * P.env;
+    gl.uniform2f(b.uRes, canvas.width, canvas.height);
+    gl.uniform1f(b.uDpr, D);
+    gl.uniform2f(b.uC, L.cx * D, L.ringY * D);
+    gl.uniform1f(b.uR, ringR * D);
+    gl.uniform1f(b.uW, 10.5 * L.u * D);
+    gl.uniform1f(b.uT, t);
+    gl.uniform1f(b.uProx, P.prox);
+    gl.uniform1f(b.uPulse, pulseLife);
+    gl.uniform1f(b.uPulseR, pulseR * D);
+    gl.uniform1f(b.uField, field);
+    gl.uniform1f(b.uFlash, P.env);
+    gl.uniform2f(b.uA, P.A.x * D, P.A.y * D);
+    gl.uniform2f(b.uB, P.B.x * D, P.B.y * D);
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 2. soft shadows on the backdrop (multiply)
+    gl.bindVertexArray(meshVao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+    const sDev = L.s * D;
+    drawShadow(HANDS.bionic, tex.bionicShadow, P.B, sDev, 0.13);
+    drawShadow(HANDS.human, tex.humanShadow, P.A, sDev, 0.13);
+
+    // 3. hands (premultiplied alpha)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    drawHand(HANDS.bionic, tex.bionic, P.B, sDev);
+    drawHand(HANDS.human, tex.human, P.A, sDev);
+    gl.bindVertexArray(null);
+    drewOnce = true;
+  }
+
+  function placeCursor(cur, t) {
+    if (!isCapture) return;
+    if (!cur) { cursorEl.style.opacity = '0'; return; }
+    const press = 1 - 0.14 * pulseEnv(t - CLICK_T + 0.04, 0.06);
+    cursorEl.style.opacity = '1';
+    cursorEl.style.transform = `translate3d(${(cur.x * L.VW - 5).toFixed(2)}px, ${(cur.y * L.VH - 3).toFixed(2)}px, 0) scale(${press.toFixed(4)})`;
+  }
+
+  // ---------- capture contract ----------
+  let manualSeek = false;
+  window.__seek = (t) => {
+    manualSeek = true;
+    const time = clamp(Number(t) || 0, 0, DUR);
+    const f = Math.round(time * FPS);
+    const S = stateAtFrame(f);
+    render(S, time, time - CLICK_T);
+    placeCursor(scriptedCursor(time), time);
+  };
+  window.__ready = () => fontsReady && glReady && assetsReady && drewOnce;
+
+  // ---------- live interaction ----------
+  const live = { S: newState(), clock: 0, last: performance.now(), pointer: null, lastMove: -1e9, click: -1e9, reachBias: null };
+  window.addEventListener('pointermove', (e) => {
+    if (manualSeek) return;
+    live.pointer = { x: e.clientX, y: e.clientY };
+    live.lastMove = live.clock;
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { live.pointer = null; });
+  window.addEventListener('blur', () => { live.pointer = null; });
+  window.addEventListener('pointerdown', (e) => {
+    if (manualSeek) return;
+    live.pointer = { x: e.clientX, y: e.clientY };
+    live.lastMove = live.clock;
+    live.click = live.clock;
+    live.S.cv += 1.4;   // the click lunges the hands toward each other
+  }, { passive: true });
+
+  document.querySelectorAll('.pill-link[data-reach]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.pill-link').forEach((x) => x.classList.remove('active'));
+      btn.classList.add('active');
+      live.reachBias = { c: Number(btn.dataset.reach), until: live.clock + 3.5 };
+      live.click = live.clock;
+    });
+  });
+  document.querySelectorAll('.tag-pill').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.tag-pill').forEach((x) => x.classList.remove('active'));
+      btn.classList.add('active');
+      const map = { bionics: 0.8, sensors: 0.62, robotics: 1 };
+      live.reachBias = { c: map[btn.dataset.tag] || 1, until: live.clock + 3.5 };
+      live.click = live.clock;
+    });
+  });
+  document.getElementById('modularBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    live.reachBias = { c: 1, until: live.clock + 3.5 };
+    live.click = live.clock;
+  });
+  document.getElementById('morePill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    live.reachBias = null;
+    live.pointer = null;
+  });
+  document.getElementById('brandHome').addEventListener('click', (e) => {
+    e.preventDefault();
+    live.reachBias = null;
+    live.pointer = null;
+    live.clock = 0;
+    live.click = -1e9;
+  });
+
+  function liveTargets() {
+    const idle = !live.pointer || live.clock - live.lastMove > 6;
+    if (live.reachBias && live.clock < live.reachBias.until) {
+      const T = targetsFromCursor(live.pointer, live.reachBias.c);
+      return T;
+    }
+    if (idle) {
+      // autoplay: the demo choreography on loop (no visible cursor)
+      return scriptedTargets(live.clock % DUR);
+    }
+    // the cursor is the magnet: nearer the meeting point, the closer the reach
+    const p = live.pointer;
+    const d = Math.hypot(p.x - L.cx, p.y - L.tipY) / L.u;
+    const c = 0.28 + 0.72 * (1 - smooth(90, 560, d));
+    return targetsFromCursor(p, c);
+  }
+
+  function tick(now) {
+    const dt = Math.min((now - live.last) / 1000, 1 / 20);
+    live.last = now;
+    if (!manualSeek) {
+      live.clock += dt;
+      const n = Math.max(1, Math.ceil(dt * 240));
+      const T = liveTargets();
+      for (let i = 0; i < n; i++) step(live.S, T, dt / n);
+      const idle = !live.pointer || live.clock - live.lastMove > 6;
+      const autoClick = idle && !live.reachBias ? (live.clock % DUR) - CLICK_T : -1;
+      const tau = Math.max(live.clock - live.click, autoClick);
+      render(live.S, live.clock, tau > 0 ? tau : -1);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => { layout(); if (manualSeek) { /* next seek redraws */ } });
+
+  // ---------- boot ----------
+  const fontFallback = setTimeout(() => { fontsReady = true; layout(); }, 5000);
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
+    clearTimeout(fontFallback);
+    fontsReady = true;
+    layout();
+  });
+  layout();
+
+  if (gl) {
+    initGL();
+    glReady = true;
+    Promise.all([loadImage(HANDS.human.src), loadImage(HANDS.bionic.src)]).then(([hi, bi]) => {
+      tex.human = { tex: uploadTexture(hi, true) };
+      tex.bionic = { tex: uploadTexture(bi, true) };
+      tex.humanShadow = makeShadow(hi, HANDS.human);
+      tex.bionicShadow = makeShadow(bi, HANDS.bionic);
+      assetsReady = true;
+      layout();
+      if (manualSeek) window.__seek(0); else render(live.S, 0, -1);
+    }).catch((err) => console.warn(err));
+  }
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

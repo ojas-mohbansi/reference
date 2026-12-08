@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Asterly — A Night Atlas of Twelve Photographs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #05070D; color: #E6EAF2;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; cursor: grab; touch-action: none; }
+  body.dragging #sky { cursor: grabbing; }
+  body.over-star #sky { cursor: pointer; }
+
+  .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+  /* top bar */
+  .top { position: fixed; left: 56px; right: 56px; top: 40px; z-index: 10; display: flex; align-items: baseline; justify-content: space-between; pointer-events: none; }
+  .mark { display: inline-flex; align-items: center; gap: 10px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 500; font-size: 27px; letter-spacing: 0.005em; color: #EEF1F7; }
+  .mark svg { width: 15px; height: 15px; transform: translateY(1px); }
+  .index { display: flex; gap: 30px; pointer-events: auto; }
+  .index button {
+    all: unset; cursor: pointer; font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em;
+    color: rgba(214, 222, 240, 0.46); transition: color .35s ease; position: relative; padding-bottom: 6px;
+  }
+  .index button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(232,238,250,.7); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .index button.on { color: #F1F4FA; }
+  .index button.on::after { transform: scaleX(1); }
+  .index button:hover { color: #DCE3F2; }
+
+  /* bottom-left heading */
+  .lede { position: fixed; left: 56px; bottom: 50px; z-index: 10; pointer-events: none; transition: none; }
+  .lede h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 58px; line-height: 0.98; letter-spacing: -0.012em; color: #F1F3F8; }
+  .lede h1 em { font-style: italic; color: #C9D3EA; }
+  .lede p { margin-top: 16px; font-size: 13px; line-height: 1.55; color: rgba(205, 213, 230, 0.58); max-width: 300px; }
+
+  /* bottom-right readout */
+  .readout { position: fixed; right: 56px; bottom: 54px; z-index: 10; text-align: right; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .readout .k { font-size: 11px; letter-spacing: 0.04em; color: rgba(190, 200, 222, 0.46); }
+  .readout .v { margin-top: 6px; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: rgba(232, 237, 247, 0.86); }
+  .readout .v span { color: rgba(190, 200, 222, 0.42); margin: 0 9px; }
+
+  /* sky labels */
+  .glabel { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; white-space: nowrap; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 19px; color: #DDE4F4; will-change: transform, opacity; }
+  .hlabel { position: fixed; left: 0; top: 0; z-index: 6; pointer-events: none; white-space: nowrap; text-align: center; will-change: transform, opacity; }
+  .hlabel b { display: block; font-weight: 500; font-size: 13px; color: #F2F5FA; letter-spacing: 0.01em; }
+  .hlabel i { display: block; font-style: normal; font-size: 11.5px; margin-top: 4px; color: rgba(200, 210, 230, 0.6); }
+
+  /* open caption */
+  .cap { position: fixed; left: 0; top: 0; z-index: 8; width: 380px; pointer-events: none; will-change: transform, opacity; }
+  .cap.live { pointer-events: auto; }
+  .cap .grp { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px; color: rgba(205, 215, 236, 0.66); }
+  .cap h2 { margin-top: 10px; font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 48px; line-height: 1.0; letter-spacing: -0.01em; color: #F3F5FA; }
+  .cap .meta { margin-top: 20px; font-size: 13px; line-height: 1.7; color: rgba(214, 222, 238, 0.74); }
+  .cap .coord { margin-top: 2px; font-size: 12px; color: rgba(190, 200, 222, 0.48); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  .cap .rule { margin: 26px 0 22px; width: 100%; height: 1px; background: rgba(220, 228, 245, 0.12); }
+  .cap .nav { display: flex; align-items: center; gap: 12px; }
+  .cap .nav button {
+    all: unset; cursor: pointer; width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid rgba(225, 232, 248, 0.2); display: inline-flex; align-items: center; justify-content: center;
+    color: #E8EDF7; transition: background .25s ease, border-color .25s ease;
+  }
+  .cap .nav button svg { width: 15px; height: 15px; }
+  .cap .nav button:hover, .cap .nav button.hov { background: rgba(232, 238, 250, 0.1); border-color: rgba(232, 238, 250, 0.42); }
+  .cap .nav .count { margin-left: 8px; font-size: 12px; color: rgba(200, 210, 230, 0.55); font-variant-numeric: tabular-nums; }
+  .cap .nav .close { margin-left: auto; }
+  .cap .fade { will-change: transform, opacity; }
+
+  .cap-cursor { display: none; position: fixed; left: 0; top: 0; width: 26px; height: 30px; z-index: 9999; pointer-events: none; transform: translate(-100px, -100px); filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); transform-origin: 3px 3px; }
+  body.is-capture .cap-cursor { display: block; }
+
+  @media (max-width: 760px) {
+    .top { left: 22px; right: 22px; top: 22px; }
+    .index { display: none; }
+    .lede { left: 22px; bottom: 28px; }
+    .lede h1 { font-size: 40px; }
+    .readout { display: none; }
+    .cap { width: min(320px, calc(100vw - 44px)); }
+    .cap h2 { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<div class="top">
+  <div class="mark">
+    <svg viewBox="0 0 16 16" fill="none"><path d="M8 0.5 C8.5 5.6 10.4 7.5 15.5 8 C10.4 8.5 8.5 10.4 8 15.5 C7.5 10.4 5.6 8.5 0.5 8 C5.6 7.5 7.5 5.6 8 0.5Z" fill="#EEF1F7"/></svg>
+    Asterly
+  </div>
+  <nav class="index" id="index"></nav>
+</div>
+
+<div class="lede" id="lede">
+  <h1>Twelve places,<br><em>drawn in starlight.</em></h1>
+  <p>A night atlas of field photographs. Drag the sky to wander, open any star to step inside it.</p>
+</div>
+
+<div class="readout" id="readout">
+  <div class="k">Looking toward</div>
+  <div class="v" id="coords">RA 04h 21m<span>/</span>Dec +18° 06′</div>
+</div>
+
+<div id="labels"></div>
+<div class="hlabel" id="hlabel"><b id="hTitle"></b><i id="hPlace"></i></div>
+
+<div class="cap" id="cap">
+  <div class="grp fade" id="cGroup"></div>
+  <h2 class="fade" id="cTitle"></h2>
+  <div class="meta fade" id="cMeta"></div>
+  <div class="coord fade" id="cCoord"></div>
+  <div class="rule fade"></div>
+  <div class="nav fade">
+    <button id="bPrev" type="button" aria-label="Previous star"><svg viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="bNext" type="button" aria-label="Next star"><svg viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="count" id="cCount"></span>
+    <button class="close" id="bClose" type="button" aria-label="Back to the sky"><svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+
+<svg class="cap-cursor" id="capCursor" viewBox="0 0 26 30" fill="none">
+  <path d="M3.5 2.5L21.5 15L13 16.6L9.4 25L3.5 2.5Z" fill="#FFFFFF" stroke="#0B0E16" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+/* ------------------------------------------------------------------ data */
+const PHOTOS = [
+  { file: '01', title: 'Canyon at Last Light', place: 'Colorado Plateau', season: 'Late October', ra: '06h 14m', dec: '+22° 31′' },
+  { file: '02', title: 'Rover Tracks',         place: 'Mare Serenitatis', season: 'Lunar morning', ra: '09h 02m', dec: '+04° 48′' },
+  { file: '03', title: 'Visor Dawn',           place: 'Four hundred kilometres up', season: 'Orbital sunrise', ra: '09h 40m', dec: '+18° 12′' },
+  { file: '04', title: 'Ignition',             place: 'Florida Space Coast', season: 'March, after sunset', ra: '03h 51m', dec: '+15° 07′' },
+  { file: '05', title: 'Above the Weather',    place: 'Nineteen kilometres over the Pacific', season: 'August', ra: '04h 23m', dec: '+19° 26′' },
+  { file: '06', title: 'Night Pass',           place: 'Low orbit, flight deck', season: 'Second night pass', ra: '04h 02m', dec: '+08° 44′' },
+  { file: '07', title: 'Full Moon Survey',     place: 'Southern highlands', season: 'Full moon, winter', ra: '10h 08m', dec: '+12° 59′' },
+  { file: '08', title: 'The Listening Dish',   place: 'Atacama, Chile', season: 'Dry season, dusk', ra: '05h 33m', dec: '+12° 16′' },
+  { file: '09', title: 'Braided Water',        place: 'Skeiðarársandur, Iceland', season: 'Early June', ra: '04h 47m', dec: '−06° 02′' },
+  { file: '10', title: 'Meridian on Salt',     place: 'Salar de Uyuni, Bolivia', season: 'July, high noon', ra: '06h 41m', dec: '+09° 50′' },
+  { file: '11', title: 'Pillar of Dust',       place: 'Six thousand light years out', season: 'Long exposure', ra: '05h 18m', dec: '−08° 21′' },
+  { file: '12', title: 'Window Seat',          place: 'Cupola, orbital day', season: 'Ninety-minute orbit', ra: '04h 09m', dec: '−09° 37′' }
+];
+
+const GROUPS = [
+  { name: 'The Drylands', label: [-7.1, 2.35, 0], stars: [
+      [-5.4, 0.9, 0.4, 0], [-3.1, -1.4, -0.3, 7], [-7.4, -1.8, 0.2, 9],
+      [-4.3, 2.7, 0.1], [-1.6, 0.3, 0.0], [-8.6, 1.2, -0.2]],
+    edges: [[5,0],[0,3],[0,1],[1,4],[1,2],[2,5]] },
+  { name: 'The Ascent', label: [5.5, -2.35, 0], stars: [
+      [2.3, 1.5, 0.5, 3], [4.9, 2.6, -0.4, 4], [3.6, -1.5, 0.2, 5],
+      [0.7, 3.3, 0.0], [6.6, 0.4, 0.1], [1.5, -3.2, -0.1]],
+    edges: [[3,0],[0,1],[1,4],[4,2],[2,0],[2,5]] },
+  { name: 'The Near Side', label: [13.4, 3.2, 0], stars: [
+      [9.8, -1.1, 0.3, 1], [12.2, 1.7, -0.5, 6], [8.6, 2.5, 0.1, 2],
+      [13.6, -1.6, 0.0], [10.7, 4.5, 0.0], [7.4, -3.3, 0.0]],
+    edges: [[5,0],[0,2],[2,4],[4,1],[1,0],[0,3]] },
+  { name: 'Seen From Above', label: [-8.6, -6.4, 0], stars: [
+      [-2.3, -5.6, 0.2, 8], [0.6, -6.7, -0.3, 11], [-5.6, -6.2, 0.5, 10],
+      [2.9, -4.9, 0.0], [-7.9, -4.7, 0.0], [-0.9, -8.2, 0.0]],
+    edges: [[4,2],[2,0],[0,1],[1,3],[1,5]] }
+];
+
+// flatten
+const STARS = [];      // { pos, photo, group }
+const PSTARS = [];     // photo-star index list into STARS, ordered by group
+GROUPS.forEach((g, gi) => {
+  g.idx = [];
+  g.stars.forEach((s) => {
+    const id = STARS.length;
+    STARS.push({ pos: new THREE.Vector3(s[0], s[1], s[2]), photo: s.length > 3 ? s[3] : -1, group: gi });
+    g.idx.push(id);
+  });
+  g.photoStars = g.idx.filter((id) => STARS[id].photo >= 0);
+  g.center = new THREE.Vector3();
+  g.idx.forEach((id) => g.center.add(STARS[id].pos));
+  g.center.multiplyScalar(1 / g.idx.length);
+});
+STARS.forEach((s, i) => { if (s.photo >= 0) { s.pi = PSTARS.length; PSTARS.push(i); } });
+const NP = PSTARS.length;
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ------------------------------------------------------------------ renderer */
+const canvas = document.getElementById('sky');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const PR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(PR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x05070D, 1);
+
+const FOV = 50, REST_Z = 10, OPEN_D = 3.2;
+const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.05, 120);
+camera.position.set(0, 0, REST_Z);
+
+const U = {
+  uTime: { value: 0 }, uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+  uPR: { value: PR }, uProj: { value: window.innerHeight / (2 * TAN) },
+  uMouse: { value: new THREE.Vector2(-9999, -9999) }, uLens: { value: 0 },
+  uCam: { value: new THREE.Vector3(0, 0, REST_Z) }
+};
+
+/* sky backdrop: full-screen triangle */
+const bgGeo = new THREE.BufferGeometry();
+bgGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+const bg = new THREE.Mesh(bgGeo, new THREE.ShaderMaterial({
+  uniforms: U, depthTest: false, depthWrite: false,
+  vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform vec2 uRes; uniform vec3 uCam; uniform float uPR;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<5;i++){ s += a*n(p); p = p*2.03 + 17.1; a *= 0.5; } return s; }
+    void main(){
+      vec2 fc = gl_FragCoord.xy / uPR;
+      vec2 uv = fc / uRes;
+      vec2 p = (fc - 0.5*uRes) / uRes.y + uCam.xy * 0.016;
+      vec3 col = mix(vec3(0.016, 0.022, 0.040), vec3(0.040, 0.055, 0.105), smoothstep(-0.1, 1.15, uv.y));
+      col += vec3(0.020, 0.026, 0.050) * exp(-dot(uv - vec2(0.62, 0.72), uv - vec2(0.62, 0.72)) * 3.2);
+      // faint galactic band with dust lanes
+      float c = cos(-0.42), s = sin(-0.42);
+      vec2 q = vec2(c*p.x - s*p.y, s*p.x + c*p.y);
+      float band = exp(-pow((q.y + 0.06 + 0.06*sin(q.x*1.7)) * 2.5, 2.0));
+      float neb = fbm(q * 2.3 + 3.0);
+      float lane = smoothstep(0.52, 0.78, fbm(q * 4.6 + 9.0));
+      col += band * (0.35 + 0.65*neb) * vec3(0.060, 0.068, 0.110);
+      col += band * band * smoothstep(0.55, 0.9, neb) * vec3(0.050, 0.040, 0.075);
+      col *= 1.0 - band * lane * 0.38;
+      // vignette
+      vec2 v = uv - 0.5; col *= 1.0 - dot(v, v) * 0.9;
+      col += (h(gl_FragCoord.xy) - 0.5) / 255.0;
+      gl_FragColor = vec4(col, 1.0);
+    }`
+}));
+bg.frustumCulled = false; bg.renderOrder = -10; scene.add(bg);
+
+/* star points */
+const STAR_VS = `
+  uniform float uPR, uTime, uLens, uProj, uAtten, uLensK, uNear; uniform vec2 uRes, uMouse;
+  attribute float aSize; attribute float aBright; attribute float aSeed; attribute vec3 aColor;
+  varying float vA; varying vec3 vC;
+  void main(){
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vec4 clip = projectionMatrix * mv;
+    float dist = -mv.z;
+    vec2 px = (clip.xy / clip.w * 0.5 + 0.5) * uRes;
+    vec2 d = px - uMouse; float r = length(d);
+    float g = exp(-r*r / (2.0 * 120.0 * 120.0)) * uLens * uLensK;
+    // gravitational lens: light bends away from the cursor, brightest on the Einstein ring
+    float ring = exp(-pow((r - 46.0) / 26.0, 2.0)) * uLens * uLensK;
+    px += (r > 0.5 ? d / r : vec2(0.0)) * 22.0 * g * smoothstep(0.0, 40.0, r);
+    clip.xy = (px / uRes * 2.0 - 1.0) * clip.w;
+    gl_Position = clip;
+    float tw = 0.74 + 0.26 * sin(uTime * (0.7 + aSeed * 2.6) + aSeed * 61.0);
+    float s = uAtten > 0.5 ? aSize * uProj / dist : aSize;
+    s *= 1.0 + 0.45 * ring;
+    float sz = max(s * uPR, 1.6);
+    gl_PointSize = sz;
+    vA = aBright * tw * (1.0 + 1.1 * ring + 0.3 * g) * min(1.0, (s * uPR) / 1.6);
+    if (uNear > 0.5) vA *= smoothstep(0.7, 3.2, dist);
+    vC = aColor;
+  }`;
+const STAR_FS = `
+  uniform float uSoft;
+  varying float vA; varying vec3 vC;
+  void main(){
+    vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c) * 4.0;
+    float a = uSoft > 0.5 ? (smoothstep(1.0, 0.55, r2) * 0.55 + exp(-r2 * 3.0) * 0.45) : (exp(-r2 * 6.0) + exp(-r2 * 2.2) * 0.18);
+    gl_FragColor = vec4(vC * vA * a, 1.0);
+  }`;
+
+function makePoints(n, seed, gen, opts) {
+  const R = mulberry32(seed);
+  const pos = new Float32Array(n * 3), size = new Float32Array(n), br = new Float32Array(n), sd = new Float32Array(n), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const o = gen(R, i);
+    pos.set(o.p, i * 3); size[i] = o.s; br[i] = o.b; sd[i] = R(); col.set(o.c, i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  g.setAttribute('aBright', new THREE.BufferAttribute(br, 1));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...U, uAtten: { value: opts.atten ? 1 : 0 }, uLensK: { value: opts.lens }, uNear: { value: opts.near ? 1 : 0 }, uSoft: { value: opts.soft ? 1 : 0 } },
+    vertexShader: STAR_VS, fragmentShader: STAR_FS,
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = opts.order;
+  scene.add(p); return p;
+}
+const starTint = (R) => {
+  const k = R();
+  if (k < 0.62) return [0.86, 0.90, 1.0];
+  if (k < 0.86) return [1.0, 0.97, 0.92];
+  if (k < 0.96) return [0.74, 0.82, 1.0];
+  return [1.0, 0.84, 0.66];
+};
+// far field (deep, barely moves)
+makePoints(6400, 11, (R) => {
+  const z = -14 - R() * 26, d = REST_Z - z;
+  const big = R() < 0.05;
+  return { p: [(R() * 2 - 1) * (d * 0.75 + 15), (R() * 2 - 1) * (d * 0.47 + 10), z],
+           s: big ? 2.4 + R() * 1.4 : 1.3 + R() * 1.1, b: big ? 0.85 + R() * 0.3 : 0.30 + Math.pow(R(), 2.2) * 0.75, c: starTint(R) };
+}, { lens: 1.0, order: 1 });
+// mid field
+makePoints(1700, 23, (R) => {
+  const z = -9 + R() * 7.5, d = REST_Z - z;
+  return { p: [(R() * 2 - 1) * (d * 0.75 + 15), (R() * 2 - 1) * (d * 0.47 + 10), z],
+           s: 1.5 + R() * 1.5, b: 0.38 + Math.pow(R(), 2.0) * 0.8, c: starTint(R) };
+}, { lens: 0.65, order: 2 });
+// near drifting dust: soft discs close to the lens, strongest parallax
+makePoints(70, 37, (R) => {
+  const z = 2.6 + R() * 4.8, d = REST_Z - z;
+  return { p: [(R() * 2 - 1) * (d * 0.8 + 15), (R() * 2 - 1) * (d * 0.5 + 10), z],
+           s: 0.05 + R() * 0.12, b: 0.035 + R() * 0.05, c: [0.72, 0.80, 1.0] };
+}, { atten: true, lens: 0.0, near: true, soft: true, order: 60 });
+
+/* anchor stars (constellation vertices without a photograph) */
+{
+  const list = STARS.filter((s) => s.photo < 0);
+  const n = list.length, pos = new Float32Array(n * 3), sd = new Float32Array(n), br = new Float32Array(n);
+  const R = mulberry32(51);
+  list.forEach((s, i) => { pos.set([s.pos.x, s.pos.y, s.pos.z], i * 3); sd[i] = R(); br[i] = 0.75 + R() * 0.25; });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  g.setAttribute('aBright', new THREE.BufferAttribute(br, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...U, uDim: { value: 0 } },
+    vertexShader: `
+      uniform float uPR, uTime; attribute float aSeed; attribute float aBright; varying float vA;
+      void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = 30.0 * uPR; vA = aBright * (0.82 + 0.18 * sin(uTime * (0.9 + aSeed * 1.7) + aSeed * 30.0)); }`,
+    fragmentShader: `
+      uniform float uDim; varying float vA;
+      void main(){ vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c);
+        float core = exp(-r2 * 170.0);
+        float halo = exp(-r2 * 30.0) * 0.22;
+        float sx = exp(-abs(c.y) * 110.0) * pow(max(0.0, 1.0 - abs(c.x) * 2.0), 3.0);
+        float sy = exp(-abs(c.x) * 110.0) * pow(max(0.0, 1.0 - abs(c.y) * 2.0), 3.0);
+        float a = (core + halo + (sx + sy) * 0.42) * vA * 1.25 * (1.0 - 0.6 * uDim);
+        gl_FragColor = vec4(vec3(0.90, 0.93, 1.0) * a, 1.0); }`,
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  var anchorPts = new THREE.Points(g, m); anchorPts.frustumCulled = false; anchorPts.renderOrder = 4; scene.add(anchorPts);
+}
+
+/* constellation lines: screen-space quads, constant pixel width */
+const EDGES = [];
+GROUPS.forEach((g, gi) => g.edges.forEach(([a, b]) => EDGES.push({ a: g.idx[a], b: g.idx[b], group: gi })));
+const lineMat = new THREE.ShaderMaterial({
+  uniforms: { ...U, uGlow: { value: [0, 0, 0, 0] }, uDraw: { value: [1, 1, 1, 1] }, uTravelEdge: { value: -1 }, uTravelT: { value: 0 }, uTravelA: { value: 0 }, uDim: { value: 0 } },
+  vertexShader: `
+    uniform vec2 uRes; uniform float uGlow[4]; uniform float uDraw[4];
+    attribute vec3 aA; attribute vec3 aB; attribute float aSide; attribute float aT; attribute float aGroup; attribute float aEdge; attribute vec2 aTrim;
+    varying float vSide; varying float vT; varying float vGlow; varying float vDraw; varying float vEdge;
+    vec2 toPx(vec3 p, out float dist){ vec4 mv = modelViewMatrix * vec4(p, 1.0); dist = -mv.z; vec4 c = projectionMatrix * mv; return (c.xy / c.w * 0.5 + 0.5) * uRes; }
+    void main(){
+      float da, db; vec2 pa = toPx(aA, da), pb = toPx(aB, db);
+      vec2 dir = normalize(pb - pa); vec2 nrm = vec2(-dir.y, dir.x);
+      float pr = uRes.y / (2.0 * ${TAN.toFixed(6)});
+      vec2 sa = pa + dir * aTrim.x * pr / da, sb = pb - dir * aTrim.y * pr / db;
+      vec2 px = mix(sa, sb, aT) + nrm * aSide * 1.2;
+      gl_Position = vec4(px / uRes * 2.0 - 1.0, 0.0, 1.0);
+      vSide = aSide; vT = aT; vEdge = aEdge;
+      int gi = int(aGroup + 0.5); vGlow = uGlow[gi]; vDraw = uDraw[gi];
+    }`,
+  fragmentShader: `
+    uniform float uTravelEdge, uTravelT, uTravelA, uDim;
+    varying float vSide; varying float vT; varying float vGlow; varying float vDraw; varying float vEdge;
+    void main(){
+      float w = 1.0 - smoothstep(0.35, 1.0, abs(vSide));
+      float drawn = smoothstep(vDraw + 0.02, vDraw - 0.02, vT);
+      float a = mix(0.17, 0.46, vGlow) * (1.0 - 0.55 * uDim);
+      if (abs(vEdge - uTravelEdge) < 0.5) {
+        a += uTravelA * (0.32 + 0.9 * exp(-pow((vT - uTravelT) * 7.0, 2.0)));
+      }
+      gl_FragColor = vec4(vec3(0.80, 0.85, 1.0) * a * w * drawn, 1.0);
+    }`,
+  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+});
+{
+  const A = [], B = [], side = [], tt = [], grp = [], eid = [], trim = [], idx = [];
+  EDGES.forEach((e, k) => {
+    const sa = STARS[e.a], sb = STARS[e.b];
+    const ta = sa.photo >= 0 ? 0.24 : 0.12, tb = sb.photo >= 0 ? 0.24 : 0.12;
+    const base = k * 4;
+    [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([s, t]) => {
+      A.push(sa.pos.x, sa.pos.y, sa.pos.z); B.push(sb.pos.x, sb.pos.y, sb.pos.z);
+      side.push(s); tt.push(t); grp.push(e.group); eid.push(k); trim.push(ta, tb);
+    });
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(EDGES.length * 12).fill(0), 3));
+  g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 3));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 3));
+  g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1));
+  g.setAttribute('aT', new THREE.Float32BufferAttribute(tt, 1));
+  g.setAttribute('aGroup', new THREE.Float32BufferAttribute(grp, 1));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(eid, 1));
+  g.setAttribute('aTrim', new THREE.Float32BufferAttribute(trim, 2));
+  g.setIndex(idx);
+  const lines = new THREE.Mesh(g, lineMat); lines.frustumCulled = false; lines.renderOrder = 3; scene.add(lines);
+}
+const edgeBetween = (a, b) => EDGES.findIndex((e) => (e.a === a && e.b === b));
+
+/* photo stars: halo (additive) + shade (normal) + photograph (normal) */
+const loader = new THREE.TextureLoader();
+const textures = [], tints = [];
+const texPromises = PHOTOS.map((p, i) => new Promise((res) => {
+  const tex = loader.load(`./assets/plate_${p.file}.jpg`, () => {
+    const c = document.createElement('canvas'); c.width = c.height = 8;
+    const x = c.getContext('2d'); x.drawImage(tex.image, 0, 0, 8, 8);
+    const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+    for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+    const m = Math.max(r, g, b) || 1;
+    tints[i].setRGB(0.55 + 0.45 * r / m, 0.55 + 0.45 * g / m, 0.55 + 0.45 * b / m);
+    res();
+  }, undefined, () => res());
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  textures[i] = tex; tints[i] = new THREE.Color(0.9, 0.93, 1.0);
+}));
+
+const SDF = `
+  float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r; }`;
+const PHOTO_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const photoGeo = new THREE.PlaneGeometry(1, 1);
+const PH = []; // per photo star { star, mesh, halo, shade, b, o }
+PSTARS.forEach((sid, pi) => {
+  const s = STARS[sid];
+  const common = { uBloom: { value: 0 }, uOpen: { value: 0 }, uDim: { value: 0 }, uCorner: { value: 0.5 }, uSeed: { value: mulberry32(70 + pi)() } };
+  const mesh = new THREE.Mesh(photoGeo, new THREE.ShaderMaterial({
+    uniforms: { ...U, ...common, uMap: { value: textures[s.photo] }, uTint: { value: tints[s.photo] } },
+    vertexShader: PHOTO_VS,
+    fragmentShader: SDF + `
+      uniform sampler2D uMap; uniform float uBloom, uOpen, uDim, uCorner, uTime, uSeed; uniform vec3 uTint;
+      varying vec2 vUv;
+      void main(){
+        float d = sdRB(vUv - 0.5, vec2(0.5), uCorner);
+        float aa = fwidth(d) * 0.9;
+        float inside = 1.0 - smoothstep(-aa, aa, d);
+        if (inside < 0.002) discard;
+        float reveal = max(uBloom, uOpen);
+        float zoom = mix(0.78, 1.0, smoothstep(0.0, 1.0, reveal));
+        vec3 tex = texture2D(uMap, (vUv - 0.5) * zoom + 0.5).rgb;
+        // photographs sit in starlight: cool and quiet at rest, full colour as you approach
+        float night = mix(mix(0.42, 0.10, uBloom), 0.0, uOpen);
+        float lum = dot(tex, vec3(0.299, 0.587, 0.114));
+        vec3 col = mix(tex, lum * mix(vec3(0.70, 0.78, 1.0), uTint, 0.35) * 1.18, night);
+        col = mix(col, pow(max(col, 0.0), vec3(0.8)) * 1.12, 1.0 - reveal);
+        float tw = 0.88 + 0.12 * sin(uTime * 1.3 + uSeed * 40.0);
+        col *= mix(tw * 1.22, 1.0, reveal);
+        col *= mix(1.0, 0.55, uDim);
+        // fine starlight rim
+        float rim = (1.0 - smoothstep(0.0, aa * 2.2, abs(d + aa * 1.2))) * mix(0.55, 0.14, reveal);
+        col = mix(col, vec3(1.0), rim);
+        gl_FragColor = vec4(col, inside * mix(1.0, 0.16, uDim));
+      }`,
+    transparent: true, depthTest: false, depthWrite: false
+  }));
+  const halo = new THREE.Mesh(photoGeo, new THREE.ShaderMaterial({
+    uniforms: { ...U, ...common, uTint: { value: tints[s.photo] }, uInner: { value: 0.3 }, uSpan: { value: 1 } },
+    vertexShader: PHOTO_VS,
+    fragmentShader: SDF + `
+      uniform float uBloom, uOpen, uDim, uCorner, uInner, uSpan, uTime, uSeed; uniform vec3 uTint;
+      varying vec2 vUv;
+      void main(){
+        vec2 p = (vUv - 0.5) * uSpan;
+        float d = sdRB(p, vec2(uInner * 0.5), uCorner * uInner);
+        float fall = mix(0.11, 0.16, uBloom);
+        float g = exp(-max(d, 0.0) / fall) * 0.42 + exp(-max(d, 0.0) / (fall * 4.5)) * 0.16;
+        g *= smoothstep(0.5 * uSpan, 0.3 * uSpan, length(p));
+        float tw = 0.85 + 0.15 * sin(uTime * 1.3 + uSeed * 40.0);
+        float k = mix(mix(0.95, 0.5, uBloom) * tw, 0.18, uOpen) * (1.0 - 0.9 * uDim);
+        gl_FragColor = vec4(mix(vec3(0.85, 0.9, 1.0), uTint, 0.55) * g * k, 1.0);
+      }`,
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  const shade = new THREE.Mesh(photoGeo, new THREE.ShaderMaterial({
+    uniforms: { ...U, ...common, uInner: { value: 0.3 }, uSpan: { value: 1 } },
+    vertexShader: PHOTO_VS,
+    fragmentShader: SDF + `
+      uniform float uOpen, uCorner, uInner, uSpan; varying vec2 vUv;
+      void main(){
+        vec2 p = (vUv - 0.5) * uSpan + vec2(0.0, uInner * 0.035);
+        float d = sdRB(p, vec2(uInner * 0.5), uCorner * uInner);
+        float a = exp(-max(d, 0.0) / (uInner * 0.16)) * 0.72 * uOpen;
+        a *= smoothstep(0.5 * uSpan, 0.32 * uSpan, length(p));
+        gl_FragColor = vec4(0.008, 0.012, 0.024, a);
+      }`,
+    transparent: true, depthTest: false, depthWrite: false
+  }));
+  [halo, shade, mesh].forEach((m) => { m.position.copy(s.pos); m.frustumCulled = false; scene.add(m); });
+  PH.push({ sid, star: s, mesh, halo, shade });
+});
+
+const SIZE_REST = 0.36, SIZE_BLOOM = 1.42, SIZE_OPEN = 1.86;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const ease3 = (u) => { const c = clamp01(u); return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2; };
+const easeOut = (u) => 1 - Math.pow(1 - clamp01(u), 3);
+const easeBack = (u) => { const c = clamp01(u), k = 1.35; return 1 + (k + 1) * Math.pow(c - 1, 3) + k * Math.pow(c - 1, 2); };
+
+/* ------------------------------------------------------------------ HTML overlays */
+const labelsEl = document.getElementById('labels');
+const gLabels = GROUPS.map((g) => { const d = document.createElement('div'); d.className = 'glabel'; d.textContent = g.name; labelsEl.appendChild(d); return d; });
+const indexEl = document.getElementById('index');
+const idxBtns = GROUPS.map((g, gi) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g.name; indexEl.appendChild(b); b.addEventListener('click', () => window.flyToGroup && window.flyToGroup(gi)); return b; });
+const hLabel = document.getElementById('hlabel'), hTitle = document.getElementById('hTitle'), hPlace = document.getElementById('hPlace');
+const cap = document.getElementById('cap'), cGroup = document.getElementById('cGroup'), cTitle = document.getElementById('cTitle'), cMeta = document.getElementById('cMeta'), cCoord = document.getElementById('cCoord'), cCount = document.getElementById('cCount');
+const capFades = [...cap.querySelectorAll('.fade')];
+const bPrev = document.getElementById('bPrev'), bNext = document.getElementById('bNext'), bClose = document.getElementById('bClose');
+const lede = document.getElementById('lede'), coordsEl = document.getElementById('coords');
+const capCursor = document.getElementById('capCursor');
+
+const _v = new THREE.Vector3();
+function toScreen(p) { _v.copy(p).project(camera); return { x: (_v.x * 0.5 + 0.5) * window.innerWidth, y: (-_v.y * 0.5 + 0.5) * window.innerHeight }; }
+function pxPerUnit(z) { return window.innerHeight / (2 * TAN * Math.max(0.05, camera.position.z - z)); }
+
+/* camera targets */
+function openCam(pi) {
+  const s = PH[pi].star.pos;
+  const visH = 2 * TAN * OPEN_D, visW = visH * camera.aspect;
+  const narrow = window.innerWidth < 760;
+  return { x: s.x + (narrow ? 0 : (0.5 - 0.40) * visW), y: s.y - (narrow ? -0.12 : 0.02) * visH, z: s.z + OPEN_D };
+}
+function skyCamNear(pi) { const s = PH[pi].star.pos; return { x: s.x + 0.6, y: s.y + 0.15, z: REST_Z }; }
+
+function coordText(x, y) {
+  const ra = 4.35 + x * 0.115, dec = 14 + y * 2.4;
+  const h = Math.floor(ra), m = Math.floor((ra - h) * 60);
+  const sgn = dec < 0 ? '−' : '+', ad = Math.abs(dec), dd = Math.floor(ad), dm = Math.floor((ad - dd) * 60);
+  return `RA ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m<span>/</span>Dec ${sgn}${String(dd).padStart(2, '0')}° ${String(dm).padStart(2, '0')}′`;
+}
+
+let capIdx = -1, lastCoord = '';
+function setCaption(pi) {
+  if (pi === capIdx) return; capIdx = pi;
+  const s = PH[pi].star, p = PHOTOS[s.photo], g = GROUPS[s.group];
+  const k = g.photoStars.indexOf(PH[pi].sid);
+  cGroup.textContent = g.name;
+  cTitle.textContent = p.title;
+  cMeta.textContent = `${p.place} · ${p.season}`;
+  cCoord.textContent = `RA ${p.ra}  ·  Dec ${p.dec}`;
+  cCount.textContent = `${k + 1} of ${g.photoStars.length}`;
+}
+
+/* ------------------------------------------------------------------ apply a state and draw */
+// S = { cam:{x,y,z}, b:[], o:[], glow:[4], draw:[4], travelEdge, travelT, travelA, mouse:{x,y}, lens, time, hover }
+function apply(S) {
+  camera.position.set(S.cam.x, S.cam.y, S.cam.z);
+  camera.updateMatrixWorld();
+  U.uTime.value = S.time;
+  U.uCam.value.set(S.cam.x, S.cam.y, S.cam.z);
+  U.uMouse.value.set(S.mouse.x, window.innerHeight - S.mouse.y);
+  U.uLens.value = S.lens;
+
+  let oMax = 0, oIdx = -1;
+  for (let i = 0; i < NP; i++) if (S.o[i] > oMax) { oMax = S.o[i]; oIdx = i; }
+  const inside = Math.max(oMax, S.inside || 0);
+  const dimAll = Math.max(smooth(0.0, 0.85, oMax), 0.75 * (S.inside || 0));
+
+  for (let i = 0; i < NP; i++) {
+    const P = PH[i], b = S.b[i], o = S.o[i];
+    const size = SIZE_REST + (SIZE_BLOOM - SIZE_REST) * b + (SIZE_OPEN - (SIZE_REST + (SIZE_BLOOM - SIZE_REST) * b)) * o;
+    const corner = (0.5 + (0.085 - 0.5) * smooth(0.0, 0.75, Math.max(b, o))) * (1 - o) + 0.028 * o;
+    const dim = i === oIdx ? 0 : dimAll;
+    const span = size * 2.6 + 0.9;
+    P.mesh.scale.set(size, size, 1);
+    P.halo.scale.set(span, span, 1);
+    P.shade.scale.set(span, span, 1);
+    for (const m of [P.mesh, P.halo, P.shade]) {
+      const u = m.material.uniforms;
+      u.uBloom.value = b; u.uOpen.value = o; u.uDim.value = dim; u.uCorner.value = corner;
+      if (u.uInner) { u.uInner.value = size; u.uSpan.value = span; }
+    }
+    const lift = Math.max(b, o * 2);
+    P.mesh.renderOrder = 20 + lift * 10 + (i === oIdx ? 30 : 0);
+    P.halo.renderOrder = 10;
+    P.shade.renderOrder = P.mesh.renderOrder - 0.5;
+    P.shade.visible = o > 0.01;
+  }
+  anchorPts.material.uniforms.uDim.value = dimAll;
+  lineMat.uniforms.uDim.value = dimAll;
+  lineMat.uniforms.uGlow.value = S.glow;
+  lineMat.uniforms.uDraw.value = S.draw;
+  lineMat.uniforms.uTravelEdge.value = S.travelEdge;
+  lineMat.uniforms.uTravelT.value = S.travelT;
+  lineMat.uniforms.uTravelA.value = S.travelA;
+
+  renderer.render(scene, camera);
+
+  /* overlays */
+  const W = window.innerWidth;
+  GROUPS.forEach((g, gi) => {
+    const sp = toScreen(new THREE.Vector3(...g.label));
+    const a = (0.5 + 0.5 * S.glow[gi]) * (1 - dimAll) * smooth(0.3, 0.9, S.draw[gi]) * smooth(96, 150, sp.y) * smooth(window.innerHeight - 70, window.innerHeight - 130, sp.y);
+    gLabels[gi].style.opacity = a.toFixed(3);
+    gLabels[gi].style.transform = `translate(${sp.x.toFixed(1)}px, ${sp.y.toFixed(1)}px) translate(-50%, -50%)`;
+  });
+  // nearest group to view centre lights up in the index
+  let best = 0, bd = 1e9;
+  GROUPS.forEach((g, gi) => { const d = Math.hypot(g.center.x - S.cam.x, g.center.y - S.cam.y); if (d < bd) { bd = d; best = gi; } });
+  if (oIdx >= 0 && oMax > 0.5) best = PH[oIdx].star.group;
+  idxBtns.forEach((b, gi) => b.classList.toggle('on', gi === best));
+
+  // hover label under a blooming star
+  const hv = S.hover;
+  if (hv >= 0 && S.b[hv] > 0.02) {
+    const P = PH[hv], sp = toScreen(P.star.pos), half = (SIZE_REST + (SIZE_BLOOM - SIZE_REST) * S.b[hv]) * 0.5 * pxPerUnit(P.star.pos.z);
+    const p = PHOTOS[P.star.photo];
+    if (hTitle.textContent !== p.title) { hTitle.textContent = p.title; hPlace.textContent = p.place; }
+    const a = smooth(0.35, 1.0, S.b[hv]) * (1 - smooth(0.0, 0.3, S.o[hv]));
+    hLabel.style.opacity = a.toFixed(3);
+    hLabel.style.transform = `translate(${sp.x.toFixed(1)}px, ${(sp.y + half + 16 + (1 - a) * 6).toFixed(1)}px) translateX(-50%)`;
+  } else hLabel.style.opacity = '0';
+
+  // open caption beside the photograph
+  if (oIdx >= 0 && oMax > 0.02) {
+    setCaption(oIdx);
+    const P = PH[oIdx], sp = toScreen(P.star.pos), half = SIZE_OPEN * 0.5 * pxPerUnit(P.star.pos.z);
+    const narrow = W < 760;
+    const x = narrow ? 22 : sp.x + half + 56, y = narrow ? sp.y + half + 22 : sp.y - half + 4;
+    cap.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    const a = smooth(0.55, 1.0, oMax);
+    capFades.forEach((el, k) => {
+      const ak = smooth(0.55 + k * 0.05, 1.0, oMax);
+      el.style.opacity = ak.toFixed(3);
+      el.style.transform = `translateY(${((1 - ak) * 10).toFixed(1)}px)`;
+    });
+    cap.style.opacity = '1';
+    cap.classList.toggle('live', !IS_CAPTURE && a > 0.6);
+  } else { cap.style.opacity = '0'; cap.classList.remove('live'); }
+
+  lede.style.opacity = (1 - smooth(0.05, 0.5, inside)).toFixed(3);
+  lede.style.transform = `translateY(${(smooth(0.05, 0.5, inside) * 12).toFixed(1)}px)`;
+  const ct = coordText(S.cam.x, S.cam.y);
+  if (ct !== lastCoord) { coordsEl.innerHTML = ct; lastCoord = ct; }
+}
+
+function blankState() {
+  return { cam: { x: 0, y: 0, z: REST_Z }, b: new Array(NP).fill(0), o: new Array(NP).fill(0), glow: [0, 0, 0, 0], draw: [1, 1, 1, 1],
+           travelEdge: -1, travelT: 0, travelA: 0, inside: 0, mouse: { x: -9999, y: -9999 }, lens: 0, time: 0, hover: -1 };
+}
+
+/* flight between views, shared by live and recording */
+function flight(kind, p, A, B, from) {
+  // kind: 'in' (sky -> photo B), 'travel' (photo A -> photo B), 'out' (photo A -> sky)
+  const r = { cam: null, oA: 0, bA: 0, oB: 0, bB: 0, tT: 0, tA: 0, inside: 0 };
+  if (kind === 'in') {
+    const to = openCam(B), e = ease3(p), ez = ease3(clamp01((p - 0.08) / 0.92));
+    r.cam = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z + (to.z - from.z) * ez };
+    r.oB = ease3(clamp01((p - 0.06) / 0.88)); r.bB = 1; r.inside = r.oB;
+  } else if (kind === 'travel') {
+    const a = openCam(A), b = openCam(B), e = ease3(p);
+    r.cam = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, z: a.z + (b.z - a.z) * e + 2.3 * Math.sin(Math.PI * e) };
+    r.oA = 1 - smooth(0.0, 0.55, p); r.bA = 1 - smooth(0.1, 0.7, p);
+    r.oB = smooth(0.45, 1.0, p); r.bB = smooth(0.3, 0.8, p);
+    r.tT = e; r.tA = Math.sin(Math.PI * clamp01(p * 1.05)); r.inside = 1;
+  } else {
+    const a = openCam(A), to = from, e = ease3(p), ez = ease3(clamp01(p / 0.9));
+    r.cam = { x: a.x + (to.x - a.x) * e, y: a.y + (to.y - a.y) * e, z: a.z + (to.z - a.z) * ez };
+    r.oA = 1 - ease3(clamp01(p / 0.8)); r.bA = 1 - smooth(0.4, 0.95, p); r.inside = r.oA;
+  }
+  return r;
+}
+
+/* ------------------------------------------------------------------ recording timeline (pure function of t) */
+const C0 = { x: -0.6, y: -0.2 };
+const P_CANYON = PH.findIndex((P) => P.star.photo === 0);
+const P_DISH = PH.findIndex((P) => P.star.photo === 7);
+const EDGE_CD = edgeBetween(PH[P_CANYON].sid, PH[P_DISH].sid);
+const TL = { drag0: 0.25, drag1: 1.15, click1: 2.15, fly: 0.95, click2: 3.9, trav: 0.95, click3: 5.55, out: 0.9 };
+const DRAG = { dx: 0.24, dy: 0.045 }, INERT_K = 4.0;
+
+function skyCam(t) {
+  const W = window.innerWidth, H = window.innerHeight, wpp = 2 * TAN * REST_Z / H;
+  let x = C0.x + 0.08 * Math.min(t, TL.drag0), y = C0.y;
+  if (t > TL.drag0) {
+    const s = clamp01((t - TL.drag0) / (TL.drag1 - TL.drag0)), p = -0.4 * s * s * s + 1.4 * s * s;
+    x -= DRAG.dx * W * wpp * p; y += DRAG.dy * H * wpp * p;
+  }
+  if (t > TL.drag1) {
+    const k = (1 - Math.exp(-INERT_K * (t - TL.drag1))) / INERT_K, v = 1.6 / (TL.drag1 - TL.drag0);
+    x -= DRAG.dx * W * wpp * v * k; y += DRAG.dy * H * wpp * v * k;
+  }
+  return { x, y, z: REST_Z };
+}
+const CUR0 = { x: 0.40, y: 0.52 };
+function dragCursor(t) {
+  const s = clamp01((t - TL.drag0) / (TL.drag1 - TL.drag0)), p = -0.4 * s * s * s + 1.4 * s * s;
+  return { x: CUR0.x + DRAG.dx * p, y: CUR0.y + DRAG.dy * p };
+}
+
+const SCRIPT_STATE = blankState();
+function scriptState(t) {
+  const S = SCRIPT_STATE;
+  S.b.fill(0); S.o.fill(0); S.glow = [0, 0, 0, 0]; S.draw = [1, 1, 1, 1];
+  S.travelEdge = -1; S.travelT = 0; S.travelA = 0; S.inside = 0; S.time = t; S.lens = 1; S.hover = -1;
+  const gC = PH[P_CANYON].star.group;
+  let cam;
+  if (t < TL.click1) {
+    cam = skyCam(t);
+    const b = easeBack((t - 1.6) / 0.5);
+    S.b[P_CANYON] = Math.max(0, b); S.hover = P_CANYON;
+    S.glow[gC] = smooth(1.55, 2.0, t);
+  } else if (t < TL.click2) {
+    const r = flight('in', (t - TL.click1) / TL.fly, -1, P_CANYON, skyCam(TL.click1));
+    cam = r.cam; S.inside = r.inside; S.o[P_CANYON] = r.oB; S.b[P_CANYON] = 1; S.glow[gC] = 1; S.hover = P_CANYON;
+  } else if (t < TL.click3) {
+    const p = clamp01((t - TL.click2) / TL.trav);
+    const r = flight('travel', p, P_CANYON, P_DISH);
+    cam = r.cam; S.inside = r.inside; S.o[P_CANYON] = r.oA; S.b[P_CANYON] = r.bA; S.o[P_DISH] = r.oB; S.b[P_DISH] = r.bB;
+    S.travelEdge = EDGE_CD; S.travelT = r.tT; S.travelA = r.tA; S.glow[gC] = 1; S.hover = -1;
+  } else {
+    const p = clamp01((t - TL.click3) / TL.out);
+    const r = flight('out', p, P_DISH, -1, skyCamNear(P_DISH));
+    cam = r.cam; S.inside = r.inside; S.o[P_DISH] = r.oA; S.b[P_DISH] = r.bA; S.glow[gC] = 1 - smooth(0.3, 1.0, p) * 0.6;
+  }
+  // a whisper of drift so the sky is never frozen
+  cam.x += 0.05 * Math.sin(t * 0.7); cam.y += 0.03 * Math.sin(t * 0.5 + 1.0);
+  S.cam = cam;
+  return S;
+}
+
+function scriptCursor(t) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const lerp = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+  let c;
+  if (t < TL.drag0) {
+    c = lerp({ x: 0.47, y: 0.64 }, CUR0, easeOut(t / TL.drag0));
+    c = { x: c.x * W, y: c.y * H };
+  } else if (t < 1.2) {
+    const d = dragCursor(t); c = { x: d.x * W, y: d.y * H };
+  } else if (t < TL.click1) {
+    const rel = dragCursor(TL.drag1);
+    const star = toScreenAt(PH[P_CANYON].star.pos, skyCam(t), t);
+    const u = ease3((t - 1.2) / 0.55);
+    c = lerp({ x: rel.x * W, y: rel.y * H }, { x: star.x + 6, y: star.y + 4 }, u);
+  } else if (t < 3.1) {
+    const star = toScreenAt(PH[P_CANYON].star.pos, skyCam(TL.click1), TL.click1);
+    c = { x: star.x + 6, y: star.y + 4 };
+  } else if (t < TL.click3) {
+    const star = toScreenAt(PH[P_CANYON].star.pos, skyCam(TL.click1), TL.click1);
+    const nb = btnCenter(bNext), cb = btnCenter(bClose);
+    if (t < 4.95) c = lerp({ x: star.x + 6, y: star.y + 4 }, nb, ease3((t - 3.1) / 0.65));
+    else c = lerp(nb, cb, ease3((t - 4.95) / 0.5));
+  } else {
+    const cb = btnCenter(bClose);
+    c = lerp(cb, { x: cb.x - 90, y: cb.y + 120 }, ease3((t - 5.75) / 0.7));
+  }
+  return c;
+}
+// the caption sits at a fixed spot once a photo is open, so its buttons have fixed centres
+const BTN = {};
+function btnCenter(el) {
+  if (!BTN[el.id]) {
+    apply(scriptState(TL.click2 - 0.05)); // settled open state
+    const r = el.getBoundingClientRect(); BTN[el.id] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return BTN[el.id];
+}
+function toScreenAt(p, cam, t) {
+  const save = camera.position.clone();
+  camera.position.set(cam.x + 0.05 * Math.sin(t * 0.7), cam.y + 0.03 * Math.sin(t * 0.5 + 1.0), cam.z); camera.updateMatrixWorld();
+  const s = toScreen(p); camera.position.copy(save); camera.updateMatrixWorld(); return s;
+}
+
+function pressAt(t) { let k = 0; [TL.click1, TL.click2, TL.click3].forEach((c) => { k = Math.max(k, Math.exp(-Math.pow((t - c) / 0.06, 2))); }); return k; }
+
+/* ------------------------------------------------------------------ resize */
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  U.uRes.value.set(window.innerWidth, window.innerHeight);
+  U.uProj.value = window.innerHeight / (2 * TAN);
+  for (const k in BTN) delete BTN[k];
+}
+window.addEventListener('resize', onResize);
+
+/* ------------------------------------------------------------------ capture contract */
+let ready = false;
+Promise.all([document.fonts.ready, ...texPromises]).then(() => { ready = true; if (IS_CAPTURE) window.__seek(0); });
+window.__ready = () => ready;
+window.__seek = (t) => {
+  const showCursor = document.body.classList.contains('is-capture');
+  if (IS_CAPTURE && t >= 3.1) { btnCenter(bNext); btnCenter(bClose); }
+  const cur = IS_CAPTURE ? scriptCursor(t) : { x: -9999, y: -9999 };
+  const S = scriptState(t);
+  S.mouse = cur; S.lens = showCursor ? 1 : 0;
+  apply(S);
+  bNext.classList.toggle('hov', showCursor && t > 3.7 && t < 4.3);
+  bClose.classList.toggle('hov', showCursor && t > 5.4 && t < 5.9);
+  if (showCursor) {
+    const k = pressAt(t);
+    capCursor.style.transform = `translate(${(cur.x - 3).toFixed(1)}px, ${(cur.y - 2).toFixed(1)}px) scale(${(1 - 0.14 * k).toFixed(3)})`;
+  }
+};
+
+/* ------------------------------------------------------------------ live interaction */
+if (!IS_CAPTURE) {
+  const L = blankState();
+  L.cam = { x: C0.x, y: C0.y, z: REST_Z };
+  L.draw = [0, 0, 0, 0];
+  const bv = new Array(NP).fill(0); // bloom spring velocities
+  const glowT = [0, 0, 0, 0];
+  let mode = 'sky', openIdx = -1, fl = null; // fl = { kind, A, B, t0, dur, from }
+  let vel = { x: 0.06, y: 0 }, drag = null, mouse = { x: -9999, y: -9999, in: false }, lensV = 0;
+  const t0 = performance.now();
+
+  function hitStar(x, y) {
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < NP; i++) {
+      const P = PH[i], sp = toScreen(P.star.pos);
+      const half = Math.max(20, (SIZE_REST + (SIZE_BLOOM - SIZE_REST) * L.b[i]) * 0.5 * pxPerUnit(P.star.pos.z));
+      const d = Math.max(Math.abs(sp.x - x), Math.abs(sp.y - y));
+      if (d < half && d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  function open(i) { if (fl) return; fl = { kind: 'in', A: -1, B: i, t0: now(), dur: 0.95, from: { ...L.cam } }; mode = 'flying'; }
+  function step(dir) {
+    if (fl || openIdx < 0) return;
+    const g = GROUPS[PH[openIdx].star.group], list = g.photoStars;
+    const k = list.indexOf(PH[openIdx].sid), nk = (k + dir + list.length) % list.length;
+    const B = PSTARS.indexOf(list[nk]);
+    fl = { kind: 'travel', A: openIdx, B, t0: now(), dur: 0.95 }; mode = 'flying';
+  }
+  function close() { if (fl || openIdx < 0) return; fl = { kind: 'out', A: openIdx, B: -1, t0: now(), dur: 0.9, to: skyCamNear(openIdx) }; mode = 'flying'; }
+  window.flyToGroup = (gi) => {
+    if (mode !== 'sky') { if (mode === 'open') close(); return; }
+    const c = GROUPS[gi].center; fl = { kind: 'pan', t0: now(), dur: 1.1, from: { ...L.cam }, to: { x: c.x, y: c.y, z: REST_Z } }; mode = 'flying';
+  };
+  var now = () => (performance.now() - t0) / 1000;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, t: performance.now() };
+    vel = { x: 0, y: 0 };
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true;
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) { drag.moved = true; document.body.classList.add('dragging'); }
+    if (mode === 'sky' && drag.moved) {
+      const wpp = 2 * TAN * L.cam.z / window.innerHeight;
+      L.cam.x -= dx * wpp; L.cam.y += dy * wpp;
+      const dt = Math.max(1, performance.now() - drag.t) / 1000;
+      vel.x = vel.x * 0.4 + (-dx * wpp / dt) * 0.6; vel.y = vel.y * 0.4 + (dy * wpp / dt) * 0.6;
+    }
+    drag.x = e.clientX; drag.y = e.clientY; drag.t = performance.now();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    document.body.classList.remove('dragging');
+    if (!drag) return; const moved = drag.moved; drag = null;
+    if (moved) return;
+    if (mode === 'sky') { const h = hitStar(e.clientX, e.clientY); if (h >= 0) open(h); }
+    else if (mode === 'open') {
+      const P = PH[openIdx], sp = toScreen(P.star.pos), half = SIZE_OPEN * 0.5 * pxPerUnit(P.star.pos.z);
+      if (Math.abs(e.clientX - sp.x) > half || Math.abs(e.clientY - sp.y) > half) close();
+    }
+  });
+  canvas.addEventListener('pointerleave', () => { mouse.in = false; });
+  bNext.addEventListener('click', () => step(1));
+  bPrev.addEventListener('click', () => step(-1));
+  bClose.addEventListener('click', close);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  let last = performance.now();
+  function tick(nowMs) {
+    const dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+    const T = now();
+    L.time = T;
+    // constellations draw themselves in on load
+    for (let g = 0; g < 4; g++) L.draw[g] = easeOut((T - 0.3 - g * 0.18) / 1.4);
+
+    // sky motion with inertia + slow drift, softly bounded
+    if (mode === 'sky' && !(drag && drag.moved)) {
+      const dec = Math.exp(-dt * 3.2);
+      vel.x = vel.x * dec + 0.05 * (1 - dec); vel.y *= dec;
+      L.cam.x += vel.x * dt; L.cam.y += vel.y * dt;
+      const bx = [-10.5, 11.5], by = [-6.2, 3.6];
+      if (L.cam.x < bx[0]) L.cam.x += (bx[0] - L.cam.x) * (1 - Math.exp(-dt * 3));
+      if (L.cam.x > bx[1]) { L.cam.x += (bx[1] - L.cam.x) * (1 - Math.exp(-dt * 3)); vel.x = Math.min(vel.x, 0) - 0.4 * dt; }
+      if (L.cam.y < by[0]) L.cam.y += (by[0] - L.cam.y) * (1 - Math.exp(-dt * 3));
+      if (L.cam.y > by[1]) L.cam.y += (by[1] - L.cam.y) * (1 - Math.exp(-dt * 3));
+      if (L.cam.x > bx[1] - 0.5 && vel.x > 0 && !drag) vel.x = -0.05; // drift turns back at the edge
+    }
+
+    // hover
+    let hov = -1;
+    if (mode === 'sky' && mouse.in && !(drag && drag.moved)) hov = hitStar(mouse.x, mouse.y);
+    document.body.classList.toggle('over-star', hov >= 0);
+    if (hov >= 0) L.hover = hov; else if (mode === 'sky' && L.hover >= 0 && L.b[L.hover] < 0.02) L.hover = -1;
+
+    // flights
+    L.travelA = 0; L.travelEdge = -1; L.inside = mode === 'open' ? 1 : 0;
+    if (fl) {
+      const p = clamp01((T - fl.t0) / fl.dur);
+      if (fl.kind === 'pan') {
+        const e = ease3(p); L.cam = { x: fl.from.x + (fl.to.x - fl.from.x) * e, y: fl.from.y + (fl.to.y - fl.from.y) * e, z: REST_Z };
+      } else {
+        const r = flight(fl.kind, p, fl.A, fl.B, fl.kind === 'out' ? fl.to : fl.from);
+        L.cam = r.cam; L.inside = r.inside;
+        if (fl.A >= 0) { L.o[fl.A] = r.oA; L.b[fl.A] = r.bA; bv[fl.A] = 0; }
+        if (fl.B >= 0) { L.o[fl.B] = r.oB; L.b[fl.B] = Math.max(L.b[fl.B], r.bB); bv[fl.B] = 0; }
+        if (fl.kind === 'travel') { const e = edgeBetween(PH[fl.A].sid, PH[fl.B].sid), e2 = edgeBetween(PH[fl.B].sid, PH[fl.A].sid);
+          if (e >= 0) { L.travelEdge = e; L.travelT = r.tT; L.travelA = r.tA; } else if (e2 >= 0) { L.travelEdge = e2; L.travelT = 1 - r.tT; L.travelA = r.tA; } }
+      }
+      if (p >= 1) {
+        if (fl.kind === 'in' || fl.kind === 'travel') { mode = 'open'; openIdx = fl.B; L.hover = -1; }
+        else { mode = 'sky'; openIdx = -1; vel = { x: 0.05, y: 0 }; L.hover = -1; }
+        fl = null;
+      }
+    }
+    if (mode === 'open') { // breathe gently with the cursor while a photograph is open
+      const c = openCam(openIdx), mx = mouse.in ? (mouse.x / window.innerWidth - 0.5) : 0, my = mouse.in ? (mouse.y / window.innerHeight - 0.5) : 0;
+      L.cam.x += (c.x + mx * 0.08 - L.cam.x) * (1 - Math.exp(-dt * 4));
+      L.cam.y += (c.y - my * 0.06 - L.cam.y) * (1 - Math.exp(-dt * 4));
+      L.cam.z = c.z;
+    }
+
+    // bloom springs (stiffness 260, damping 22) for stars not driven by a flight
+    for (let i = 0; i < NP; i++) {
+      const driven = fl && (i === fl.A || i === fl.B);
+      if (driven || i === openIdx) continue;
+      const target = i === hov ? 1 : 0;
+      const a = 260 * (target - L.b[i]) - 22 * bv[i];
+      bv[i] += a * dt; L.b[i] += bv[i] * dt;
+      if (L.b[i] < 0 && target === 0) { L.b[i] = 0; bv[i] = 0; }
+      L.o[i] = 0;
+    }
+    // group glow
+    const gl = hov >= 0 ? PH[hov].star.group : (openIdx >= 0 ? PH[openIdx].star.group : (fl && fl.B >= 0 ? PH[fl.B].star.group : (fl && fl.A >= 0 ? PH[fl.A].star.group : -1)));
+    for (let g = 0; g < 4; g++) { glowT[g] += ((g === gl ? 1 : 0) - glowT[g]) * (1 - Math.exp(-dt * 6)); }
+    L.glow = glowT.slice();
+
+    lensV += ((mouse.in && !(drag && drag.moved) ? 1 : 0) - lensV) * (1 - Math.exp(-dt * 5));
+    L.lens = lensV; L.mouse = { x: mouse.x, y: mouse.y };
+    apply(L);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

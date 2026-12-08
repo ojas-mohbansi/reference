@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rondel</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0B100E; color: #ECEAE3;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  .wall {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(70% 55% at var(--lx, 42%) 26%, rgba(214, 178, 120, .10) 0%, rgba(214, 178, 120, 0) 70%),
+      radial-gradient(120% 85% at 48% 28%, #1A2723 0%, #111B18 48%, #0A0F0D 100%);
+  }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas#gl.grabbing { cursor: grabbing; }
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  header {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 30px 44px; pointer-events: none;
+  }
+  .brand { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 300; font-size: 25px; letter-spacing: -.01em; color: #ECEAE3; font-variation-settings: 'opsz' 30; }
+  nav { display: flex; align-items: center; gap: 30px; pointer-events: auto; }
+  nav a { font-size: 13px; color: rgba(236, 234, 227, .62); text-decoration: none; letter-spacing: .01em; transition: color .25s; }
+  nav a:hover { color: #ECEAE3; }
+  nav a.reserve { color: #ECEAE3; padding-bottom: 3px; border-bottom: 1px solid rgba(236, 234, 227, .38); }
+
+  .dish-title {
+    position: fixed; left: 0; right: 0; top: 9.6vh; z-index: 4; pointer-events: none; text-align: center;
+  }
+  .name {
+    display: inline-block; will-change: transform, opacity;
+    font-family: 'Fraunces', Georgia, serif; font-weight: 300; font-variation-settings: 'opsz' 144;
+    font-size: clamp(54px, 6.7vw, 112px); line-height: 1; letter-spacing: -.03em; color: #EFEDE6; white-space: nowrap;
+  }
+  .name i { font-style: italic; color: #D8C59E; }
+  .meta {
+    display: flex; justify-content: center; align-items: baseline; gap: 18px; margin-top: 18px;
+    will-change: transform, opacity;
+  }
+  .desc { font-size: 14px; color: rgba(236, 234, 227, .58); letter-spacing: .005em; }
+  .rule { width: 26px; height: 1px; background: rgba(236, 234, 227, .26); transform: translateY(-4px); }
+  .price { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 15px; color: #D8C59E; letter-spacing: .02em; }
+
+  .hint {
+    position: fixed; left: 44px; bottom: 32px; z-index: 5; pointer-events: none;
+    font-size: 12px; color: rgba(236, 234, 227, .42); letter-spacing: .02em;
+  }
+  .hours {
+    position: fixed; right: 44px; bottom: 32px; z-index: 5; pointer-events: none;
+    font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: rgba(236, 234, 227, .42); letter-spacing: .02em;
+  }
+  .fade { opacity: 0; }
+
+  /* scripted cursor (capture mode only) */
+  .cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 22px; height: 22px; pointer-events: none; display: none; will-change: transform; }
+  body.is-capture .cursor { display: block; }
+  .cursor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+</style>
+</head>
+<body>
+<div class="wall" id="wall"></div>
+<canvas id="gl"></canvas>
+<div class="grain"></div>
+
+<header class="fade" id="head">
+  <div class="brand">Rondel</div>
+  <nav>
+    <a href="#" id="lnkMenu">Menu</a>
+    <a href="#" id="lnkWine">Wine</a>
+    <a href="#" class="reserve" id="lnkReserve">Reserve a table</a>
+  </nav>
+</header>
+
+<div class="dish-title">
+  <div class="name" id="name"></div>
+  <div class="meta" id="meta"><span class="desc" id="desc"></span><span class="rule"></span><span class="price" id="price"></span></div>
+</div>
+
+<div class="hint fade" id="hint">Drag, scroll or tap a dish to turn the table</div>
+<div class="hours fade" id="hours">Tonight 18:00 – 23:00</div>
+
+<div class="cursor" id="cursor"><svg viewBox="0 0 22 22"><path d="M3 2l14.5 10.3-6.4.9 3.6 6.9-2.6 1.3-3.6-6.9L3.5 19z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+const IS_CAPTURE = new URLSearchParams(location.search).get('capture') === '1';
+if (IS_CAPTURE) document.body.classList.add('is-capture');
+
+/* ---------------- data ---------------- */
+const DISHES = [
+  { a: 'Ember', b: 'Lamb',     desc: 'Shoulder braised twelve hours, apricot, almond, pomegranate', price: '34', img: 'lamb',   hot: 1.0 },
+  { a: 'Garden', b: 'Mezze',   desc: 'Tahini, charred courgette, blistered tomato, vine leaves',     price: '18', img: 'mezze',  hot: 0.2 },
+  { a: 'Saffron', b: 'Broth',  desc: 'Red lentil, roasted chickpea, yogurt, chili oil',             price: '14', img: 'broth',  hot: 1.0 },
+  { a: 'Fig', b: 'Flatbread',  desc: 'Wood-fired dough, za’atar oil, labneh, roasted fig',     price: '16', img: 'bread',  hot: 0.75 },
+  { a: 'Sea', b: 'Bream',      desc: 'Crisp-skin fillet, salsa verde, charred lemon, fennel',        price: '29', img: 'bream',  hot: 0.85 },
+  { a: 'Pistachio', b: 'Knafeh', desc: 'Kataifi, orange-blossom syrup, pistachio, rose',            price: '12', img: 'knafeh', hot: 0.5 },
+];
+const N = DISHES.length, STEP = Math.PI * 2 / N, DT = 1 / 60;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mod = (a, n) => ((a % n) + n) % n;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeInOut = (x) => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+
+/* ---------------- geometry constants (world units) ---------------- */
+const SUSAN_R = 1.95, SUSAN_H = 0.085, RING_R = 1.32, DISH_W = 1.04, TABLE_R = 4.6;
+const ELEV = 27 * Math.PI / 180, FOV = 28;
+const TARGET = new THREE.Vector3(0, 0.0, -0.78);
+
+/* ---------------- renderer + scene ---------------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
+
+const hemi = new THREE.HemisphereLight(0xC9D6CF, 0x1A1410, 0.55);
+scene.add(hemi);
+const spot = new THREE.SpotLight(0xFFEAD0, 80, 0, 0.62, 0.85, 1.6);
+spot.position.set(-2.3, 6.2, -1.6);
+spot.castShadow = true;
+spot.shadow.mapSize.set(2048, 2048);
+spot.shadow.bias = -0.0004;
+spot.shadow.radius = 6;
+spot.shadow.camera.near = 2; spot.shadow.camera.far = 14;
+scene.add(spot); scene.add(spot.target);
+const fill = new THREE.DirectionalLight(0x9FB6AE, 0.35);
+fill.position.set(3, 2.5, 5); scene.add(fill);
+
+const loader = new THREE.TextureLoader();
+const loadTex = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+
+/* soft radial texture drawn at load time */
+function radialTex(stops, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [o, col] of stops) gr.addColorStop(o, col);
+  g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c); // luminance = alpha (used as alphaMap)
+}
+const shadowTex = radialTex([[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,.72)'], [0.75, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,0)']]);
+const ringShadowTex = (() => {
+  const s = 512, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, s * 0.30, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.62, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); return new THREE.CanvasTexture(c);
+})();
+
+const steamVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const steamFrag = `
+  precision highp float; varying vec2 vUv; uniform float uT; uniform float uAmt; uniform float uSeed;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+  float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++){ s += a*n(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }
+  void main(){
+    float y = vUv.y;
+    float sway = sin(y*4.2 + uT*0.9 + uSeed)*0.07*y + sin(y*9.0 - uT*1.4 + uSeed*2.0)*0.025*y;
+    float x = vUv.x - 0.5 - sway;
+    vec2 p = vec2(x*3.2, y*2.6 - uT*0.55);
+    float w = fbm(p + vec2(fbm(p*1.7 + uSeed), 0.0)*0.9 + uSeed);
+    float wisp = smoothstep(0.34, 0.78, w);
+    float width = mix(0.13, 0.32, y);
+    float mask = exp(-pow(x/width, 2.0)*2.2);
+    float vf = smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.42, 0.95, y));
+    float a = wisp * mask * vf * uAmt * 1.0 * (1.0 + 0.5 * (1.0 - smoothstep(0.05, 0.35, y)));
+    gl_FragColor = vec4(vec3(0.95, 0.93, 0.88), a);
+  }`;
+
+let susan, dishes = [], tableMesh;
+async function buildScene() {
+  const [walnut, linen, ...dishTex] = await Promise.all([
+    loadTex('./assets/walnut.jpg'), loadTex('./assets/linen.jpg'),
+    ...DISHES.map(d => loadTex(`./assets/dish_${d.img}.webp`)),
+  ]);
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  walnut.colorSpace = THREE.SRGBColorSpace; walnut.anisotropy = aniso;
+  linen.colorSpace = THREE.SRGBColorSpace; linen.wrapS = linen.wrapT = THREE.RepeatWrapping; linen.repeat.set(7, 7); linen.anisotropy = aniso;
+
+  // dining table: linen top + a dark edge
+  tableMesh = new THREE.Mesh(new THREE.CircleGeometry(TABLE_R, 128),
+    new THREE.MeshStandardMaterial({ map: linen, color: 0x7E8E86, roughness: 0.95, metalness: 0 }));
+  tableMesh.rotation.x = -Math.PI / 2; tableMesh.receiveShadow = true; scene.add(tableMesh);
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(TABLE_R, TABLE_R, 0.5, 128, 1, true),
+    new THREE.MeshStandardMaterial({ map: linen, color: 0x55665E, roughness: 1 }));
+  edge.position.y = -0.25; scene.add(edge);
+  // dark contact ring where the turntable sits on the cloth
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(SUSAN_R * 2.36, SUSAN_R * 2.36),
+    new THREE.MeshBasicMaterial({ alphaMap: ringShadowTex, transparent: true, depthWrite: false, opacity: 0.85, color: 0x000000 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
+
+  // the turning table: lathe body (rounded edge) + walnut top
+  susan = new THREE.Group(); scene.add(susan);
+  const prof = [];
+  const R = SUSAN_R, H = SUSAN_H, rr = 0.03;
+  prof.push(new THREE.Vector2(0.0, 0.012));
+  prof.push(new THREE.Vector2(R * 0.55, 0.012));
+  prof.push(new THREE.Vector2(R * 0.56, 0.02));
+  prof.push(new THREE.Vector2(R - rr, 0.02));
+  for (let k = 0; k <= 8; k++) { const a = -Math.PI / 2 + k / 8 * Math.PI / 2; prof.push(new THREE.Vector2(R - rr + Math.cos(a) * rr, 0.02 + rr + Math.sin(a) * rr)); }
+  for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; prof.push(new THREE.Vector2(R - rr + Math.cos(a) * rr, H - rr + Math.sin(a) * rr)); }
+  prof.push(new THREE.Vector2(0, H));
+  const sideTex = walnut.clone(); sideTex.needsUpdate = true; sideTex.wrapS = THREE.RepeatWrapping; sideTex.repeat.set(6, 0.04);
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 160),
+    new THREE.MeshStandardMaterial({ map: sideTex, color: 0x6E5446, roughness: 0.42, metalness: 0 }));
+  body.castShadow = true; body.receiveShadow = true; susan.add(body);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(R - 0.004, 160),
+    new THREE.MeshPhysicalMaterial({ map: walnut, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.32, color: 0xA89E96 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = H + 0.0008; top.receiveShadow = true; susan.add(top);
+
+  // dishes: screen-facing photo cards + shadows on the walnut + steam
+  DISHES.forEach((d, i) => {
+    const tex = dishTex[i]; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
+    const asp = tex.image.height / tex.image.width;
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(DISH_W, DISH_W * asp),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    card.geometry.translate(0, DISH_W * asp / 2, 0); // origin at the bottom edge
+    const mkShadow = (op) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex, transparent: true, depthWrite: false, opacity: op }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 2; scene.add(m); return m;
+    };
+    const soft = mkShadow(0.5), contact = mkShadow(0.7), foot = mkShadow(0.85);
+    const steam = new THREE.Mesh(new THREE.PlaneGeometry(DISH_W * 0.95, DISH_W * 1.25),
+      new THREE.ShaderMaterial({ vertexShader: steamVert, fragmentShader: steamFrag, transparent: true, depthTest: false, depthWrite: false,
+        uniforms: { uT: { value: 0 }, uAmt: { value: 0 }, uSeed: { value: i * 3.17 + 1.3 } } }));
+    steam.geometry.translate(0, DISH_W * 1.25 / 2, 0);
+    scene.add(card); scene.add(steam);
+    dishes.push({ card, soft, contact, foot, steam, asp });
+  });
+}
+
+/* ---------------- layout ---------------- */
+let W = innerWidth, H = innerHeight, pxPerRad = 400;
+const camUp = new THREE.Vector3();
+function layout() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  const narrow = clamp(1.6 / camera.aspect, 1, 2.2);
+  const dist = 7.5 * narrow;
+  camera.position.set(TARGET.x, TARGET.y + Math.sin(ELEV) * dist, TARGET.z + Math.cos(ELEV) * dist);
+  camera.lookAt(TARGET);
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const a = toScreen(new THREE.Vector3(0, SUSAN_H, RING_R)), b = toScreen(new THREE.Vector3(Math.sin(0.1) * RING_R, SUSAN_H, Math.cos(0.1) * RING_R));
+  pxPerRad = Math.max(120, (b[0] - a[0]) / 0.1);
+}
+const _v = new THREE.Vector3();
+function toScreen(v) { _v.copy(v).project(camera); return [(_v.x * 0.5 + 0.5) * W, (-_v.y * 0.5 + 0.5) * H]; }
+function dishWorld(phi) { return new THREE.Vector3(Math.sin(phi) * RING_R, SUSAN_H, Math.cos(phi) * RING_R); }
+function dishScreen(phi) { const p = dishWorld(phi); p.y += 0.22; return toScreen(p); }
+
+/* ---------------- simulation (fixed 1/60 steps, deterministic) ---------------- */
+// th: table angle. Dish i sits at phi = th + i*STEP; phi = 0 is the front.
+function newState() {
+  return { th: 0.38 * STEP, om: 0, target: 0, drag: false, dTh0: 0, dX0: 0, lx: 0.42, ly: 0.5,
+    lift: new Float32Array(N), liftV: new Float32Array(N), steam: new Float32Array(N) };
+}
+const K_FREE = 34, Z_FREE = 0.58, K_DRAG = 160, Z_DRAG = 0.95, K_LIFT = 120, Z_LIFT = 0.42;
+function stepSim(s, inp) {
+  // events
+  if (inp.drag && !s.drag) { s.drag = true; s.dTh0 = s.th; s.dX0 = inp.x; }
+  if (!inp.drag && s.drag) {
+    s.drag = false;
+    s.target = Math.round((s.th + s.om * 0.3) / STEP) * STEP;
+  }
+  if (inp.wheel) {
+    s.target -= Math.sign(inp.wheel) * STEP;
+    s.target = clamp(s.target, s.th - 2.6 * STEP, s.th + 2.6 * STEP);
+    s.target = Math.round(s.target / STEP) * STEP;
+  }
+  if (inp.goto != null) {
+    const cur = Math.round(-s.target / STEP);
+    let d = mod(inp.goto - cur, N); if (d > N / 2) d -= N;
+    s.target -= d * STEP;
+  }
+  // table dynamics
+  let k, c, aim;
+  if (s.drag) { aim = s.dTh0 + (inp.x - s.dX0) / pxPerRad; k = K_DRAG; c = 2 * Z_DRAG * Math.sqrt(K_DRAG); }
+  else { aim = s.target; k = K_FREE; c = 2 * Z_FREE * Math.sqrt(K_FREE); }
+  const acc = k * (aim - s.th) - c * s.om;
+  s.om += acc * DT; s.th += s.om * DT;
+  // light follows the pointer (eased)
+  const e = 1 - Math.exp(-DT * 3.2);
+  s.lx += (inp.px - s.lx) * e; s.ly += (inp.py - s.ly) * e;
+  // front dish lifts (springy) and steams once the table is nearly still
+  const slow = 1 - smooth(0.35, 1.4, Math.abs(s.om));
+  for (let i = 0; i < N; i++) {
+    const phi = s.th + i * STEP;
+    const front = Math.pow(Math.max(0, Math.cos(phi)), 40);
+    const lt = front * slow;
+    const a = K_LIFT * (lt - s.lift[i]) - 2 * Z_LIFT * Math.sqrt(K_LIFT) * s.liftV[i];
+    s.liftV[i] += a * DT; s.lift[i] += s.liftV[i] * DT;
+    const st = lt * DISHES[i].hot;
+    s.steam[i] += (st - s.steam[i]) * (1 - Math.exp(-DT * (st > s.steam[i] ? 1.3 : 3.0)));
+  }
+}
+const cloneState = (s) => ({ ...s, lift: s.lift.slice(), liftV: s.liftV.slice(), steam: s.steam.slice() });
+
+/* ---------------- render state ---------------- */
+const nameEl = document.getElementById('name'), metaEl = document.getElementById('meta');
+const descEl = document.getElementById('desc'), priceEl = document.getElementById('price');
+const wallEl = document.getElementById('wall');
+const chrome = [document.getElementById('head'), document.getElementById('hint'), document.getElementById('hours')];
+let shownDish = -1;
+const screenDish = new Array(N);
+const camDir = new THREE.Vector3();
+
+function draw(s, t, boot) {
+  susan.rotation.y = s.th;
+  // spot follows the (eased) pointer a little
+  const lxo = (s.lx - 0.5), lyo = (s.ly - 0.5);
+  spot.position.set(-2.3 + lxo * 2.4, 6.2, -1.6 + lyo * 1.6);
+  spot.target.position.set(lxo * 1.3, 0, 0.1 + lyo * 0.9);
+  spot.target.updateMatrixWorld();
+  const poolX = lxo * 1.3, poolZ = 0.1 + lyo * 0.9;
+  wallEl.style.setProperty('--lx', (42 + lxo * 22).toFixed(2) + '%');
+  renderer.toneMappingExposure = lerp(0.55, 1.0, easeOut(boot / 0.55));
+
+  camera.getWorldDirection(camDir);
+  const toCam = new THREE.Vector3(-camDir.x, 0, -camDir.z).normalize();
+  const order = [];
+  for (let i = 0; i < N; i++) {
+    const phi = s.th + i * STEP;
+    const C = dishWorld(phi);
+    const D = dishes[i];
+    const lift = Math.max(-0.2, s.lift[i]);
+    // brightness: inside the light pool, darker toward the back
+    const dx = C.x - poolX, dz = C.z - poolZ;
+    const pool = Math.exp(-(dx * dx + dz * dz) / 3.6);
+    const depthDim = lerp(0.80, 1.0, (Math.cos(phi) + 1) / 2);
+    const b = (0.62 + 0.42 * pool) * depthDim * (1 + 0.05 * lift);
+    D.card.material.color.setRGB(b, b * 0.985, b * 0.965);
+    // card stands on the front of the vessel's foot, faces the camera, rises when lifted
+    const F = C.clone().addScaledVector(toCam, DISH_W * 0.33);
+    const G = F.clone();
+    F.y += 0.11 * lift;
+    D.card.position.copy(F);
+    D.card.quaternion.copy(camera.quaternion);
+    const sc = 1 + 0.05 * lift;
+    D.card.scale.setScalar(sc);
+    // shadows on the walnut (they turn with the table, offset away from the light)
+    const ld = new THREE.Vector3(C.x - spot.position.x, 0, C.z - spot.position.z).normalize();
+    D.contact.position.set(C.x + ld.x * 0.03, SUSAN_H + 0.003, C.z + ld.z * 0.03);
+    D.contact.scale.setScalar(DISH_W * (0.80 + 0.12 * lift));
+    D.contact.material.opacity = 0.78 * (1 - 0.75 * clamp(lift, 0, 1));
+    D.soft.position.set(C.x + ld.x * (0.2 + 0.14 * lift), SUSAN_H + 0.0025, C.z + ld.z * (0.2 + 0.14 * lift));
+    D.soft.scale.setScalar(DISH_W * (1.3 + 0.25 * lift));
+    D.soft.material.opacity = 0.62 * (1 - 0.3 * clamp(lift, 0, 1));
+    // tight shadow under the foot: peeks out below the vessel, opens into a gap when the dish lifts
+    D.foot.position.set(G.x - toCam.x * 0.06 + ld.x * 0.05, SUSAN_H + 0.0035, G.z - toCam.z * 0.06 + ld.z * 0.05);
+    D.foot.scale.set(DISH_W * (0.62 + 0.16 * lift), DISH_W * (0.62 + 0.16 * lift), 1);
+    D.foot.material.opacity = 0.9 * (1 - 0.55 * clamp(lift, 0, 1));
+    // steam rises from the food surface
+    D.steam.position.copy(F).addScaledVector(camUp, DISH_W * D.asp * 0.30 * sc);
+    D.steam.quaternion.copy(camera.quaternion);
+    D.steam.material.uniforms.uT.value = t + i * 4.1;
+    D.steam.material.uniforms.uAmt.value = s.steam[i];
+    D.steam.visible = s.steam[i] > 0.004;
+    _v.copy(C).applyMatrix4(camera.matrixWorldInverse);
+    order.push([i, _v.z]);
+    // screen box for click hit-testing
+    const sp = toScreen(C), sl = toScreen(C.clone().add(new THREE.Vector3(DISH_W / 2, 0, 0)));
+    screenDish[i] = { x: sp[0], y: sp[1] - (sl[0] - sp[0]) * 0.25, r: Math.abs(sl[0] - sp[0]), z: _v.z };
+  }
+  order.sort((a, b) => a[1] - b[1]);
+  order.forEach(([i], k) => { dishes[i].card.renderOrder = 10 + k * 2; dishes[i].steam.renderOrder = 40 + k; });
+  renderer.render(scene, camera);
+
+  // front dish name: rides with the turn, swaps at the half step
+  const u = -s.th / STEP, idx = Math.round(u), frac = u - idx;
+  const di = mod(idx, N);
+  if (di !== shownDish) {
+    shownDish = di; const d = DISHES[di];
+    nameEl.innerHTML = `${d.a} <i>${d.b}</i>`;
+    descEl.textContent = d.desc; priceEl.textContent = '€ ' + d.price;
+  }
+  const af = Math.abs(frac);
+  const o1 = (1 - smooth(0.06, 0.46, af)) * smooth(0.05, 0.55, boot);
+  const o2 = (1 - smooth(0.03, 0.30, af)) * smooth(0.25, 0.8, boot);
+  const rise = (1 - easeOut(boot / 0.8)) * 24;
+  nameEl.style.opacity = o1.toFixed(3);
+  nameEl.style.transform = `translate3d(${(-frac * 150).toFixed(2)}px, ${rise.toFixed(2)}px, 0)`;
+  metaEl.style.opacity = o2.toFixed(3);
+  metaEl.style.transform = `translate3d(${(-frac * 70).toFixed(2)}px, ${(rise * 0.6).toFixed(2)}px, 0)`;
+  const co = easeOut((boot - 0.15) / 0.6).toFixed(3);
+  for (const el of chrome) el.style.opacity = co;
+}
+
+/* ---------------- capture timeline ---------------- */
+const cursor = document.getElementById('cursor');
+const T_PRESS = 0.78, T_REL = 1.30, T_W1 = 3.00, T_W2 = 3.32, T_CLICK = 4.92;
+function capCursor(t) {
+  const fr = dishScreen(0);
+  const A = [fr[0] + 70, fr[1] + 18];
+  const Bp = [A[0] - 330, A[1] + 6];
+  const side = dishScreen(STEP);
+  const S = [side[0] - 10, side[1] + 6];
+  const K = [
+    [0.00, [W * 0.70, H * 0.95]], [T_PRESS - 0.04, A], [T_PRESS, A], [T_REL, Bp], [2.45, [Bp[0] + 18, Bp[1] + 10]],
+    [2.90, [W * 0.52, H * 0.56]], [4.35, [W * 0.52 + 6, H * 0.56 + 4]], [T_CLICK - 0.05, S], [5.9, [S[0] + 8, S[1] + 6]], [7.0, [W * 0.64, H * 0.9]],
+  ];
+  let k = 0; while (k < K.length - 2 && t >= K[k + 1][0]) k++;
+  const [ta, a] = K[k], [tb, b] = K[k + 1];
+  let u = (t - ta) / (tb - ta);
+  u = (ta === T_PRESS) ? easeInOut(u) : easeInOut(u);
+  const arc = (ta === T_PRESS) ? 0 : Math.sin(clamp(u, 0, 1) * Math.PI) * -12;
+  return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + arc];
+}
+function capInput(f) {
+  const t = f / 60, [x, y] = capCursor(t);
+  const hit = (te) => f === Math.round(te * 60);
+  return { x, y, px: x / W, py: y / H, drag: t >= T_PRESS && t < T_REL, wheel: hit(T_W1) || hit(T_W2) ? 1 : 0, goto: hit(T_CLICK) ? 4 : null };
+}
+function capPress(t) {
+  let p = 0;
+  const pulse = (te, d) => { const dt = t - te + 0.03; if (dt > 0 && dt < d) p = Math.max(p, Math.sin(dt / d * Math.PI)); };
+  if (t >= T_PRESS - 0.03 && t < T_REL) p = Math.max(p, smooth(T_PRESS - 0.05, T_PRESS + 0.04, t) * (1 - smooth(T_REL - 0.04, T_REL + 0.04, t)));
+  pulse(T_W1, 0.18); pulse(T_W2, 0.18); pulse(T_CLICK, 0.22);
+  return p;
+}
+const capStates = [];
+function capStateAt(f) {
+  if (!capStates.length) capStates.push(newState());
+  while (capStates.length <= f) {
+    const s = cloneState(capStates[capStates.length - 1]);
+    stepSim(s, capInput(capStates.length - 1));
+    capStates.push(s);
+  }
+  return capStates[f];
+}
+
+let ready = false;
+window.__ready = () => ready;
+window.__seek = (t) => {
+  const f = Math.max(0, Math.round(t * 60));
+  const s = capStateAt(f);
+  draw(s, f / 60, f / 60);
+  const [x, y] = capCursor(f / 60);
+  cursor.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(1 - capPress(f / 60) * 0.15).toFixed(3)})`;
+};
+
+/* ---------------- live mode ---------------- */
+const ptr = { x: 0, y: 0, px: 0.42, py: 0.5, down: false, sx: 0, sy: 0, st: 0 };
+let liveState = null, wheelQ = 0, gotoQ = null, lastInput = 0, wheelAcc = 0, wheelAt = 0;
+const nowS = () => performance.now() / 1000;
+function bindLive() {
+  canvas.addEventListener('pointerdown', (e) => {
+    ptr.down = true; ptr.x = e.clientX; ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.st = nowS();
+    canvas.setPointerCapture(e.pointerId); canvas.classList.add('grabbing'); lastInput = nowS();
+  });
+  addEventListener('pointermove', (e) => {
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.px = e.clientX / W; ptr.py = e.clientY / H;
+  });
+  const up = (e) => {
+    if (!ptr.down) return; ptr.down = false; canvas.classList.remove('grabbing'); lastInput = nowS();
+    const moved = Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy);
+    if (moved < 6 && nowS() - ptr.st < 0.4) {
+      // tap: turn the tapped dish to the front (front-most hit wins)
+      let best = null;
+      for (let i = 0; i < N; i++) { const d = screenDish[i]; if (!d) continue;
+        const nx = (e.clientX - d.x) / d.r, ny = (e.clientY - d.y) / (d.r * 0.62);
+        if (nx * nx + ny * ny < 1 && (!best || d.z > best.z)) best = { i, z: d.z }; }
+      if (best) gotoQ = best.i;
+    }
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  addEventListener('wheel', (e) => {
+    e.preventDefault();
+    wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    const t = performance.now();
+    if (Math.abs(wheelAcc) > 36 && t - wheelAt > 240) { wheelQ += Math.sign(wheelAcc); wheelAcc = 0; wheelAt = t; }
+    lastInput = nowS();
+  }, { passive: false });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { wheelQ += 1; lastInput = nowS(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { wheelQ -= 1; lastInput = nowS(); }
+  });
+  document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', (e) => e.preventDefault()));
+
+  liveState = newState();
+  const t0 = nowS(); let acc = 0, prev = t0, lastAuto = t0;
+  function frame() {
+    const tn = nowS(); acc = Math.min(acc + (tn - prev), 0.25); prev = tn;
+    while (acc >= DT) {
+      let auto = 0;
+      if (tn - lastInput > 6 && tn - lastAuto > 4.5 && !ptr.down) { auto = 1; lastAuto = tn; }
+      const w = wheelQ ? Math.sign(wheelQ) : auto;
+      if (wheelQ) wheelQ -= Math.sign(wheelQ);
+      stepSim(liveState, { x: ptr.x, y: ptr.y, px: ptr.px, py: ptr.py, drag: ptr.down, wheel: w, goto: gotoQ });
+      gotoQ = null; acc -= DT;
+    }
+    draw(liveState, tn - t0, tn - t0);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- boot ---------------- */
+addEventListener('resize', () => { layout(); });
+Promise.all([
+  buildScene(),
+  document.fonts.load('300 100px Fraunces'), document.fonts.load('italic 300 100px Fraunces'),
+  document.fonts.load('400 14px Geist'), document.fonts.load('400 15px "Geist Mono"'),
+]).then(() => document.fonts.ready).then(() => {
+  layout();
+  renderer.compile(scene, camera);
+  if (IS_CAPTURE) { window.__seek(0); ready = true; }
+  else { bindLive(); ready = true; }
+});
+</script>
+</body>
+</html>

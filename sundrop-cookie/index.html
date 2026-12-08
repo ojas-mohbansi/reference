@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sundrop — Brown-Butter Sky Cookies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #1B1815; --muted: #5C5349; --cream: #FBF7F0; --meadow: #F1EBE0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    color: var(--ink); background: var(--cream); overflow-x: hidden;
+  }
+
+  /* ── FLOATING CLEAN HEADER ── */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+    height: 82px; padding: 0 54px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.3s;
+  }
+  header.solid { background: rgba(251,247,240,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(27,24,21,0.08); }
+  .logo {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    letter-spacing: -0.03em; color: #fff; text-decoration: none;
+    text-shadow: 0 2px 14px rgba(14,28,48,0.34);
+  }
+  header.solid .logo { color: var(--ink); text-shadow: none; }
+  .nav-bar {
+    display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 10px;
+    background: rgba(18,22,26,0.52); backdrop-filter: blur(12px);
+  }
+  .nav-bar a {
+    color: rgba(255,255,255,0.92); text-decoration: none; font-size: 14px; font-weight: 600;
+    padding: 8px 16px; border-radius: 7px;
+  }
+  .nav-bar a:hover { background: rgba(255,255,255,0.14); }
+  .box-cta {
+    padding: 11px 22px; border-radius: 8px; border: none; background: #1B1815; color: #fff;
+    font: 600 14px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  /* ── 3600PX STICKY SCROLL-SCRUBBED GOOGLE FLOW OMNI 1.2 FLASH SKY-TO-MEADOW COOKIE ── */
+  .scroll-runway { position: relative; width: 100%; height: 3600px; background: #4B8EC7; }
+  .sticky-stage {
+    position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden;
+    background: #4B8EC7; user-select: none;
+  }
+  canvas#flowCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2;
+  }
+  .bottom-scrim {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 270px; z-index: 6; pointer-events: none;
+    background: linear-gradient(180deg, transparent 0%, rgba(16,22,12,0.44) 100%);
+  }
+
+  /* Act 1 Sky Headline: "Taste The Sky" rendered letter-by-letter so each letter scatters upward on scroll! */
+  .sky-title {
+    position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 22;
+    pointer-events: none; white-space: nowrap;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 114px;
+    letter-spacing: -0.03em; line-height: 0.94; color: #FFFFFF;
+    text-shadow: 0 12px 34px rgba(14,34,62,0.28);
+  }
+  .sky-title span { display: inline-block; will-change: transform, opacity; }
+
+  /* Act 2 Meadow Headline: "The Difference" rises cleanly at the bottom above the yellow wildflowers */
+  .meadow-title {
+    position: absolute; left: 50%; bottom: 48px; z-index: 22;
+    pointer-events: none; white-space: nowrap; opacity: 0;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 112px;
+    letter-spacing: -0.03em; line-height: 0.94; color: #FFFFFF;
+    text-shadow: 0 14px 36px rgba(18,22,12,0.38);
+    will-change: transform, opacity;
+  }
+
+  /* 4 Sculptural Corner Craft Hotspots around the flipped cookie in the wildflower meadow */
+  .hotspot {
+    position: absolute; z-index: 24; display: flex; align-items: center; gap: 12px;
+    opacity: 0; will-change: transform, opacity;
+  }
+  .hs-icon {
+    width: 46px; height: 46px; border-radius: 10px; background: #141210; color: #fff;
+    display: grid; place-items: center; font-size: 15px; font-weight: 700;
+    box-shadow: 0 14px 28px rgba(14,12,10,0.38); flex-shrink: 0;
+  }
+  .hs-card {
+    background: rgba(251,247,240,0.92); backdrop-filter: blur(10px);
+    padding: 10px 16px; border-radius: 10px; color: var(--ink);
+    box-shadow: 0 12px 28px rgba(14,12,10,0.18);
+  }
+  .hs-card strong { display: block; font-size: 14px; font-weight: 700; }
+  .hs-card span { font-size: 12.5px; color: var(--muted); }
+
+  #hs0 { left: 11%; top: 30%; }
+  #hs1 { right: 11%; top: 30%; flex-direction: row-reverse; text-align: right; }
+  #hs2 { left: 11%; bottom: 26%; }
+  #hs3 { right: 11%; bottom: 26%; flex-direction: row-reverse; text-align: right; }
+
+  .scroll-hint {
+    position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 26;
+    color: rgba(255,255,255,0.9); font-size: 14px; font-weight: 600;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.28);
+  }
+
+  /* ── COMPLETE GOURMET COOKIE WEBSITE BELOW THE SCROLL STAGE ── */
+  .section { max-width: 1220px; margin: 0 auto; padding: 112px 48px; }
+  .sec-h2 {
+    font-family: 'Syne', sans-serif; font-size: 52px; font-weight: 800;
+    letter-spacing: -0.03em; line-height: 1.02; margin-bottom: 16px;
+  }
+  .sec-lead { font-size: 17px; color: var(--muted); max-width: 540px; line-height: 1.6; margin-bottom: 52px; }
+
+  .cookie-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .cookie-card {
+    background: #fff; border-radius: 16px; padding: 26px; border: 1px solid rgba(27,24,21,0.08);
+    display: flex; flex-direction: column; transition: transform 0.25s;
+  }
+  .cookie-card:hover { transform: translateY(-6px); }
+  .cookie-thumb {
+    height: 195px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 20px;
+  }
+  .cookie-thumb img { width: 148px; height: auto; filter: drop-shadow(0 16px 22px rgba(27,20,14,0.28)); }
+  .cookie-card h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .cookie-card p { font-size: 14px; color: var(--muted); line-height: 1.55; flex: 1; margin-bottom: 18px; }
+  .cookie-foot { display: flex; justify-content: space-between; align-items: center; }
+  .cookie-foot strong { font-size: 18px; }
+  .cookie-foot button {
+    padding: 10px 16px; border-radius: 8px; border: none; background: var(--ink); color: #fff;
+    font: 600 13.5px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  .tin-band { background: var(--meadow); }
+  .tin-split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 60px; align-items: center; }
+  .tin-box {
+    background: #1B1815; color: #FBF7F0; border-radius: 18px; padding: 42px;
+  }
+  .tin-box h3 { font-family: 'Syne', sans-serif; font-size: 34px; margin-bottom: 12px; }
+  .tin-box p { color: rgba(251,247,240,0.75); line-height: 1.6; margin-bottom: 26px; }
+  .tin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px 0; border-top: 1px solid rgba(255,255,255,0.14); border-bottom: 1px solid rgba(255,255,255,0.14); margin-bottom: 26px; }
+  .tin-stats strong { display: block; font-family: 'Syne', sans-serif; font-size: 28px; color: #F4C46D; }
+  .tin-stats span { font-size: 13px; color: rgba(251,247,240,0.68); }
+  .tin-order {
+    width: 100%; padding: 15px; border-radius: 8px; border: none; background: #F4C46D; color: #1B1815;
+    font: 700 15px/1 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  footer { background: #141210; color: rgba(251,247,240,0.65); padding: 48px; font-size: 14px; }
+  .foot-row { max-width: 1220px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+
+  @media (max-width: 1024px) {
+    .cookie-grid { grid-template-columns: repeat(2, 1fr); }
+    .tin-split { grid-template-columns: 1fr; }
+    .sky-title, .meadow-title { font-size: 56px; }
+    .hotspot { display: none; }
+    .nav-bar { display: none; }
+    .section { padding: 72px 24px; }
+  }
+</style>
+</head>
+<body>
+<header id="hdr">
+  <a class="logo" href="#">Sundrop</a>
+  <nav class="nav-bar">
+    <a href="#runway">The Cookie</a>
+    <a href="#flavors">Shop Cookies</a>
+    <a href="#craft">24h Dough</a>
+  </nav>
+  <button class="box-cta" id="boxBtn">Cookie Tin (0)</button>
+</header>
+
+<!-- 3600PX STICKY SCROLL-SCRUBBED GOOGLE FLOW OMNI 1.2 FLASH SKY-TO-MEADOW COOKIE -->
+<section class="scroll-runway" id="runway">
+  <div class="sticky-stage">
+    <canvas id="flowCanvas" width="1440" height="900"></canvas>
+    <div class="bottom-scrim"></div>
+
+    <div class="sky-title" id="skyTitle">Taste The Sky</div>
+    <div class="meadow-title" id="meadowTitle">The Difference</div>
+
+    <div class="hotspot" id="hs0">
+      <div class="hs-icon">70%</div>
+      <div class="hs-card"><strong>Single-origin dark</strong><span>Hand-chopped Valrhona puddles</span></div>
+    </div>
+    <div class="hotspot" id="hs1">
+      <div class="hs-icon">✦</div>
+      <div class="hs-card"><strong>Browned butter</strong><span>Toasted alpine creamery gold</span></div>
+    </div>
+    <div class="hotspot" id="hs2">
+      <div class="hs-icon">24h</div>
+      <div class="hs-card"><strong>Cold-rested dough</strong><span>Deep toffee caramelization</span></div>
+    </div>
+    <div class="hotspot" id="hs3">
+      <div class="hs-icon">◎</div>
+      <div class="hs-card"><strong>Maldon sea salt</strong><span>Crisp pyramid finish flakes</span></div>
+    </div>
+
+    <div class="scroll-hint" id="scrollHint">Scroll to drop from sky to meadow ↓</div>
+  </div>
+</section>
+
+<!-- COMPLETE GOURMET COOKIE STOREFRONT BELOW THE SCROLL STAGE -->
+<section class="section" id="flavors">
+  <h2 class="sec-h2">Baked Thick, Crisp-Edged &amp; Gooey</h2>
+  <p class="sec-lead">Every dough batch rests cold for 24 hours so browned alpine butter, raw muscovado sugar, and hand-chopped chocolate bake into crisp lacy rims and molten centers.</p>
+  <div class="cookie-grid">
+    <article class="cookie-card">
+      <div class="cookie-thumb" style="background:#F7ECD9;"><img src="./assets/cookie_cutout.png" alt="Sea-Salt Dark Chunk" /></div>
+      <h3>Sea-Salt Dark Chunk</h3>
+      <p>Our flagship brown-butter dough loaded with 70% dark chocolate pools and flaky Maldon salt.</p>
+      <div class="cookie-foot"><strong>$6</strong><button data-cookie="Sea-Salt Dark">Add</button></div>
+    </article>
+    <article class="cookie-card">
+      <div class="cookie-thumb" style="background:#EFE0CE;"><img src="./assets/cookie_cutout.png" style="filter:sepia(0.18) saturate(1.12) drop-shadow(0 16px 22px rgba(27,20,14,0.28));" alt="Toasted Pecan Toffee" /></div>
+      <h3>Toasted Pecan Toffee</h3>
+      <p>Caramelized Georgia pecans, house-shattered butterscotch toffee, and roasted milk chocolate.</p>
+      <div class="cookie-foot"><strong>$6.50</strong><button data-cookie="Pecan Toffee">Add</button></div>
+    </article>
+    <article class="cookie-card">
+      <div class="cookie-thumb" style="background:#E6DFD8;"><img src="./assets/cookie_cutout.png" style="filter:brightness(0.74) contrast(1.22) drop-shadow(0 16px 22px rgba(27,20,14,0.34));" alt="Double Espresso Fudge" /></div>
+      <h3>Double Espresso Fudge</h3>
+      <p>Black Dutch cocoa dough folded with dark espresso ganache chunks and crisp cacao nibs.</p>
+      <div class="cookie-foot"><strong>$6.50</strong><button data-cookie="Espresso Fudge">Add</button></div>
+    </article>
+    <article class="cookie-card">
+      <div class="cookie-thumb" style="background:#E6EFE0;"><img src="./assets/cookie_cutout.png" style="filter:hue-rotate(32deg) saturate(1.05) drop-shadow(0 16px 22px rgba(27,20,14,0.26));" alt="Pistachio White Chunk" /></div>
+      <h3>Pistachio White Chunk</h3>
+      <p>Roasted Sicilian pistachio paste swirled into caramelized white chocolate chunks and crisp edges.</p>
+      <div class="cookie-foot"><strong>$7</strong><button data-cookie="Pistachio Chunk">Add</button></div>
+    </article>
+  </div>
+</section>
+
+<section class="tin-band" id="craft">
+  <div class="section">
+    <div class="tin-split">
+      <div>
+        <h2 class="sec-h2">Baked To Order. Shipped Warm-Sealed.</h2>
+        <p class="sec-lead" style="margin-bottom:20px;">We brown grass-fed cultured butter in copper kettles until hazelnut-fragrant, chill the dough overnight, and bake thick 5 oz rounds on stone decks.</p>
+        <p style="font-size:16px; color:var(--muted); line-height:1.65;">Three minutes in a 325°F oven brings back the exact molten chocolate puddle straight from our bakery.</p>
+      </div>
+      <div class="tin-box">
+        <h3>The Signature Tin of 6 — $34</h3>
+        <p>Pack six thick brown-butter cookies in our reusable embossed cream tin. Ships nationwide every Monday–Thursday.</p>
+        <div class="tin-stats">
+          <div><strong>5 oz</strong><span>Per thick cookie</span></div>
+          <div><strong>24h</strong><span>Cold dough rest</span></div>
+          <div><strong>70%</strong><span>Dark cacao pools</span></div>
+        </div>
+        <button class="tin-order" id="tinOrder">Order Signature Tin — $34</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-row">
+    <strong style="font-family:'Syne',sans-serif; font-size:22px; color:#fff;">Sundrop Cookies</strong>
+    <span>© 2026 Sundrop Cookie Co. · Portland &amp; Austin</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const CAPTURE = new URLSearchParams(location.search).has('capture');
+  const TOTAL_FRAMES = 120;
+  const canvas = document.getElementById('flowCanvas');
+  const ctx = canvas.getContext('2d');
+  const runway = document.getElementById('runway');
+  const hdr = document.getElementById('hdr');
+  const skyTitle = document.getElementById('skyTitle');
+  const meadowTitle = document.getElementById('meadowTitle');
+  const scrollHint = document.getElementById('scrollHint');
+  const hotspots = [0,1,2,3].map((i) => document.getElementById('hs' + i));
+
+  // Split "Taste The Sky" into individual spans for crisp kinetic scatter on scroll!
+  const rawTxt = skyTitle.textContent;
+  skyTitle.innerHTML = [...rawTxt].map((ch) => `<span>${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+  const skyLetters = [...skyTitle.querySelectorAll('span')];
+
+  const frames = new Array(TOTAL_FRAMES);
+  let loadedCount = 0;
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    const im = new Image();
+    im.onload = () => { loadedCount++; if (i === 0) drawFrame(0); };
+    im.src = `./assets/frames/frame_${String(i + 1).padStart(3, '0')}.jpg`;
+    frames[i] = im;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', () => { resize(); drawFrame(lastIdx); });
+  resize();
+
+  let lastIdx = 0;
+  function drawFrame(idx) {
+    const im = frames[idx] || frames[0];
+    if (!im || !im.complete || !im.naturalWidth) return;
+    lastIdx = idx;
+    const cw = canvas.width, ch = canvas.height;
+    const ir = im.naturalWidth / im.naturalHeight;
+    const cr = cw / ch;
+    let dw, dh, dx, dy;
+    if (cr > ir) { dw = cw; dh = cw / ir; dx = 0; dy = (ch - dh) * 0.5; }
+    else { dh = ch; dw = ch * ir; dx = (cw - dw) * 0.5; dy = 0; }
+    ctx.drawImage(im, dx, dy, dw, dh);
+  }
+
+  const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+  const ease = (t) => { t = clamp(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; };
+
+  function renderProgress(p) {
+    p = clamp(p);
+    const frameIdx = Math.min(TOTAL_FRAMES - 1, Math.floor(p * (TOTAL_FRAMES - 1)));
+    drawFrame(frameIdx);
+
+    hdr.classList.toggle('solid', window.scrollY > runway.offsetHeight - 120);
+    scrollHint.style.opacity = clamp(1 - p * 6);
+
+    // Letter-by-letter kinetic upward scatter of "Taste The Sky" as Flow cookie spins edge-on (p: 0.16 -> 0.46)
+    const mid = (skyLetters.length - 1) / 2;
+    skyLetters.forEach((sp, i) => {
+      const lp = ease(clamp((p - 0.14 - i * 0.014) / 0.22));
+      const dx = (i - mid) * 26 * lp;
+      const dy = -210 * lp - Math.abs(i - mid) * 14 * lp;
+      const rot = (i - mid) * 7.5 * lp;
+      sp.style.opacity = 1 - lp;
+      sp.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg)`;
+    });
+
+    // "The Difference" rises cleanly from the sunlit wildflower meadow once cookie completes its 180° flip!
+    const mIn = ease(clamp((p - 0.48) / 0.20));
+    meadowTitle.style.opacity = mIn;
+    meadowTitle.style.transform = `translateX(-50%) translate3d(0, ${(1 - mIn) * 68}px, 0) scale(${0.92 + mIn * 0.08})`;
+
+    // 4 Corner Craft Hotspots bloom around the flipped cookie in the alpine meadow
+    hotspots.forEach((hs, i) => {
+      const vis = ease(clamp((p - 0.56 - i * 0.05) / 0.14));
+      const dir = (i % 2 === 0) ? -22 : 22;
+      hs.style.opacity = vis;
+      hs.style.transform = `translate3d(${(1 - vis) * dir}px, ${(1 - vis) * 12}px, 0)`;
+    });
+  }
+
+  let tinCount = 0;
+  document.querySelectorAll('[data-cookie]').forEach((b) => b.onclick = () => {
+    tinCount++;
+    document.getElementById('boxBtn').textContent = `Cookie Tin (${tinCount})`;
+    b.textContent = 'Added';
+    setTimeout(() => b.textContent = 'Add', 1100);
+  });
+  document.getElementById('tinOrder').onclick = (e) => { tinCount += 6; document.getElementById('boxBtn').textContent = `Cookie Tin (${tinCount})`; e.target.textContent = 'Signature Tin added'; };
+
+  function syncFromScroll() {
+    const rect = runway.getBoundingClientRect();
+    const maxS = Math.max(1, runway.offsetHeight - window.innerHeight);
+    return clamp(-rect.top / maxS);
+  }
+  let curP = 0, targetP = 0;
+  window.addEventListener('scroll', () => { targetP = syncFromScroll(); }, { passive: true });
+
+  // TRUE PHYSICAL PAGE SCROLL CHOREOGRAPHY FOR CHROME RECORDING (9.6s):
+  // 0.0 -> 1.2s: High in cerulean clouds ("Taste The Sky" + front cookie)
+  // 1.2 -> 6.8s: Smooth real window.scrollTo scrubbing all 120 Omni 1.2 frames (cookie spins 180° + cranes into wildflower meadow + "The Difference" + 4 hotspots!)
+  // 6.8 -> 8.0s: Hold full meadow payoff
+  // 8.0 -> 9.6s: Smoothly scroll past meadow straight into the Complete Gourmet Cookie Storefront!
+  window.__seek = (t) => {
+    const vh = window.innerHeight;
+    const runwayMax = Math.max(1, runway.offsetHeight - vh);
+    let y = 0;
+    if (t < 1.2) {
+      y = 0;
+    } else if (t < 6.8) {
+      y = clamp((t - 1.2) / 5.6) * runwayMax;
+    } else if (t < 8.0) {
+      y = runwayMax;
+    } else {
+      y = runwayMax + ease(clamp((t - 8.0) / 1.5)) * (vh * 0.95);
+    }
+    window.scrollTo({ top: y, behavior: 'instant' });
+    renderProgress(syncFromScroll());
+  };
+  window.__ready = () => loadedCount >= TOTAL_FRAMES && [...document.querySelectorAll('img')].every((im) => im.complete && im.naturalWidth > 0);
+
+  if (CAPTURE) {
+    window.__seek(0);
+  } else {
+    targetP = syncFromScroll(); curP = targetP;
+    (function loop() {
+      curP += (targetP - curP) * 0.14;
+      renderProgress(curP);
+      requestAnimationFrame(loop);
+    })();
+  }
+})();
+</script>
+</body>
+</html>
