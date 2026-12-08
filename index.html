@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Animetro — Project Gallery</title>
+  <title>Reference — Project Gallery</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -241,15 +241,74 @@
       gap: 16px;
     }
 
+    .grid[data-density="compact"] {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .grid[data-density="comfortable"] {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .grid[data-density="large"] {
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 20px;
+    }
+
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .card-action-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .card-action-btn.starred {
+      color: var(--amber-text);
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 12px;
       cursor: pointer;
+      color: inherit;
+      text-decoration: none;
       transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
 
@@ -258,6 +317,48 @@
       border-color: var(--border-hover);
       background: var(--bg-card-hover);
       box-shadow: var(--shadow);
+    }
+
+    .card-preview {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .card-preview iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 800px;
+      border: none;
+      transform-origin: 0 0;
+      transform: scale(var(--preview-scale, 0.25));
+      pointer-events: none;
+      background: #fff;
+    }
+
+    .card-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        rgba(148, 163, 184, 0.04) 10px,
+        rgba(148, 163, 184, 0.04) 20px
+      );
     }
 
     .card-top {
@@ -499,12 +600,13 @@
     <header>
       <div class="brand">
         <div class="brand-row">
-          <h1>Animetro</h1>
+          <h1>Reference</h1>
           <span id="sourcePill" class="source-pill">Offline Manifest</span>
         </div>
         <div id="stats" class="stats">Loading folders…</div>
       </div>
       <div class="header-actions">
+        <button id="surpriseBtn" class="btn btn-primary" type="button">Surprise Me</button>
         <button id="repoBtn" class="btn" type="button">Repo</button>
         <button id="themeBtn" class="btn" type="button">Light Mode</button>
       </div>
@@ -515,32 +617,28 @@
         <input id="searchInput" class="search-input" type="search" placeholder="Search folders or files… (press /)" autocomplete="off" />
         <button id="searchClear" class="search-clear" type="button" aria-label="Clear search">&times;</button>
       </div>
-      <div class="filter-tabs" role="tablist">
-        <button class="tab-btn active" data-filter="all" type="button">All</button>
-        <button class="tab-btn" data-filter="html" type="button">With HTML</button>
-        <button class="tab-btn" data-filter="no-html" type="button">No HTML</button>
+      <div class="controls-right">
+        <select id="sortSelect" class="select-input" aria-label="Sort folders">
+          <option value="az">Sort: A–Z</option>
+          <option value="za">Sort: Z–A</option>
+          <option value="files">Sort: Most Files</option>
+          <option value="favorites">Sort: Favorites First</option>
+        </select>
+        <select id="densitySelect" class="select-input" aria-label="Grid density">
+          <option value="compact">Density: Compact</option>
+          <option value="comfortable" selected>Density: Comfortable</option>
+          <option value="large">Density: Large</option>
+        </select>
+        <div class="filter-tabs" role="tablist">
+          <button class="tab-btn active" data-filter="all" type="button">All</button>
+          <button class="tab-btn" data-filter="html" type="button">With HTML</button>
+          <button class="tab-btn" data-filter="no-html" type="button">No HTML</button>
+          <button id="favTabBtn" class="tab-btn" data-filter="favorites" type="button">Favorites (0)</button>
+        </div>
       </div>
     </div>
 
     <main id="grid" class="grid"></main>
-  </div>
-
-  <!-- Preview Modal -->
-  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <h2 id="modalTitle" class="modal-title"></h2>
-          <span id="modalBadge" class="badge"></span>
-        </div>
-        <div class="modal-actions">
-          <select id="htmlSelect" class="select-input" style="display:none;"></select>
-          <a id="openTabBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener" style="display:none;">Open in New Tab</a>
-          <button id="closeModalBtn" class="btn" type="button">Close</button>
-        </div>
-      </div>
-      <div id="modalBody" class="modal-body"></div>
-    </div>
   </div>
 
   <!-- Repo Config Modal -->
@@ -552,7 +650,7 @@
       </div>
       <form id="repoForm" class="repo-form">
         <label>
-          Owner / Repo (e.g. <code>username/animetro</code>)
+          Owner / Repo (e.g. <code>username/reference</code>)
           <input id="repoInput" class="search-input" type="text" placeholder="owner/repo (leave blank to auto-detect)" />
         </label>
         <div class="repo-form-actions">
@@ -569,6 +667,9 @@
       folders: FALLBACK_MANIFEST,
       filter: "all",
       query: "",
+      sort: "az",
+      density: localStorage.getItem("reference_density") || "comfortable",
+      favorites: new Set(JSON.parse(localStorage.getItem("reference_favorites") || "[]")),
       sourceLabel: "Offline Manifest"
     };
 
@@ -578,15 +679,12 @@
       sourcePill: document.getElementById("sourcePill"),
       searchInput: document.getElementById("searchInput"),
       searchClear: document.getElementById("searchClear"),
+      surpriseBtn: document.getElementById("surpriseBtn"),
+      sortSelect: document.getElementById("sortSelect"),
+      densitySelect: document.getElementById("densitySelect"),
+      favTabBtn: document.getElementById("favTabBtn"),
       themeBtn: document.getElementById("themeBtn"),
       repoBtn: document.getElementById("repoBtn"),
-      previewModal: document.getElementById("previewModal"),
-      modalTitle: document.getElementById("modalTitle"),
-      modalBadge: document.getElementById("modalBadge"),
-      htmlSelect: document.getElementById("htmlSelect"),
-      openTabBtn: document.getElementById("openTabBtn"),
-      closeModalBtn: document.getElementById("closeModalBtn"),
-      modalBody: document.getElementById("modalBody"),
       repoModal: document.getElementById("repoModal"),
       repoForm: document.getElementById("repoForm"),
       repoInput: document.getElementById("repoInput"),
@@ -597,10 +695,10 @@
     // Theme
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("animetro_theme", theme);
+      localStorage.setItem("reference_theme", theme);
       el.themeBtn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
     }
-    applyTheme(localStorage.getItem("animetro_theme") || "dark");
+    applyTheme(localStorage.getItem("reference_theme") || "dark");
     el.themeBtn.addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
@@ -608,7 +706,7 @@
 
     // Repo detection & GitHub Trees API
     function detectRepo() {
-      const override = localStorage.getItem("animetro_repo_override");
+      const override = localStorage.getItem("reference_repo_override");
       if (override && override.includes("/")) {
         const [owner, repo] = override.split("/").map(s => s.trim());
         if (owner && repo) return { owner, repo };
@@ -667,15 +765,40 @@
       render();
     }
 
-    // Filtering & rendering
+    // Filtering & sorting
+    function saveFavorites() {
+      localStorage.setItem("reference_favorites", JSON.stringify(Array.from(state.favorites)));
+    }
+
+    function applyDensity(density) {
+      state.density = density;
+      localStorage.setItem("reference_density", density);
+      el.grid.setAttribute("data-density", density);
+      el.densitySelect.value = density;
+      updatePreviewScales();
+    }
+    applyDensity(state.density);
+
     function getFilteredFolders() {
       const q = state.query.trim().toLowerCase();
-      return state.folders.filter(f => {
+      const list = state.folders.filter(f => {
         if (state.filter === "html" && !f.hasHtml) return false;
         if (state.filter === "no-html" && f.hasHtml) return false;
+        if (state.filter === "favorites" && !state.favorites.has(f.name)) return false;
         if (!q) return true;
         return f.name.toLowerCase().includes(q) || f.files.some(file => file.toLowerCase().includes(q));
       });
+      list.sort((a, b) => {
+        if (state.sort === "za") return b.name.localeCompare(a.name);
+        if (state.sort === "files") return b.files.length - a.files.length || a.name.localeCompare(b.name);
+        if (state.sort === "favorites") {
+          const fa = state.favorites.has(a.name) ? 0 : 1;
+          const fb = state.favorites.has(b.name) ? 0 : 1;
+          return fa - fb || a.name.localeCompare(b.name);
+        }
+        return a.name.localeCompare(b.name);
+      });
+      return list;
     }
 
     function pickKeyFiles(folder) {
@@ -697,17 +820,50 @@
       }[c]));
     }
 
+    let previewObserver = null;
+
+    function updatePreviewScales() {
+      document.querySelectorAll(".card-preview").forEach(box => {
+        const scale = box.clientWidth / 1280;
+        if (scale > 0) box.style.setProperty("--preview-scale", scale.toFixed(4));
+      });
+    }
+
+    function setupPreviewObserver() {
+      if (previewObserver) previewObserver.disconnect();
+      previewObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          const iframe = entry.target.querySelector("iframe[data-src]");
+          if (!iframe) continue;
+          if (entry.isIntersecting) {
+            if (!iframe.getAttribute("src")) {
+              iframe.setAttribute("src", iframe.dataset.src);
+            }
+          } else if (iframe.getAttribute("src")) {
+            iframe.removeAttribute("src");
+          }
+        }
+      }, { rootMargin: "400px 0px" });
+
+      document.querySelectorAll(".card-preview").forEach(box => previewObserver.observe(box));
+    }
+
+    window.addEventListener("resize", updatePreviewScales);
+
     function render() {
       const total = state.folders.length;
       const withHtml = state.folders.filter(f => f.hasHtml).length;
       const noHtml = total - withHtml;
+      const favCount = state.folders.filter(f => state.favorites.has(f.name)).length;
       const filtered = getFilteredFolders();
 
+      el.favTabBtn.textContent = `Favorites (${favCount})`;
       el.sourcePill.textContent = state.sourceLabel;
       el.stats.textContent = `${total} folders · ${withHtml} with HTML · ${noHtml} without HTML` +
         (filtered.length !== total ? ` · Showing ${filtered.length}` : "");
 
       if (filtered.length === 0) {
+        if (previewObserver) previewObserver.disconnect();
         el.grid.innerHTML = `<div class="empty-state">No folders match your current filter.</div>`;
         return;
       }
@@ -715,8 +871,20 @@
       el.grid.innerHTML = filtered.map(folder => {
         const keyFiles = pickKeyFiles(folder);
         const extra = folder.files.length - keyFiles.length;
+        const primaryHtml = folder.hasHtml ? folder.htmlFiles[0] : null;
+        const targetUrl = primaryHtml
+          ? `./${encodeURIComponent(folder.name)}/${primaryHtml.split("/").map(encodeURIComponent).join("/")}`
+          : `./${encodeURIComponent(folder.name)}/`;
+        const previewHtml = primaryHtml
+          ? `<iframe data-src="${targetUrl}" title="${escapeHtml(folder.name)}" loading="lazy" tabindex="-1"></iframe>`
+          : `<div class="card-placeholder"><span>No HTML Preview</span><span>${folder.files.length} file${folder.files.length === 1 ? "" : "s"}</span></div>`;
+
+        const hasPrompt = folder.files.some(f => /^prompt\.md$/i.test(f));
+        const isStarred = state.favorites.has(folder.name);
+
         return `
-          <article class="card" data-folder="${escapeHtml(folder.name)}" tabindex="0">
+          <a class="card" href="${targetUrl}" target="_blank" rel="noopener">
+            <div class="card-preview">${previewHtml}</div>
             <div class="card-top">
               <div class="card-title">${escapeHtml(folder.name)}</div>
               <span class="badge ${folder.hasHtml ? "badge-html" : "badge-no-html"}">
@@ -728,107 +896,78 @@
               ${keyFiles.map(f => `<span class="chip" title="${escapeHtml(f)}">${escapeHtml(f)}</span>`).join("")}
               ${extra > 0 ? `<span class="chip">+${extra} more</span>` : ""}
             </div>
-          </article>
+            <div class="card-actions">
+              <button class="card-action-btn ${isStarred ? "starred" : ""}" type="button" data-action="star" data-folder="${escapeHtml(folder.name)}" aria-label="Toggle favorite">
+                ${isStarred ? "★ Starred" : "☆ Star"}
+              </button>
+              ${hasPrompt ? `<button class="card-action-btn" type="button" data-action="copy-prompt" data-folder="${escapeHtml(folder.name)}">Copy Prompt</button>` : ""}
+            </div>
+          </a>
         `;
       }).join("");
+
+      updatePreviewScales();
+      setupPreviewObserver();
     }
 
-    // Card click & keyboard
-    el.grid.addEventListener("click", e => {
-      const card = e.target.closest(".card");
-      if (!card) return;
-      const folder = state.folders.find(f => f.name === card.dataset.folder);
-      if (folder) openPreview(folder);
-    });
+    // Card action buttons (Star & Copy Prompt)
+    el.grid.addEventListener("click", async e => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
 
-    el.grid.addEventListener("keydown", e => {
-      if (e.key === "Enter" || e.key === " ") {
-        const card = e.target.closest(".card");
-        if (!card) return;
-        e.preventDefault();
-        const folder = state.folders.find(f => f.name === card.dataset.folder);
-        if (folder) openPreview(folder);
-      }
-    });
+      const folderName = btn.dataset.folder;
+      const action = btn.dataset.action;
 
-    // Preview Modal
-    function openPreview(folder) {
-      el.modalTitle.textContent = folder.name;
-      el.modalBadge.textContent = folder.hasHtml ? "HTML" : "No HTML";
-      el.modalBadge.className = `badge ${folder.hasHtml ? "badge-html" : "badge-no-html"}`;
-      el.modalBody.innerHTML = "";
-
-      if (folder.hasHtml) {
-        const htmlFiles = folder.htmlFiles;
-        const setHtmlTarget = file => {
-          const url = `./${encodeURIComponent(folder.name)}/${file.split("/").map(encodeURIComponent).join("/")}`;
-          el.openTabBtn.href = url;
-          el.openTabBtn.style.display = "inline-flex";
-          el.modalBody.innerHTML = `<iframe class="preview-iframe" src="${url}" title="${escapeHtml(folder.name)}"></iframe>`;
-        };
-
-        if (htmlFiles.length > 1) {
-          el.htmlSelect.innerHTML = htmlFiles.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
-          el.htmlSelect.style.display = "inline-block";
-          el.htmlSelect.onchange = () => setHtmlTarget(el.htmlSelect.value);
+      if (action === "star") {
+        if (state.favorites.has(folderName)) {
+          state.favorites.delete(folderName);
         } else {
-          el.htmlSelect.style.display = "none";
+          state.favorites.add(folderName);
         }
-        setHtmlTarget(htmlFiles[0]);
-      } else {
-        el.htmlSelect.style.display = "none";
-        el.openTabBtn.style.display = "none";
-
-        const docFile = folder.files.find(f => /^prompt\.md$/i.test(f)) || folder.files.find(f => /^readme\.md$/i.test(f));
-        el.modalBody.innerHTML = `
-          <div class="non-html-body">
-            <div class="panel">
-              <h3>Files (${folder.files.length})</h3>
-              <ul class="file-list">
-                ${folder.files.map(f => `<li>${escapeHtml(f)}</li>`).join("")}
-              </ul>
-            </div>
-            <div class="panel">
-              <h3>${docFile ? escapeHtml(docFile) : "Documentation"}</h3>
-              <div id="docViewer" class="doc-content">${docFile ? "Loading…" : "No PROMPT.md or README.md found in this folder."}</div>
-            </div>
-          </div>
-        `;
-
-        if (docFile) {
-          const docUrl = `./${encodeURIComponent(folder.name)}/${docFile.split("/").map(encodeURIComponent).join("/")}`;
-          fetch(docUrl)
-            .then(r => {
-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
-              return r.text();
-            })
-            .then(text => {
-              const viewer = document.getElementById("docViewer");
-              if (viewer) viewer.textContent = text;
-            })
-            .catch(() => {
-              const viewer = document.getElementById("docViewer");
-              if (viewer) viewer.textContent = `Unable to fetch ${docFile} (local file:// origin may block fetch).`;
-            });
+        saveFavorites();
+        render();
+      } else if (action === "copy-prompt") {
+        const folder = state.folders.find(f => f.name === folderName);
+        const promptFile = folder && folder.files.find(f => /^prompt\.md$/i.test(f));
+        if (!promptFile) return;
+        const url = `./${encodeURIComponent(folderName)}/${promptFile.split("/").map(encodeURIComponent).join("/")}`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1500);
+        } catch (err) {
+          btn.textContent = "Failed";
+          setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1500);
         }
       }
+    });
 
-      el.previewModal.classList.add("open");
-    }
+    // Surprise Me, Sort, Density
+    el.surpriseBtn.addEventListener("click", () => {
+      const htmlFolders = state.folders.filter(f => f.hasHtml);
+      if (htmlFolders.length === 0) return;
+      const pick = htmlFolders[Math.floor(Math.random() * htmlFolders.length)];
+      const url = `./${encodeURIComponent(pick.name)}/${pick.htmlFiles[0].split("/").map(encodeURIComponent).join("/")}`;
+      window.open(url, "_blank", "noopener");
+    });
 
-    function closePreview() {
-      el.previewModal.classList.remove("open");
-      el.modalBody.innerHTML = "";
-    }
+    el.sortSelect.addEventListener("change", () => {
+      state.sort = el.sortSelect.value;
+      render();
+    });
 
-    el.closeModalBtn.addEventListener("click", closePreview);
-    el.previewModal.addEventListener("click", e => {
-      if (e.target === el.previewModal) closePreview();
+    el.densitySelect.addEventListener("change", () => {
+      applyDensity(el.densitySelect.value);
     });
 
     // Repo Modal
     el.repoBtn.addEventListener("click", () => {
-      el.repoInput.value = localStorage.getItem("animetro_repo_override") || "";
+      el.repoInput.value = localStorage.getItem("reference_repo_override") || "";
       el.repoModal.classList.add("open");
     });
     el.closeRepoBtn.addEventListener("click", () => el.repoModal.classList.remove("open"));
@@ -836,7 +975,7 @@
       if (e.target === el.repoModal) el.repoModal.classList.remove("open");
     });
     el.clearRepoBtn.addEventListener("click", () => {
-      localStorage.removeItem("animetro_repo_override");
+      localStorage.removeItem("reference_repo_override");
       el.repoInput.value = "";
       el.repoModal.classList.remove("open");
       state.folders = FALLBACK_MANIFEST;
@@ -846,9 +985,9 @@
       e.preventDefault();
       const val = el.repoInput.value.trim();
       if (val) {
-        localStorage.setItem("animetro_repo_override", val);
+        localStorage.setItem("reference_repo_override", val);
       } else {
-        localStorage.removeItem("animetro_repo_override");
+        localStorage.removeItem("reference_repo_override");
       }
       el.repoModal.classList.remove("open");
       syncFromGitHub();
@@ -879,9 +1018,19 @@
 
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
-        closePreview();
-        el.repoModal.classList.remove("open");
-      } else if (e.key === "/" && document.activeElement !== el.searchInput && !el.previewModal.classList.contains("open") && !el.repoModal.classList.contains("open")) {
+        if (el.repoModal.classList.contains("open")) {
+          el.repoModal.classList.remove("open");
+        } else if (document.activeElement === el.searchInput) {
+          if (el.searchInput.value) {
+            el.searchInput.value = "";
+            state.query = "";
+            el.searchClear.classList.remove("visible");
+            render();
+          } else {
+            el.searchInput.blur();
+          }
+        }
+      } else if (e.key === "/" && document.activeElement !== el.searchInput && !el.repoModal.classList.contains("open")) {
         e.preventDefault();
         el.searchInput.focus();
       }
