@@ -6,50 +6,56 @@
   <title>Reference — Project Gallery</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --bg-elevated: #12161f;
-      --bg-card: #151a25;
-      --bg-card-hover: #1a202e;
-      --bg-input: #0f131b;
-      --border: #232a3b;
-      --border-hover: #3b4663;
-      --text: #eef2ff;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.14);
-      --accent-text: #a5b4fc;
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.14);
+      --bg: #070512;
+      --bg-elevated: rgba(18, 14, 38, 0.62);
+      --bg-card: rgba(24, 19, 48, 0.56);
+      --bg-card-hover: rgba(34, 27, 68, 0.76);
+      --bg-input: rgba(12, 10, 28, 0.72);
+      --border: rgba(192, 132, 252, 0.22);
+      --border-specular: rgba(255, 255, 255, 0.16);
+      --border-hover: rgba(103, 232, 249, 0.62);
+      --text: #f5f3ff;
+      --text-muted: #c4b5fd;
+      --text-dim: #8b7ec8;
+      --accent: #ec4899;
+      --accent-soft: rgba(236, 72, 153, 0.18);
+      --accent-text: #f9a8d4;
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
       --green-text: #6ee7b7;
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --amber-text: #fcd34d;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      --radius: 14px;
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --amber-text: #fde68a;
+      --shadow: 0 16px 40px rgba(6, 3, 20, 0.55), inset 0 1px 0 var(--border-specular);
+      --radius: 18px;
     }
 
     [data-theme="light"] {
-      --bg: #f4f6fb;
-      --bg-elevated: #ffffff;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f8faff;
-      --bg-input: #f1f5f9;
-      --border: #e2e8f0;
-      --border-hover: #cbd5e1;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --text-dim: #94a3b8;
-      --accent: #4f46e5;
-      --accent-soft: rgba(79, 70, 229, 0.1);
-      --accent-text: #4338ca;
+      --bg: #f3f0ff;
+      --bg-elevated: rgba(255, 255, 255, 0.68);
+      --bg-card: rgba(255, 255, 255, 0.64);
+      --bg-card-hover: rgba(255, 255, 255, 0.88);
+      --bg-input: rgba(241, 245, 249, 0.85);
+      --border: rgba(139, 92, 246, 0.22);
+      --border-specular: rgba(255, 255, 255, 0.85);
+      --border-hover: rgba(236, 72, 153, 0.55);
+      --text: #1e1b4b;
+      --text-muted: #4c1d95;
+      --text-dim: #6d28d9;
+      --accent: #db2777;
+      --accent-soft: rgba(219, 39, 119, 0.12);
+      --accent-text: #be185d;
+      --cyan: #0891b2;
+      --violet: #7c3aed;
       --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.1);
+      --green-soft: rgba(5, 150, 105, 0.12);
       --green-text: #047857;
       --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.1);
+      --amber-soft: rgba(217, 119, 6, 0.12);
       --amber-text: #b45309;
-      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --shadow: 0 14px 34px rgba(76, 29, 149, 0.12), inset 0 1px 0 var(--border-specular);
     }
 
     * {
@@ -64,25 +70,93 @@
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
-      transition: background 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* GPU-composited Vaporwave Aurora Mesh */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(84px);
+      opacity: 0.42;
+      will-change: transform, opacity;
+      animation: auroraFloat 20s ease-in-out infinite alternate;
+    }
+
+    [data-theme="light"] .aurora-orb {
+      opacity: 0.28;
+    }
+
+    .aurora-orb.one {
+      width: 540px;
+      height: 540px;
+      top: -150px;
+      left: -110px;
+      background: radial-gradient(circle, #ec4899, transparent 70%);
+    }
+
+    .aurora-orb.two {
+      width: 580px;
+      height: 580px;
+      bottom: -170px;
+      right: -130px;
+      background: radial-gradient(circle, #22d3ee, transparent 70%);
+      animation-delay: -7s;
+    }
+
+    .aurora-orb.three {
+      width: 460px;
+      height: 460px;
+      top: 34%;
+      left: 40%;
+      background: radial-gradient(circle, #8b5cf6, transparent 70%);
+      animation-delay: -13s;
+    }
+
+    @keyframes auroraFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(42px, -32px, 0) scale(1.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-orb {
+        animation: none;
+      }
+      .card, .btn, .card-action-btn {
+        transition: none !important;
+      }
     }
 
     .container {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 24px 20px 64px;
     }
 
-    /* Header */
+    /* Hero Header */
     header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
     }
 
     .brand {
@@ -94,23 +168,26 @@
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(120deg, var(--text) 20%, var(--cyan) 65%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .source-pill {
-      font-size: 0.75rem;
-      font-weight: 500;
+      font-size: 0.74rem;
+      font-weight: 600;
       padding: 3px 10px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent-text);
-      border: 1px solid transparent;
+      border: 1px solid var(--border);
     }
 
     .stats {
@@ -122,6 +199,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -131,51 +209,67 @@
       padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg-elevated);
+      background: var(--bg-input);
       color: var(--text);
       font-size: 0.85rem;
       font-weight: 500;
       cursor: pointer;
       text-decoration: none;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       border-color: var(--border-hover);
       background: var(--bg-card-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      border-color: transparent;
       color: #fff;
     }
 
-    .btn-primary:hover {
-      opacity: 0.92;
-      background: var(--accent);
-      border-color: var(--accent);
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.94;
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      border-color: transparent;
     }
 
-    /* Controls */
+    /* Sticky Glassmorphic Toolbar */
     .controls {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
       margin-bottom: 24px;
     }
 
     .search-wrap {
       position: relative;
-      flex: 1 1 280px;
-      max-width: 440px;
+      flex: 1 1 260px;
+      max-width: 400px;
     }
 
     .search-input {
       width: 100%;
-      padding: 10px 36px 10px 14px;
+      padding: 9px 36px 9px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-input);
@@ -186,7 +280,7 @@
     }
 
     .search-input:focus {
-      border-color: var(--accent);
+      border-color: var(--cyan);
     }
 
     .search-clear {
@@ -207,23 +301,40 @@
       display: block;
     }
 
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .select-input {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.84rem;
+      outline: none;
+    }
+
     .filter-tabs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      background: var(--bg-elevated);
+      gap: 4px;
+      background: var(--bg-input);
       padding: 4px;
       border-radius: 12px;
       border: 1px solid var(--border);
     }
 
     .tab-btn {
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 8px;
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       font-weight: 500;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
@@ -234,72 +345,33 @@
       color: var(--accent-text);
     }
 
-    /* Grid */
+    /* Grid & Density */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
     }
 
     .grid[data-density="compact"] {
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 12px;
     }
 
     .grid[data-density="comfortable"] {
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
     }
 
     .grid[data-density="large"] {
       grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 20px;
+      gap: 22px;
     }
 
-    .controls-right {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .card-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 4px;
-      border-top: 1px solid var(--border);
-    }
-
-    .card-action-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 9px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-muted);
-      font-size: 0.76rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-    }
-
-    .card-action-btn:hover {
-      border-color: var(--border-hover);
-      color: var(--text);
-    }
-
-    .card-action-btn.starred {
-      color: var(--amber-text);
-      border-color: var(--amber);
-      background: var(--amber-soft);
-    }
-
+    /* Liquid Glass Cards */
     .card {
       background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
@@ -309,24 +381,27 @@
       cursor: pointer;
       color: inherit;
       text-decoration: none;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: var(--shadow);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease, box-shadow 0.28s ease;
     }
 
-    .card:hover {
-      transform: translateY(-2px);
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-4px);
       border-color: var(--border-hover);
       background: var(--bg-card-hover);
-      box-shadow: var(--shadow);
+      box-shadow: 0 18px 44px rgba(6, 3, 20, 0.6), 0 0 26px rgba(34, 211, 238, 0.24);
+      outline: none;
     }
 
     .card-preview {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
       background: var(--bg-input);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-specular);
     }
 
     .card-preview iframe {
@@ -340,6 +415,54 @@
       transform: scale(var(--preview-scale, 0.25));
       pointer-events: none;
       background: #fff;
+      z-index: 2;
+    }
+
+    .card-cover {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .card-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+      pointer-events: none;
+    }
+
+    .card-cover-title {
+      position: relative;
+      z-index: 1;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      word-break: break-word;
+    }
+
+    .card-cover-sub {
+      position: relative;
+      z-index: 1;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.84);
     }
 
     .card-placeholder {
@@ -356,8 +479,8 @@
         -45deg,
         transparent,
         transparent 10px,
-        rgba(148, 163, 184, 0.04) 10px,
-        rgba(148, 163, 184, 0.04) 20px
+        rgba(167, 139, 250, 0.06) 10px,
+        rgba(167, 139, 250, 0.06) 20px
       );
     }
 
@@ -407,7 +530,7 @@
     }
 
     .chip {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       padding: 3px 8px;
       border-radius: 6px;
       background: var(--bg-input);
@@ -419,6 +542,41 @@
       white-space: nowrap;
     }
 
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .card-action-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .card-action-btn.starred {
+      color: var(--amber-text);
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
@@ -426,14 +584,37 @@
       color: var(--text-muted);
       border: 1px dashed var(--border);
       border-radius: var(--radius);
+      background: var(--bg-elevated);
     }
 
-    /* Modal */
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 28px;
+      padding: 12px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .pagination-info {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Repo Config Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(5, 7, 11, 0.75);
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -445,22 +626,15 @@
       display: flex;
     }
 
-    .modal {
-      width: 100%;
-      max-width: 1120px;
-      height: 86vh;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-    }
-
     .modal.compact {
-      max-width: 520px;
-      height: auto;
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
     }
 
     .modal-header {
@@ -470,107 +644,11 @@
       gap: 12px;
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .modal-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
     }
 
     .modal-title {
       font-size: 1.05rem;
       font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .modal-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .select-input {
-      padding: 7px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text);
-      font-size: 0.85rem;
-    }
-
-    .modal-body {
-      flex: 1;
-      overflow: auto;
-      position: relative;
-      background: var(--bg);
-    }
-
-    .preview-iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-      display: block;
-    }
-
-    .non-html-body {
-      padding: 20px;
-      display: grid;
-      grid-template-columns: minmax(220px, 300px) 1fr;
-      gap: 20px;
-      height: 100%;
-    }
-
-    @media (max-width: 768px) {
-      .non-html-body {
-        grid-template-columns: 1fr;
-        height: auto;
-      }
-    }
-
-    .panel {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      overflow: auto;
-    }
-
-    .panel h3 {
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .file-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.85rem;
-    }
-
-    .file-list li {
-      padding: 5px 8px;
-      border-radius: 6px;
-      background: var(--bg-input);
-      word-break: break-all;
-    }
-
-    .doc-content {
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.84rem;
-      line-height: 1.6;
-      color: var(--text);
     }
 
     .repo-form {
@@ -596,6 +674,12 @@
   </style>
 </head>
 <body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb one"></div>
+    <div class="aurora-orb two"></div>
+    <div class="aurora-orb three"></div>
+  </div>
+
   <div class="container">
     <header>
       <div class="brand">
@@ -639,6 +723,12 @@
     </div>
 
     <main id="grid" class="grid"></main>
+
+    <nav id="pagination" class="pagination" aria-label="Pagination" style="display:none;">
+      <button id="prevPageBtn" class="btn" type="button">← Prev</button>
+      <span id="pageInfo" class="pagination-info">Page 1 of 1</span>
+      <button id="nextPageBtn" class="btn" type="button">Next →</button>
+    </nav>
   </div>
 
   <!-- Repo Config Modal -->
@@ -663,11 +753,14 @@
 
   <script>
     const FALLBACK_MANIFEST = [{"name":"aero-swift","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"aether-scanner","files":["index.html","PROMPT.md","assets/photo_berth.jpg","assets/photo_train.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"apex-visor","files":["index.html","PROMPT.md","assets/bag_thumbs.jpg","assets/lb_helmet_profile.jpg","assets/lb_helmet_stand.jpg","assets/lb_rider_back.jpg","assets/lb_rider_full.jpg","assets/lb_visor_macro.jpg","assets/rider_front.webp","assets/rider_side.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"atelier-vera","files":["index.html","PROMPT.md","assets/gallery.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"auralis-dome","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"aurelia-fruit","files":["index.html","PROMPT.md","assets/branch.webp","assets/card_box.jpg","assets/card_gild.jpg","assets/card_grove.jpg","assets/card_plinth.jpg","assets/clouds.webp","assets/env.jpg","assets/gold_normal.jpg","assets/gold_rough.jpg","assets/hand.webp","assets/heap.webp","assets/heap_front.webp","assets/leaf.webp","assets/sky.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"aureum-foundry","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"automaton-codex","files":["index.html","PROMPT.md","assets/automaton_closeup.jpg","assets/detail_barrel.jpg","assets/owl.jpg","assets/thumb_equus.png","assets/thumb_owl.png","assets/turn/flow.webp","assets/turn/t000.webp","assets/turn/t001.webp","assets/turn/t002.webp","assets/turn/t003.webp","assets/turn/t004.webp","assets/turn/t005.webp","assets/turn/t006.webp","assets/turn/t007.webp","assets/turn/t008.webp","assets/turn/t009.webp","assets/turn/t010.webp","assets/turn/t011.webp","assets/turn/t012.webp","assets/turn/t013.webp","assets/turn/t014.webp","assets/turn/t015.webp","assets/turn/t016.webp","assets/turn/t017.webp","assets/turn/t018.webp","assets/turn/t019.webp","assets/turn/t020.webp","assets/turn/t021.webp","assets/turn/t022.webp","assets/turn/t023.webp","assets/turn/t024.webp","assets/turn/t025.webp","assets/turn/t026.webp","assets/turn/t027.webp","assets/turn/t028.webp","assets/turn/t029.webp","assets/turn/t030.webp","assets/turn/t031.webp","assets/turn/t032.webp","assets/turn/t033.webp","assets/turn/t034.webp","assets/turn/t035.webp","assets/turn/t036.webp","assets/turn/t037.webp","assets/turn/t038.webp","assets/turn/t039.webp","assets/turn/t040.webp","assets/turn/t041.webp","assets/turn/t042.webp","assets/turn/t043.webp","assets/turn/t044.webp","assets/turn/t045.webp","assets/turn/t046.webp","assets/turn/t047.webp","assets/turn/t048.webp","assets/turn/t049.webp","assets/turn/t050.webp","assets/turn/t051.webp","assets/turn/t052.webp","assets/turn/t053.webp","assets/turn/t054.webp","assets/turn/t055.webp","assets/turn/t056.webp","assets/turn/t057.webp","assets/turn/t058.webp","assets/turn/t059.webp","assets/turn/t060.webp","assets/turn/t061.webp","assets/turn/t062.webp","assets/turn/t063.webp","assets/turn/t064.webp","assets/turn/t065.webp","assets/turn/t066.webp","assets/turn/t067.webp","assets/turn/t068.webp","assets/turn/t069.webp","assets/turn/t070.webp","assets/turn/t071.webp","assets/turn/t072.webp","assets/turn/t073.webp","assets/turn/t074.webp","assets/turn/t075.webp","assets/turn/t076.webp","assets/turn/t077.webp","assets/turn/t078.webp","assets/turn/t079.webp","assets/turn/t080.webp","assets/turn/t081.webp","assets/turn/t082.webp","assets/turn/t083.webp","assets/turn/t084.webp","assets/turn/t085.webp","assets/turn/t086.webp","assets/turn/t087.webp","assets/turn/t088.webp","assets/turn/t089.webp","assets/turn/t090.webp","assets/turn/t091.webp","assets/turn/t092.webp","assets/turn/t093.webp","assets/turn/t094.webp","assets/turn/t095.webp","assets/turn/t096.webp","assets/turn/t097.webp","assets/turn/t098.webp","assets/turn/t099.webp","assets/turn/t100.webp","assets/turn/t101.webp","assets/turn/t102.webp","assets/turn/t103.webp","assets/turn/t104.webp","assets/turn/t105.webp","assets/turn/t106.webp","assets/turn/t107.webp","assets/turn/t108.webp","assets/turn/t109.webp","assets/turn/t110.webp","assets/turn/t111.webp","assets/turn/t112.webp","assets/turn/t113.webp","assets/turn/t114.webp","assets/turn/t115.webp","assets/turn/t116.webp","assets/turn/t117.webp","assets/turn/t118.webp","assets/turn/t119.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"basalt-atelier","files":["index.html","PROMPT.md","assets/island_band.png","assets/island_bloom.jpg","assets/island_bud.jpg","assets/island_half.jpg","assets/island_mask.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"bubble-rise","files":["index.html","PROMPT.md","assets/bottle.webp","assets/shelf.jpg","assets/water/w00.webp","assets/water/w01.webp","assets/water/w02.webp","assets/water/w03.webp","assets/water/w04.webp","assets/water/w05.webp","assets/water/w06.webp","assets/water/w07.webp","assets/water/w08.webp","assets/water/w09.webp","assets/water/w10.webp","assets/water/w11.webp","assets/water/w12.webp","assets/water/w13.webp","assets/water/w14.webp","assets/water/w15.webp","assets/water/w16.webp","assets/water/w17.webp","assets/water/w18.webp","assets/water/w19.webp","assets/water/w20.webp","assets/water/w21.webp","assets/water/w22.webp","assets/water/w23.webp","assets/water/w24.webp","assets/water/w25.webp","assets/water/w26.webp","assets/water/w27.webp","assets/water/w28.webp","assets/water/w29.webp","assets/water/w30.webp","assets/water/w31.webp","assets/water/w32.webp","assets/water/w33.webp","assets/water/w34.webp","assets/water/w35.webp","assets/water/w36.webp","assets/water/w37.webp","assets/water/w38.webp","assets/water/w39.webp","assets/water/w40.webp","assets/water/w41.webp","assets/water/w42.webp","assets/water/w43.webp","assets/water/w44.webp","assets/water/w45.webp","assets/water/w46.webp","assets/water/w47.webp","assets/water/w48.webp","assets/water/w49.webp","assets/water/w50.webp","assets/water/w51.webp","assets/water/w52.webp","assets/water/w53.webp","assets/water/w54.webp","assets/water/w55.webp","assets/water/w56.webp","assets/water/w57.webp","assets/water/w58.webp","assets/water/w59.webp","assets/water/w60.webp","assets/water/w61.webp","assets/water/w62.webp","assets/water/w63.webp","assets/water/w64.webp","assets/water/w65.webp","assets/water/w66.webp","assets/water/w67.webp","assets/water/w68.webp","assets/water/w69.webp","assets/water/w70.webp","assets/water/w71.webp","assets/water/w72.webp","assets/water/w73.webp","assets/water/w74.webp","assets/water/w75.webp","assets/water/w76.webp","assets/water/w77.webp","assets/water/w78.webp","assets/water/w79.webp","assets/water/w80.webp","assets/water/w81.webp","assets/water/w82.webp","assets/water/w83.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"cacao-split","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"caldera-plunge","files":["index.html","PROMPT.md","assets/fern.webp","assets/grass.webp","assets/highland-rift.png","assets/highland.jpg","assets/shaft.jpg","assets/tunnel.jpg","assets/vines.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"canyon-arch","files":["index.html","PROMPT.md","assets/arch1.webp","assets/arch2.webp","assets/arch3.webp","assets/oasis.webp","assets/poster.jpg","assets/sand.jpg","assets/flight/f000.webp","assets/flight/f001.webp","assets/flight/f002.webp","assets/flight/f003.webp","assets/flight/f004.webp","assets/flight/f005.webp","assets/flight/f006.webp","assets/flight/f007.webp","assets/flight/f008.webp","assets/flight/f009.webp","assets/flight/f010.webp","assets/flight/f011.webp","assets/flight/f012.webp","assets/flight/f013.webp","assets/flight/f014.webp","assets/flight/f015.webp","assets/flight/f016.webp","assets/flight/f017.webp","assets/flight/f018.webp","assets/flight/f019.webp","assets/flight/f020.webp","assets/flight/f021.webp","assets/flight/f022.webp","assets/flight/f023.webp","assets/flight/f024.webp","assets/flight/f025.webp","assets/flight/f026.webp","assets/flight/f027.webp","assets/flight/f028.webp","assets/flight/f029.webp","assets/flight/f030.webp","assets/flight/f031.webp","assets/flight/f032.webp","assets/flight/f033.webp","assets/flight/f034.webp","assets/flight/f035.webp","assets/flight/f036.webp","assets/flight/f037.webp","assets/flight/f038.webp","assets/flight/f039.webp","assets/flight/f040.webp","assets/flight/f041.webp","assets/flight/f042.webp","assets/flight/f043.webp","assets/flight/f044.webp","assets/flight/f045.webp","assets/flight/f046.webp","assets/flight/f047.webp","assets/flight/f048.webp","assets/flight/f049.webp","assets/flight/f050.webp","assets/flight/f051.webp","assets/flight/f052.webp","assets/flight/f053.webp","assets/flight/f054.webp","assets/flight/f055.webp","assets/flight/f056.webp","assets/flight/f057.webp","assets/flight/f058.webp","assets/flight/f059.webp","assets/flight/f060.webp","assets/flight/f061.webp","assets/flight/f062.webp","assets/flight/f063.webp","assets/flight/f064.webp","assets/flight/f065.webp","assets/flight/f066.webp","assets/flight/f067.webp","assets/flight/f068.webp","assets/flight/f069.webp","assets/flight/f070.webp","assets/flight/f071.webp","assets/flight/f072.webp","assets/flight/f073.webp","assets/flight/f074.webp","assets/flight/f075.webp","assets/flight/f076.webp","assets/flight/f077.webp","assets/flight/f078.webp","assets/flight/f079.webp","assets/flight/f080.webp","assets/flight/f081.webp","assets/flight/f082.webp","assets/flight/f083.webp","assets/flight/f084.webp","assets/flight/f085.webp","assets/flight/f086.webp","assets/flight/f087.webp","assets/flight/f088.webp","assets/flight/f089.webp","assets/flight/f090.webp","assets/flight/f091.webp","assets/flight/f092.webp","assets/flight/f093.webp","assets/flight/f094.webp","assets/flight/f095.webp","assets/flight/f096.webp","assets/flight/f097.webp","assets/flight/f098.webp","assets/flight/f099.webp","assets/flight/f100.webp","assets/flight/f101.webp","assets/flight/f102.webp","assets/flight/f103.webp","assets/flight/f104.webp","assets/flight/f105.webp","assets/flight/f106.webp","assets/flight/f107.webp","assets/flight/f108.webp","assets/flight/f109.webp","assets/flight/f110.webp","assets/flight/f111.webp","assets/flight/f112.webp","assets/flight/f113.webp","assets/flight/f114.webp","assets/flight/f115.webp","assets/flight/f116.webp","assets/flight/f117.webp","assets/flight/f118.webp","assets/flight/f119.webp","assets/flight/f120.webp","assets/flight/f121.webp","assets/flight/f122.webp","assets/flight/f123.webp","assets/flight/f124.webp","assets/flight/f125.webp","assets/flight/f126.webp","assets/flight/f127.webp","assets/flight/f128.webp","assets/flight/f129.webp","assets/flight/f130.webp","assets/flight/f131.webp","assets/flight/f132.webp","assets/flight/f133.webp","assets/flight/f134.webp","assets/flight/f135.webp","assets/flight/f136.webp","assets/flight/f137.webp","assets/flight/f138.webp","assets/flight/f139.webp","assets/flight/f140.webp","assets/flight/f141.webp","assets/flight/f142.webp","assets/flight/f143.webp","assets/flight/f144.webp","assets/flight/f145.webp","assets/flight/f146.webp","assets/flight/f147.webp","assets/flight/f148.webp","assets/flight/f149.webp","assets/flight/f150.webp","assets/flight/f151.webp","assets/flight/f152.webp","assets/flight/f153.webp","assets/flight/f154.webp","assets/flight/f155.webp","assets/flight/f156.webp","assets/flight/f157.webp","assets/flight/f158.webp","assets/flight/f159.webp","assets/flight/f160.webp","assets/flight/f161.webp","assets/flight/f162.webp","assets/flight/f163.webp","assets/flight/f164.webp","assets/flight/f165.webp","assets/flight/f166.webp","assets/flight/f167.webp","assets/flight/f168.webp","assets/flight/f169.webp","assets/flight/f170.webp","assets/flight/f171.webp","assets/flight/f172.webp","assets/flight/f173.webp","assets/flight/f174.webp","assets/flight/f175.webp","assets/flight/f176.webp","assets/flight/f177.webp","assets/flight/f178.webp","assets/flight/f179.webp","assets/flight/f180.webp","assets/flight/f181.webp","assets/flight/f182.webp","assets/flight/f183.webp","assets/flight/f184.webp","assets/flight/f185.webp","assets/flight/f186.webp","assets/flight/f187.webp","assets/flight/f188.webp","assets/flight/f189.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"chip-fan","files":["index.html","PROMPT.md","assets/chair_graphite.webp","assets/chair_harbour.webp","assets/chair_moss.webp","assets/chair_oxblood.webp","assets/chair_saffron.webp","assets/flow.png","assets/swatches.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"chroma-columns","files":["index.html","PROMPT.md","assets/hanger.webp","assets/hoodie_fig.webp","assets/hoodie_graphite.webp","assets/hoodie_harbor.webp","assets/hoodie_lagoon.webp","assets/hoodie_moss.webp","assets/hoodie_persimmon.webp","assets/hoodie_plum.webp","assets/shadow_fig.webp","assets/shadow_graphite.webp","assets/shadow_hanger.webp","assets/shadow_harbor.webp","assets/shadow_lagoon.webp","assets/shadow_moss.webp","assets/shadow_persimmon.webp","assets/shadow_plum.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"chroma-fluid","files":["index.html","PROMPT.md","assets/lake-day.webp","assets/lake-dusk.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"compass-otter","files":["index.html","PROMPT.md","assets/otter-eyes.png","assets/otter-iris.webp","assets/otter.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"cortex-swarm","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"folio-press","files":["index.html","PROMPT.md","assets/cover_arch.jpg","assets/cover_glacier.jpg","assets/cover_lighthouse.jpg","assets/cover_moth.jpg","assets/emblems.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"forma-studio","files":["index.html","PROMPT.md","assets/frames/frame_001.jpg","assets/frames/frame_002.jpg","assets/frames/frame_003.jpg","assets/frames/frame_004.jpg","assets/frames/frame_005.jpg","assets/frames/frame_006.jpg","assets/frames/frame_007.jpg","assets/frames/frame_008.jpg","assets/frames/frame_009.jpg","assets/frames/frame_010.jpg","assets/frames/frame_011.jpg","assets/frames/frame_012.jpg","assets/frames/frame_013.jpg","assets/frames/frame_014.jpg","assets/frames/frame_015.jpg","assets/frames/frame_016.jpg","assets/frames/frame_017.jpg","assets/frames/frame_018.jpg","assets/frames/frame_019.jpg","assets/frames/frame_020.jpg","assets/frames/frame_021.jpg","assets/frames/frame_022.jpg","assets/frames/frame_023.jpg","assets/frames/frame_024.jpg","assets/frames/frame_025.jpg","assets/frames/frame_026.jpg","assets/frames/frame_027.jpg","assets/frames/frame_028.jpg","assets/frames/frame_029.jpg","assets/frames/frame_030.jpg","assets/frames/frame_031.jpg","assets/frames/frame_032.jpg","assets/frames/frame_033.jpg","assets/frames/frame_034.jpg","assets/frames/frame_035.jpg","assets/frames/frame_036.jpg","assets/frames/frame_037.jpg","assets/frames/frame_038.jpg","assets/frames/frame_039.jpg","assets/frames/frame_040.jpg","assets/frames/frame_041.jpg","assets/frames/frame_042.jpg","assets/frames/frame_043.jpg","assets/frames/frame_044.jpg","assets/frames/frame_045.jpg","assets/frames/frame_046.jpg","assets/frames/frame_047.jpg","assets/frames/frame_048.jpg","assets/frames/frame_049.jpg","assets/frames/frame_050.jpg","assets/frames/frame_051.jpg","assets/frames/frame_052.jpg","assets/frames/frame_053.jpg","assets/frames/frame_054.jpg","assets/frames/frame_055.jpg","assets/frames/frame_056.jpg","assets/frames/frame_057.jpg","assets/frames/frame_058.jpg","assets/frames/frame_059.jpg","assets/frames/frame_060.jpg","assets/frames/frame_061.jpg","assets/frames/frame_062.jpg","assets/frames/frame_063.jpg","assets/frames/frame_064.jpg","assets/frames/frame_065.jpg","assets/frames/frame_066.jpg","assets/frames/frame_067.jpg","assets/frames/frame_068.jpg","assets/frames/frame_069.jpg","assets/frames/frame_070.jpg","assets/frames/frame_071.jpg","assets/frames/frame_072.jpg","assets/frames/frame_073.jpg","assets/frames/frame_074.jpg","assets/frames/frame_075.jpg","assets/frames/frame_076.jpg","assets/frames/frame_077.jpg","assets/frames/frame_078.jpg","assets/frames/frame_079.jpg","assets/frames/frame_080.jpg","assets/frames/frame_081.jpg","assets/frames/frame_082.jpg","assets/frames/frame_083.jpg","assets/frames/frame_084.jpg","assets/frames/frame_085.jpg","assets/frames/frame_086.jpg","assets/frames/frame_087.jpg","assets/frames/frame_088.jpg","assets/frames/frame_089.jpg","assets/frames/frame_090.jpg","assets/frames/frame_091.jpg","assets/frames/frame_092.jpg","assets/frames/frame_093.jpg","assets/frames/frame_094.jpg","assets/frames/frame_095.jpg","assets/frames/frame_096.jpg","assets/frames/frame_097.jpg","assets/frames/frame_098.jpg","assets/frames/frame_099.jpg","assets/frames/frame_100.jpg","assets/frames/frame_101.jpg","assets/frames/frame_102.jpg","assets/frames/frame_103.jpg","assets/frames/frame_104.jpg","assets/frames/frame_105.jpg","assets/frames/frame_106.jpg","assets/frames/frame_107.jpg","assets/frames/frame_108.jpg","assets/frames/frame_109.jpg","assets/frames/frame_110.jpg","assets/frames/frame_111.jpg","assets/frames/frame_112.jpg","assets/frames/frame_113.jpg","assets/frames/frame_114.jpg","assets/frames/frame_115.jpg","assets/frames/frame_116.jpg","assets/frames/frame_117.jpg","assets/frames/frame_118.jpg","assets/frames/frame_119.jpg","assets/frames/frame_120.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"halo-acoustics","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"helixia-strand","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kaelen-grid","files":["index.html","PROMPT.md","assets/thumb_kineta.jpg","assets/thumb_north.jpg","assets/thumb_sonic.jpg","assets/thumb_verdant.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kargo-vault","files":["index.html","PROMPT.md","assets/pack_black.webp","assets/pack_moss.webp","assets/pack_pearl.webp","assets/pack_silver.webp","assets/pack_silver_3q.webp","assets/pack_slate.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kilo-master","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kineta-optics","files":["index.html","PROMPT.md","assets/portrait-bgmask.png","assets/portrait.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kinetic-deck","files":["index.html","PROMPT.md","assets/plate_01.jpg","assets/plate_02.jpg","assets/plate_03.jpg","assets/plate_04.jpg","assets/plate_05.jpg","assets/plate_06.jpg","assets/plate_07.jpg","assets/plate_08.jpg","assets/plate_09.jpg","assets/plate_10.jpg","assets/plate_11.jpg","assets/plate_12.jpg","assets/plate_13.jpg","assets/plate_14.jpg","assets/plate_15.jpg","assets/plate_16.jpg","assets/plate_17.jpg","assets/plate_18.jpg","assets/plate_19.jpg","assets/plate_20.jpg","assets/plate_21.jpg","assets/plate_22.jpg","assets/plate_23.jpg","assets/plate_24.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kinetix-touch","files":["index.html","PROMPT.md","assets/hand-bionic.webp","assets/hand-human.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"knurl-field","files":["index.html","PROMPT.md","assets/knurl_synth_plate.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kohaku-lab","files":["index.html","PROMPT.md","assets/bloom.webp","assets/bloom2.webp","assets/jade.webp","assets/knife.webp","assets/melon.webp","assets/plum.webp","assets/yuzu.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kumo-vinyl","files":["index.html","PROMPT.md","assets/toy_01_mochi.webp","assets/toy_02_kiri.webp","assets/toy_03_yuzu.webp","assets/toy_04_taro.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"kuro-ramen","files":["index.html","PROMPT.md","assets/bowl_miso.png","assets/bowl_tonkotsu.png","assets/bowl_yuzu.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"leitzmann-shutter","files":["index.html","PROMPT.md","assets/street_plate.webp","assets/street_rider.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"luma-stack","files":["index.html","PROMPT.md","assets/base_cobalt.webp","assets/base_green.webp","assets/base_lavender.webp","assets/base_ochre.webp","assets/shade_fern.webp","assets/shade_fern_lit.webp","assets/shade_orchid.webp","assets/shade_orchid_lit.webp","assets/shade_sky.webp","assets/shade_sky_lit.webp","assets/shade_tangerine.webp","assets/shade_tangerine_lit.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"lune-patisserie","files":["index.html","PROMPT.md","assets/tart_chocolate.png","assets/tart_raspberry.png","assets/tart_yuzu.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"meridian-rift","files":["index.html","PROMPT.md","assets/land-mask.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"meridian-seal","files":["index.html","PROMPT.md","assets/coin_obverse.jpg","assets/coin_obverse_h.png","assets/coin_reverse.jpg","assets/coin_reverse_h.png","assets/seal_ferryman.jpg","assets/seal_fresco_full.jpg","assets/seal_hands_dark.jpg","assets/seal_palm.jpg","assets/seal_smith.jpg","assets/seal_wreck.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"mezzanine-plate","files":["index.html","PROMPT.md","assets/dish_bread.webp","assets/dish_bream.webp","assets/dish_broth.webp","assets/dish_knafeh.webp","assets/dish_lamb.webp","assets/dish_mezze.webp","assets/linen.jpg","assets/walnut.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"mineral-cloche","files":["index.html","PROMPT.md","assets/spec_amethyst.webp","assets/spec_fluorite.webp","assets/spec_malachite.webp","assets/spec_opal.webp","assets/spec_pyrite.webp","assets/turn_amethyst.webp","assets/turn_fluorite.webp","assets/turn_opal.webp","assets/turn_pyrite.webp","assets/walnut.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"miso-mochi","files":["index.html","PROMPT.md","assets/mochi_matcha.png","assets/mochi_sesame.png","assets/mochi_strawberry.png","assets/mochi_yuzu.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"monolith-tunnel","files":["index.html","PROMPT.md","assets/fig_stand.webp","assets/fig_walk.webp","assets/tiles/aurum.jpg","assets/tiles/azur.jpg","assets/tiles/berry.jpg","assets/tiles/blocks.jpg","assets/tiles/blueroom.jpg","assets/tiles/canopy.jpg","assets/tiles/coast.jpg","assets/tiles/crema.jpg","assets/tiles/dune.jpg","assets/tiles/field.jpg","assets/tiles/forge.jpg","assets/tiles/grain.jpg","assets/tiles/grove.jpg","assets/tiles/halden.jpg","assets/tiles/hush.jpg","assets/tiles/kiln.jpg","assets/tiles/kite.jpg","assets/tiles/lilac.jpg","assets/tiles/liquid.jpg","assets/tiles/lounge.jpg","assets/tiles/lumen.jpg","assets/tiles/meridian.jpg","assets/tiles/noir.jpg","assets/tiles/noodle.jpg","assets/tiles/northline.jpg","assets/tiles/orbit.jpg","assets/tiles/pace.jpg","assets/tiles/petal.jpg","assets/tiles/powder.jpg","assets/tiles/pulse.jpg","assets/tiles/ridge.jpg","assets/tiles/rouge.jpg","assets/tiles/salt.jpg","assets/tiles/skyward.jpg","assets/tiles/slate.jpg","assets/tiles/smoke.jpg","assets/tiles/strider.jpg","assets/tiles/swell.jpg","assets/tiles/tide.jpg","assets/tiles/uji.jpg","assets/tiles/velo.jpg","assets/tiles/verde.jpg","assets/tiles/vinea.jpg","assets/tiles/volt.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"murmur-clock","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"museo-mosaic","files":["index.html","PROMPT.md","assets/study24.jpg","assets/study25.jpg","assets/study26.jpg","assets/study27.jpg","assets/study28.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"night-sleeper","files":["index.html","PROMPT.md","assets/cabin-night.webp","assets/cabin-warm.webp","assets/carriage.webp","assets/hills.webp","assets/landscape.jpg","assets/window/w000.webp","assets/window/w001.webp","assets/window/w002.webp","assets/window/w003.webp","assets/window/w004.webp","assets/window/w005.webp","assets/window/w006.webp","assets/window/w007.webp","assets/window/w008.webp","assets/window/w009.webp","assets/window/w010.webp","assets/window/w011.webp","assets/window/w012.webp","assets/window/w013.webp","assets/window/w014.webp","assets/window/w015.webp","assets/window/w016.webp","assets/window/w017.webp","assets/window/w018.webp","assets/window/w019.webp","assets/window/w020.webp","assets/window/w021.webp","assets/window/w022.webp","assets/window/w023.webp","assets/window/w024.webp","assets/window/w025.webp","assets/window/w026.webp","assets/window/w027.webp","assets/window/w028.webp","assets/window/w029.webp","assets/window/w030.webp","assets/window/w031.webp","assets/window/w032.webp","assets/window/w033.webp","assets/window/w034.webp","assets/window/w035.webp","assets/window/w036.webp","assets/window/w037.webp","assets/window/w038.webp","assets/window/w039.webp","assets/window/w040.webp","assets/window/w041.webp","assets/window/w042.webp","assets/window/w043.webp","assets/window/w044.webp","assets/window/w045.webp","assets/window/w046.webp","assets/window/w047.webp","assets/window/w048.webp","assets/window/w049.webp","assets/window/w050.webp","assets/window/w051.webp","assets/window/w052.webp","assets/window/w053.webp","assets/window/w054.webp","assets/window/w055.webp","assets/window/w056.webp","assets/window/w057.webp","assets/window/w058.webp","assets/window/w059.webp","assets/window/w060.webp","assets/window/w061.webp","assets/window/w062.webp","assets/window/w063.webp","assets/window/w064.webp","assets/window/w065.webp","assets/window/w066.webp","assets/window/w067.webp","assets/window/w068.webp","assets/window/w069.webp","assets/window/w070.webp","assets/window/w071.webp","assets/window/w072.webp","assets/window/w073.webp","assets/window/w074.webp","assets/window/w075.webp","assets/window/w076.webp","assets/window/w077.webp","assets/window/w078.webp","assets/window/w079.webp","assets/window/w080.webp","assets/window/w081.webp","assets/window/w082.webp","assets/window/w083.webp","assets/window/w084.webp","assets/window/w085.webp","assets/window/w086.webp","assets/window/w087.webp","assets/window/w088.webp","assets/window/w089.webp","assets/window/w090.webp","assets/window/w091.webp","assets/window/w092.webp","assets/window/w093.webp","assets/window/w094.webp","assets/window/w095.webp","assets/window/w096.webp","assets/window/w097.webp","assets/window/w098.webp","assets/window/w099.webp","assets/window/w100.webp","assets/window/w101.webp","assets/window/w102.webp","assets/window/w103.webp","assets/window/w104.webp","assets/window/w105.webp","assets/window/w106.webp","assets/window/w107.webp","assets/window/w108.webp","assets/window/w109.webp","assets/window/w110.webp","assets/window/w111.webp","assets/window/w112.webp","assets/window/w113.webp","assets/window/w114.webp","assets/window/w115.webp","assets/window/w116.webp","assets/window/w117.webp","assets/window/w118.webp","assets/window/w119.webp","assets/window/w120.webp","assets/window/w121.webp","assets/window/w122.webp","assets/window/w123.webp","assets/window/w124.webp","assets/window/w125.webp","assets/window/w126.webp","assets/window/w127.webp","assets/window/w128.webp","assets/window/w129.webp","assets/window/w130.webp","assets/window/w131.webp","assets/window/w132.webp","assets/window/w133.webp","assets/window/w134.webp","assets/window/w135.webp","assets/window/w136.webp","assets/window/w137.webp","assets/window/w138.webp","assets/window/w139.webp","assets/window/w140.webp","assets/window/w141.webp","assets/window/w142.webp","assets/window/w143.webp","assets/window/w144.webp","assets/window/w145.webp","assets/window/w146.webp","assets/window/w147.webp","assets/window/w148.webp","assets/window/w149.webp","assets/window/w150.webp","assets/window/w151.webp","assets/window/w152.webp","assets/window/w153.webp","assets/window/w154.webp","assets/window/w155.webp","assets/window/w156.webp","assets/window/w157.webp","assets/window/w158.webp","assets/window/w159.webp","assets/window/w160.webp","assets/window/w161.webp","assets/window/w162.webp","assets/window/w163.webp","assets/window/w164.webp","assets/window/w165.webp","assets/window/w166.webp","assets/window/w167.webp","assets/window/w168.webp","assets/window/w169.webp","assets/window/w170.webp","assets/window/w171.webp","assets/window/w172.webp","assets/window/w173.webp","assets/window/w174.webp","assets/window/w175.webp","assets/window/w176.webp","assets/window/w177.webp","assets/window/w178.webp","assets/window/w179.webp","assets/window/w180.webp","assets/window/w181.webp","assets/window/w182.webp","assets/window/w183.webp","assets/window/w184.webp","assets/window/w185.webp","assets/window/w186.webp","assets/window/w187.webp","assets/window/w188.webp","assets/window/w189.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"north-house","files":["index.html","PROMPT.md","assets/frames/f000.webp","assets/frames/f001.webp","assets/frames/f002.webp","assets/frames/f003.webp","assets/frames/f004.webp","assets/frames/f005.webp","assets/frames/f006.webp","assets/frames/f007.webp","assets/frames/f008.webp","assets/frames/f009.webp","assets/frames/f010.webp","assets/frames/f011.webp","assets/frames/f012.webp","assets/frames/f013.webp","assets/frames/f014.webp","assets/frames/f015.webp","assets/frames/f016.webp","assets/frames/f017.webp","assets/frames/f018.webp","assets/frames/f019.webp","assets/frames/f020.webp","assets/frames/f021.webp","assets/frames/f022.webp","assets/frames/f023.webp","assets/frames/f024.webp","assets/frames/f025.webp","assets/frames/f026.webp","assets/frames/f027.webp","assets/frames/f028.webp","assets/frames/f029.webp","assets/frames/f030.webp","assets/frames/f031.webp","assets/frames/f032.webp","assets/frames/f033.webp","assets/frames/f034.webp","assets/frames/f035.webp","assets/frames/f036.webp","assets/frames/f037.webp","assets/frames/f038.webp","assets/frames/f039.webp","assets/frames/f040.webp","assets/frames/f041.webp","assets/frames/f042.webp","assets/frames/f043.webp","assets/frames/f044.webp","assets/frames/f045.webp","assets/frames/f046.webp","assets/frames/f047.webp","assets/frames/f048.webp","assets/frames/f049.webp","assets/frames/f050.webp","assets/frames/f051.webp","assets/frames/f052.webp","assets/frames/f053.webp","assets/frames/f054.webp","assets/frames/f055.webp","assets/frames/f056.webp","assets/frames/f057.webp","assets/frames/f058.webp","assets/frames/f059.webp","assets/frames/f060.webp","assets/frames/f061.webp","assets/frames/f062.webp","assets/frames/f063.webp","assets/frames/f064.webp","assets/frames/f065.webp","assets/frames/f066.webp","assets/frames/f067.webp","assets/frames/f068.webp","assets/frames/f069.webp","assets/frames/f070.webp","assets/frames/f071.webp","assets/frames/f072.webp","assets/frames/f073.webp","assets/frames/f074.webp","assets/frames/f075.webp","assets/frames/f076.webp","assets/frames/f077.webp","assets/frames/f078.webp","assets/frames/f079.webp","assets/frames/f080.webp","assets/frames/f081.webp","assets/frames/f082.webp","assets/frames/f083.webp","assets/frames/f084.webp","assets/frames/f085.webp","assets/frames/f086.webp","assets/frames/f087.webp","assets/frames/f088.webp","assets/frames/f089.webp","assets/frames/f090.webp","assets/frames/f091.webp","assets/frames/f092.webp","assets/frames/f093.webp","assets/frames/f094.webp","assets/frames/f095.webp","assets/frames/f096.webp","assets/frames/f097.webp","assets/frames/f098.webp","assets/frames/f099.webp","assets/frames/f100.webp","assets/frames/f101.webp","assets/frames/f102.webp","assets/frames/f103.webp","assets/frames/f104.webp","assets/frames/f105.webp","assets/frames/f106.webp","assets/frames/f107.webp","assets/frames/f108.webp","assets/frames/f109.webp","assets/frames/f110.webp","assets/frames/f111.webp","assets/frames/f112.webp","assets/frames/f113.webp","assets/frames/f114.webp","assets/frames/f115.webp","assets/frames/f116.webp","assets/frames/f117.webp","assets/frames/f118.webp","assets/frames/f119.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"obsidian-facet","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"ochre-atelier","files":["index.html","PROMPT.md","assets/bottle_dammar.webp","assets/bottle_linseed.webp","assets/bottle_walnut.webp","assets/box_lid.webp","assets/box_open.webp","assets/daub_0.png","assets/daub_1.png","assets/daub_2.png","assets/oil_pool.jpg","assets/pan_black.webp","assets/pan_cobalt.webp","assets/pan_madder.webp","assets/pan_ochre.webp","assets/pan_titanium.webp","assets/pan_umber.webp","assets/pan_vermilion.webp","assets/pan_viridian.webp","assets/tool_brushes.webp","assets/tool_knife.webp","assets/tool_muller.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"plush-menagerie","files":["index.html","PROMPT.md","assets/platter.webp","assets/moss/still.webp","assets/moss/y01.webp","assets/moss/y02.webp","assets/moss/y03.webp","assets/moss/y04.webp","assets/moss/y05.webp","assets/moss/y06.webp","assets/moss/y07.webp","assets/moss/y08.webp","assets/moss/y09.webp","assets/moss/y10.webp","assets/moss/y11.webp","assets/moss/y12.webp","assets/moss/y13.webp","assets/moss/y14.webp","assets/moss/y15.webp","assets/moss/y16.webp","assets/moss/y17.webp","assets/moss/y18.webp","assets/moss/y19.webp","assets/moss/y20.webp","assets/moss/y21.webp","assets/moss/y22.webp","assets/moss/y23.webp","assets/moss/y24.webp","assets/moss/y25.webp","assets/moss/y26.webp","assets/moss/y27.webp","assets/moss/y28.webp","assets/moss/y29.webp","assets/moss/y30.webp","assets/moss/y31.webp","assets/moss/y32.webp","assets/moss/y33.webp","assets/moss/y34.webp","assets/moss/y35.webp","assets/moss/y36.webp","assets/moss/y37.webp","assets/moss/y38.webp","assets/moss/y39.webp","assets/moss/y40.webp","assets/moss/y41.webp","assets/moss/y42.webp","assets/moss/y43.webp","assets/moss/y44.webp","assets/moss/y45.webp","assets/moss/y46.webp","assets/moss/y47.webp","assets/nimbus/still.webp","assets/nimbus/y01.webp","assets/nimbus/y02.webp","assets/nimbus/y03.webp","assets/nimbus/y04.webp","assets/nimbus/y05.webp","assets/nimbus/y06.webp","assets/nimbus/y07.webp","assets/nimbus/y08.webp","assets/nimbus/y09.webp","assets/nimbus/y10.webp","assets/nimbus/y11.webp","assets/nimbus/y12.webp","assets/nimbus/y13.webp","assets/nimbus/y14.webp","assets/nimbus/y15.webp","assets/nimbus/y16.webp","assets/nimbus/y17.webp","assets/nimbus/y18.webp","assets/nimbus/y19.webp","assets/nimbus/y20.webp","assets/nimbus/y21.webp","assets/nimbus/y22.webp","assets/nimbus/y23.webp","assets/nimbus/y24.webp","assets/nimbus/y25.webp","assets/nimbus/y26.webp","assets/nimbus/y27.webp","assets/nimbus/y28.webp","assets/nimbus/y29.webp","assets/nimbus/y30.webp","assets/nimbus/y31.webp","assets/nimbus/y32.webp","assets/nimbus/y33.webp","assets/nimbus/y34.webp","assets/nimbus/y35.webp","assets/nimbus/y36.webp","assets/nimbus/y37.webp","assets/nimbus/y38.webp","assets/nimbus/y39.webp","assets/nimbus/y40.webp","assets/nimbus/y41.webp","assets/nimbus/y42.webp","assets/nimbus/y43.webp","assets/nimbus/y44.webp","assets/nimbus/y45.webp","assets/nimbus/y46.webp","assets/nimbus/y47.webp","assets/ripple/still.webp","assets/ripple/y01.webp","assets/ripple/y02.webp","assets/ripple/y03.webp","assets/ripple/y04.webp","assets/ripple/y05.webp","assets/ripple/y06.webp","assets/ripple/y07.webp","assets/ripple/y08.webp","assets/ripple/y09.webp","assets/ripple/y10.webp","assets/ripple/y11.webp","assets/ripple/y12.webp","assets/ripple/y13.webp","assets/ripple/y14.webp","assets/ripple/y15.webp","assets/ripple/y16.webp","assets/ripple/y17.webp","assets/ripple/y18.webp","assets/ripple/y19.webp","assets/ripple/y20.webp","assets/ripple/y21.webp","assets/ripple/y22.webp","assets/ripple/y23.webp","assets/ripple/y24.webp","assets/ripple/y25.webp","assets/ripple/y26.webp","assets/ripple/y27.webp","assets/ripple/y28.webp","assets/ripple/y29.webp","assets/ripple/y30.webp","assets/ripple/y31.webp","assets/ripple/y32.webp","assets/ripple/y33.webp","assets/ripple/y34.webp","assets/ripple/y35.webp","assets/ripple/y36.webp","assets/ripple/y37.webp","assets/ripple/y38.webp","assets/ripple/y39.webp","assets/ripple/y40.webp","assets/ripple/y41.webp","assets/ripple/y42.webp","assets/ripple/y43.webp","assets/ripple/y44.webp","assets/ripple/y45.webp","assets/ripple/y46.webp","assets/ripple/y47.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"pluvia-glass","files":["index.html","PROMPT.md","assets/pluvia_conservatory.mp4","assets/pluvia_conservatory_poster.jpg","assets/pluvia_stone.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"poster-bin","files":["index.html","PROMPT.md","assets/wood.webp","assets/posters/p01.webp","assets/posters/p02.webp","assets/posters/p03.webp","assets/posters/p04.webp","assets/posters/p05.webp","assets/posters/p06.webp","assets/posters/p07.webp","assets/posters/p08.webp","assets/posters/p09.webp","assets/posters/p10.webp","assets/posters/p11.webp","assets/posters/p12.webp","assets/posters/p13.webp","assets/posters/p14.webp","assets/posters/p15.webp","assets/posters/p16.webp","assets/posters/thumbs.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"prism-organ","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"skerry-press","files":["index.html","PROMPT.md","assets/skerry_engraving.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"solaris-dial","files":["index.html","PROMPT.md","assets/solaris-pendant.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"solis-elixir","files":["index.html","PROMPT.md","assets/bottle_hibiscus.png","assets/bottle_orange.png","assets/bottle_yuzu.png","assets/fruit_blackberry.png","assets/fruit_hibiscus.png","assets/fruit_orange.png","assets/fruit_yuzu.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"solitude-radio","files":["index.html","PROMPT.md","assets/crt.webp","assets/hill.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"sonic-atlas","files":["index.html","PROMPT.md","assets/c1.jpg","assets/c2.jpg","assets/c3.jpg","assets/c4.jpg","assets/c5.jpg","assets/c6.jpg","assets/room.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"soraia-cabinet","files":["index.html","PROMPT.md","assets/cabinet_interior.jpg","assets/door_pull.png","assets/paper.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"sora-noodles","files":["index.html","PROMPT.md","assets/frames/frame_001.jpg","assets/frames/frame_002.jpg","assets/frames/frame_003.jpg","assets/frames/frame_004.jpg","assets/frames/frame_005.jpg","assets/frames/frame_006.jpg","assets/frames/frame_007.jpg","assets/frames/frame_008.jpg","assets/frames/frame_009.jpg","assets/frames/frame_010.jpg","assets/frames/frame_011.jpg","assets/frames/frame_012.jpg","assets/frames/frame_013.jpg","assets/frames/frame_014.jpg","assets/frames/frame_015.jpg","assets/frames/frame_016.jpg","assets/frames/frame_017.jpg","assets/frames/frame_018.jpg","assets/frames/frame_019.jpg","assets/frames/frame_020.jpg","assets/frames/frame_021.jpg","assets/frames/frame_022.jpg","assets/frames/frame_023.jpg","assets/frames/frame_024.jpg","assets/frames/frame_025.jpg","assets/frames/frame_026.jpg","assets/frames/frame_027.jpg","assets/frames/frame_028.jpg","assets/frames/frame_029.jpg","assets/frames/frame_030.jpg","assets/frames/frame_031.jpg","assets/frames/frame_032.jpg","assets/frames/frame_033.jpg","assets/frames/frame_034.jpg","assets/frames/frame_035.jpg","assets/frames/frame_036.jpg","assets/frames/frame_037.jpg","assets/frames/frame_038.jpg","assets/frames/frame_039.jpg","assets/frames/frame_040.jpg","assets/frames/frame_041.jpg","assets/frames/frame_042.jpg","assets/frames/frame_043.jpg","assets/frames/frame_044.jpg","assets/frames/frame_045.jpg","assets/frames/frame_046.jpg","assets/frames/frame_047.jpg","assets/frames/frame_048.jpg","assets/frames/frame_049.jpg","assets/frames/frame_050.jpg","assets/frames/frame_051.jpg","assets/frames/frame_052.jpg","assets/frames/frame_053.jpg","assets/frames/frame_054.jpg","assets/frames/frame_055.jpg","assets/frames/frame_056.jpg","assets/frames/frame_057.jpg","assets/frames/frame_058.jpg","assets/frames/frame_059.jpg","assets/frames/frame_060.jpg","assets/frames/frame_061.jpg","assets/frames/frame_062.jpg","assets/frames/frame_063.jpg","assets/frames/frame_064.jpg","assets/frames/frame_065.jpg","assets/frames/frame_066.jpg","assets/frames/frame_067.jpg","assets/frames/frame_068.jpg","assets/frames/frame_069.jpg","assets/frames/frame_070.jpg","assets/frames/frame_071.jpg","assets/frames/frame_072.jpg","assets/frames/frame_073.jpg","assets/frames/frame_074.jpg","assets/frames/frame_075.jpg","assets/frames/frame_076.jpg","assets/frames/frame_077.jpg","assets/frames/frame_078.jpg","assets/frames/frame_079.jpg","assets/frames/frame_080.jpg","assets/frames/frame_081.jpg","assets/frames/frame_082.jpg","assets/frames/frame_083.jpg","assets/frames/frame_084.jpg","assets/frames/frame_085.jpg","assets/frames/frame_086.jpg","assets/frames/frame_087.jpg","assets/frames/frame_088.jpg","assets/frames/frame_089.jpg","assets/frames/frame_090.jpg","assets/frames/frame_091.jpg","assets/frames/frame_092.jpg","assets/frames/frame_093.jpg","assets/frames/frame_094.jpg","assets/frames/frame_095.jpg","assets/frames/frame_096.jpg","assets/frames/frame_097.jpg","assets/frames/frame_098.jpg","assets/frames/frame_099.jpg","assets/frames/frame_100.jpg","assets/frames/frame_101.jpg","assets/frames/frame_102.jpg","assets/frames/frame_103.jpg","assets/frames/frame_104.jpg","assets/frames/frame_105.jpg","assets/frames/frame_106.jpg","assets/frames/frame_107.jpg","assets/frames/frame_108.jpg","assets/frames/frame_109.jpg","assets/frames/frame_110.jpg","assets/frames/frame_111.jpg","assets/frames/frame_112.jpg","assets/frames/frame_113.jpg","assets/frames/frame_114.jpg","assets/frames/frame_115.jpg","assets/frames/frame_116.jpg","assets/frames/frame_117.jpg","assets/frames/frame_118.jpg","assets/frames/frame_119.jpg","assets/frames/frame_120.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"spectra-prism","files":["index.html","PROMPT.md","assets/decanter-mask.png","assets/room.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"strata-pour","files":["index.html","PROMPT.md","assets/s0.webp","assets/s2.webp","assets/s4.webp","assets/s6.webp","assets/s7.webp","assets/pour/t1/000.webp","assets/pour/t1/001.webp","assets/pour/t1/002.webp","assets/pour/t1/003.webp","assets/pour/t1/004.webp","assets/pour/t1/005.webp","assets/pour/t1/006.webp","assets/pour/t1/007.webp","assets/pour/t1/008.webp","assets/pour/t1/009.webp","assets/pour/t1/010.webp","assets/pour/t1/011.webp","assets/pour/t1/012.webp","assets/pour/t1/013.webp","assets/pour/t1/014.webp","assets/pour/t1/015.webp","assets/pour/t1/016.webp","assets/pour/t1/017.webp","assets/pour/t1/018.webp","assets/pour/t1/019.webp","assets/pour/t1/020.webp","assets/pour/t1/021.webp","assets/pour/t1/022.webp","assets/pour/t1/023.webp","assets/pour/t1/024.webp","assets/pour/t1/025.webp","assets/pour/t1/026.webp","assets/pour/t1/027.webp","assets/pour/t1/028.webp","assets/pour/t1/029.webp","assets/pour/t1/030.webp","assets/pour/t1/031.webp","assets/pour/t1/032.webp","assets/pour/t1/033.webp","assets/pour/t1/034.webp","assets/pour/t1/035.webp","assets/pour/t1/036.webp","assets/pour/t1/037.webp","assets/pour/t1/038.webp","assets/pour/t1/039.webp","assets/pour/t1/040.webp","assets/pour/t1/041.webp","assets/pour/t1/042.webp","assets/pour/t1/043.webp","assets/pour/t1/044.webp","assets/pour/t1/045.webp","assets/pour/t1/046.webp","assets/pour/t1/047.webp","assets/pour/t1/048.webp","assets/pour/t1/049.webp","assets/pour/t1/050.webp","assets/pour/t1/051.webp","assets/pour/t1/052.webp","assets/pour/t1/053.webp","assets/pour/t1/054.webp","assets/pour/t1/055.webp","assets/pour/t1/056.webp","assets/pour/t1/057.webp","assets/pour/t1/058.webp","assets/pour/t1/059.webp","assets/pour/t1/060.webp","assets/pour/t1/061.webp","assets/pour/t1/062.webp","assets/pour/t1/063.webp","assets/pour/t1/064.webp","assets/pour/t1/065.webp","assets/pour/t1/066.webp","assets/pour/t1/067.webp","assets/pour/t1/068.webp","assets/pour/t1/069.webp","assets/pour/t1/070.webp","assets/pour/t1/071.webp","assets/pour/t1/072.webp","assets/pour/t1/073.webp","assets/pour/t1/074.webp","assets/pour/t1/075.webp","assets/pour/t1/076.webp","assets/pour/t1/077.webp","assets/pour/t1/078.webp","assets/pour/t1/079.webp","assets/pour/t1/080.webp","assets/pour/t1/081.webp","assets/pour/t1/082.webp","assets/pour/t1/083.webp","assets/pour/t2/000.webp","assets/pour/t2/001.webp","assets/pour/t2/002.webp","assets/pour/t2/003.webp","assets/pour/t2/004.webp","assets/pour/t2/005.webp","assets/pour/t2/006.webp","assets/pour/t2/007.webp","assets/pour/t2/008.webp","assets/pour/t2/009.webp","assets/pour/t2/010.webp","assets/pour/t2/011.webp","assets/pour/t2/012.webp","assets/pour/t2/013.webp","assets/pour/t2/014.webp","assets/pour/t2/015.webp","assets/pour/t2/016.webp","assets/pour/t2/017.webp","assets/pour/t2/018.webp","assets/pour/t2/019.webp","assets/pour/t2/020.webp","assets/pour/t2/021.webp","assets/pour/t2/022.webp","assets/pour/t2/023.webp","assets/pour/t2/024.webp","assets/pour/t2/025.webp","assets/pour/t2/026.webp","assets/pour/t2/027.webp","assets/pour/t2/028.webp","assets/pour/t2/029.webp","assets/pour/t2/030.webp","assets/pour/t2/031.webp","assets/pour/t2/032.webp","assets/pour/t2/033.webp","assets/pour/t2/034.webp","assets/pour/t2/035.webp","assets/pour/t2/036.webp","assets/pour/t2/037.webp","assets/pour/t2/038.webp","assets/pour/t2/039.webp","assets/pour/t2/040.webp","assets/pour/t2/041.webp","assets/pour/t2/042.webp","assets/pour/t2/043.webp","assets/pour/t2/044.webp","assets/pour/t2/045.webp","assets/pour/t2/046.webp","assets/pour/t2/047.webp","assets/pour/t2/048.webp","assets/pour/t2/049.webp","assets/pour/t2/050.webp","assets/pour/t2/051.webp","assets/pour/t2/052.webp","assets/pour/t2/053.webp","assets/pour/t2/054.webp","assets/pour/t2/055.webp","assets/pour/t2/056.webp","assets/pour/t2/057.webp","assets/pour/t2/058.webp","assets/pour/t2/059.webp","assets/pour/t2/060.webp","assets/pour/t2/061.webp","assets/pour/t2/062.webp","assets/pour/t2/063.webp","assets/pour/t3/000.webp","assets/pour/t3/001.webp","assets/pour/t3/002.webp","assets/pour/t3/003.webp","assets/pour/t3/004.webp","assets/pour/t3/005.webp","assets/pour/t3/006.webp","assets/pour/t3/007.webp","assets/pour/t3/008.webp","assets/pour/t3/009.webp","assets/pour/t3/010.webp","assets/pour/t3/011.webp","assets/pour/t3/012.webp","assets/pour/t3/013.webp","assets/pour/t3/014.webp","assets/pour/t3/015.webp","assets/pour/t3/016.webp","assets/pour/t3/017.webp","assets/pour/t3/018.webp","assets/pour/t3/019.webp","assets/pour/t3/020.webp","assets/pour/t3/021.webp","assets/pour/t3/022.webp","assets/pour/t3/023.webp","assets/pour/t3/024.webp","assets/pour/t3/025.webp","assets/pour/t3/026.webp","assets/pour/t3/027.webp","assets/pour/t3/028.webp","assets/pour/t3/029.webp","assets/pour/t3/030.webp","assets/pour/t3/031.webp","assets/pour/t3/032.webp","assets/pour/t3/033.webp","assets/pour/t3/034.webp","assets/pour/t3/035.webp","assets/pour/t3/036.webp","assets/pour/t3/037.webp","assets/pour/t3/038.webp","assets/pour/t3/039.webp","assets/pour/t3/040.webp","assets/pour/t3/041.webp","assets/pour/t3/042.webp","assets/pour/t3/043.webp","assets/pour/t3/044.webp","assets/pour/t3/045.webp","assets/pour/t3/046.webp","assets/pour/t3/047.webp","assets/pour/t3/048.webp","assets/pour/t3/049.webp","assets/pour/t3/050.webp","assets/pour/t3/051.webp","assets/pour/t3/052.webp","assets/pour/t3/053.webp","assets/pour/t3/054.webp","assets/pour/t3/055.webp","assets/pour/t4/000.webp","assets/pour/t4/001.webp","assets/pour/t4/002.webp","assets/pour/t4/003.webp","assets/pour/t4/004.webp","assets/pour/t4/005.webp","assets/pour/t4/006.webp","assets/pour/t4/007.webp","assets/pour/t4/008.webp","assets/pour/t4/009.webp","assets/pour/t4/010.webp","assets/pour/t4/011.webp","assets/pour/t4/012.webp","assets/pour/t4/013.webp","assets/pour/t4/014.webp","assets/pour/t4/015.webp","assets/pour/t4/016.webp","assets/pour/t4/017.webp","assets/pour/t4/018.webp","assets/pour/t4/019.webp","assets/pour/t4/020.webp","assets/pour/t4/021.webp","assets/pour/t4/022.webp","assets/pour/t4/023.webp","assets/pour/t4/024.webp","assets/pour/t4/025.webp","assets/pour/t4/026.webp","assets/pour/t4/027.webp","assets/pour/t4/028.webp","assets/pour/t4/029.webp","assets/pour/t4/030.webp","assets/pour/t4/031.webp","assets/pour/t4/032.webp","assets/pour/t4/033.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"sundrop-cookie","files":["index.html","PROMPT.md","assets/cookie_cutout.png","assets/frames/frame_001.jpg","assets/frames/frame_002.jpg","assets/frames/frame_003.jpg","assets/frames/frame_004.jpg","assets/frames/frame_005.jpg","assets/frames/frame_006.jpg","assets/frames/frame_007.jpg","assets/frames/frame_008.jpg","assets/frames/frame_009.jpg","assets/frames/frame_010.jpg","assets/frames/frame_011.jpg","assets/frames/frame_012.jpg","assets/frames/frame_013.jpg","assets/frames/frame_014.jpg","assets/frames/frame_015.jpg","assets/frames/frame_016.jpg","assets/frames/frame_017.jpg","assets/frames/frame_018.jpg","assets/frames/frame_019.jpg","assets/frames/frame_020.jpg","assets/frames/frame_021.jpg","assets/frames/frame_022.jpg","assets/frames/frame_023.jpg","assets/frames/frame_024.jpg","assets/frames/frame_025.jpg","assets/frames/frame_026.jpg","assets/frames/frame_027.jpg","assets/frames/frame_028.jpg","assets/frames/frame_029.jpg","assets/frames/frame_030.jpg","assets/frames/frame_031.jpg","assets/frames/frame_032.jpg","assets/frames/frame_033.jpg","assets/frames/frame_034.jpg","assets/frames/frame_035.jpg","assets/frames/frame_036.jpg","assets/frames/frame_037.jpg","assets/frames/frame_038.jpg","assets/frames/frame_039.jpg","assets/frames/frame_040.jpg","assets/frames/frame_041.jpg","assets/frames/frame_042.jpg","assets/frames/frame_043.jpg","assets/frames/frame_044.jpg","assets/frames/frame_045.jpg","assets/frames/frame_046.jpg","assets/frames/frame_047.jpg","assets/frames/frame_048.jpg","assets/frames/frame_049.jpg","assets/frames/frame_050.jpg","assets/frames/frame_051.jpg","assets/frames/frame_052.jpg","assets/frames/frame_053.jpg","assets/frames/frame_054.jpg","assets/frames/frame_055.jpg","assets/frames/frame_056.jpg","assets/frames/frame_057.jpg","assets/frames/frame_058.jpg","assets/frames/frame_059.jpg","assets/frames/frame_060.jpg","assets/frames/frame_061.jpg","assets/frames/frame_062.jpg","assets/frames/frame_063.jpg","assets/frames/frame_064.jpg","assets/frames/frame_065.jpg","assets/frames/frame_066.jpg","assets/frames/frame_067.jpg","assets/frames/frame_068.jpg","assets/frames/frame_069.jpg","assets/frames/frame_070.jpg","assets/frames/frame_071.jpg","assets/frames/frame_072.jpg","assets/frames/frame_073.jpg","assets/frames/frame_074.jpg","assets/frames/frame_075.jpg","assets/frames/frame_076.jpg","assets/frames/frame_077.jpg","assets/frames/frame_078.jpg","assets/frames/frame_079.jpg","assets/frames/frame_080.jpg","assets/frames/frame_081.jpg","assets/frames/frame_082.jpg","assets/frames/frame_083.jpg","assets/frames/frame_084.jpg","assets/frames/frame_085.jpg","assets/frames/frame_086.jpg","assets/frames/frame_087.jpg","assets/frames/frame_088.jpg","assets/frames/frame_089.jpg","assets/frames/frame_090.jpg","assets/frames/frame_091.jpg","assets/frames/frame_092.jpg","assets/frames/frame_093.jpg","assets/frames/frame_094.jpg","assets/frames/frame_095.jpg","assets/frames/frame_096.jpg","assets/frames/frame_097.jpg","assets/frames/frame_098.jpg","assets/frames/frame_099.jpg","assets/frames/frame_100.jpg","assets/frames/frame_101.jpg","assets/frames/frame_102.jpg","assets/frames/frame_103.jpg","assets/frames/frame_104.jpg","assets/frames/frame_105.jpg","assets/frames/frame_106.jpg","assets/frames/frame_107.jpg","assets/frames/frame_108.jpg","assets/frames/frame_109.jpg","assets/frames/frame_110.jpg","assets/frames/frame_111.jpg","assets/frames/frame_112.jpg","assets/frames/frame_113.jpg","assets/frames/frame_114.jpg","assets/frames/frame_115.jpg","assets/frames/frame_116.jpg","assets/frames/frame_117.jpg","assets/frames/frame_118.jpg","assets/frames/frame_119.jpg","assets/frames/frame_120.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"swatch-coil","files":["index.html","PROMPT.md","assets/spool.webp","assets/swatches.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"valori-gt","files":["index.html","PROMPT.md","assets/car_cobalt.webp","assets/car_paint_mask.png","assets/thumb_aero.webp","assets/thumb_turbine.webp","assets/thumb_twin.webp","assets/wheel_aero.webp","assets/wheel_turbine.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"veloce-fold","files":["index.html","PROMPT.md"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"velvet-press","files":["index.html","PROMPT.md","assets/sleeve_cobalt.jpg","assets/sleeve_ruby.jpg","assets/sleeve_tangerine.jpg","assets/velvet_plinth_plate.jpg","assets/vinyl_cobalt.png","assets/vinyl_ruby.png","assets/vinyl_tangerine.png","assets/vinyl_tonearm.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"vending-folio","files":["index.html","PROMPT.md","assets/p_ebb.webp","assets/p_fjell.webp","assets/p_halde.webp","assets/p_kveld.webp","assets/p_lys.webp","assets/p_skog.webp","assets/p_sorte.webp","assets/p_spir.webp","assets/p_stille.webp","assets/p_tind.webp","assets/p_ur.webp","assets/p_vann.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"verdant-meadow","files":["index.html","PROMPT.md","assets/sky_meadow.jpg","assets/meadow/aster_head.webp","assets/meadow/aster_stem.webp","assets/meadow/bell_head.webp","assets/meadow/bell_stem.webp","assets/meadow/buttercup_head.webp","assets/meadow/buttercup_stem.webp","assets/meadow/calpoppy_head.webp","assets/meadow/calpoppy_stem.webp","assets/meadow/cornflower_head.webp","assets/meadow/cornflower_stem.webp","assets/meadow/cosmos_head.webp","assets/meadow/cosmos_stem.webp","assets/meadow/daisy_head.webp","assets/meadow/daisy_stem.webp","assets/meadow/echinacea_head.webp","assets/meadow/echinacea_stem.webp","assets/meadow/grass1_stem.webp","assets/meadow/grass2_stem.webp","assets/meadow/petal01.webp","assets/meadow/petal02.webp","assets/meadow/petal03.webp","assets/meadow/petal04.webp","assets/meadow/petal05.webp","assets/meadow/petal06.webp","assets/meadow/petal07.webp","assets/meadow/petal08.webp","assets/meadow/petal09.webp","assets/meadow/petal10.webp","assets/meadow/petal11.webp","assets/meadow/petal12.webp","assets/meadow/poppy_head.webp","assets/meadow/poppy_stem.webp","assets/meadow/rudbeckia_head.webp","assets/meadow/rudbeckia_stem.webp","assets/meadow/scabious_head.webp","assets/meadow/scabious_stem.webp","assets/meadow/wcosmos_head.webp","assets/meadow/wcosmos_stem.webp"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"verve-botanics","files":["index.html","PROMPT.md","assets/bottle_berry.png","assets/bottle_orange.png","assets/bottle_yuzu.png"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"verve-sphere","files":["index.html","PROMPT.md","assets/plate_01.jpg","assets/plate_02.jpg","assets/plate_03.jpg","assets/plate_04.jpg","assets/plate_05.jpg","assets/plate_06.jpg","assets/plate_07.jpg","assets/plate_08.jpg","assets/plate_09.jpg","assets/plate_10.jpg","assets/plate_11.jpg","assets/plate_12.jpg"],"htmlFiles":["index.html"],"hasHtml":true},{"name":"viaduct-rail","files":["index.html","PROMPT.md","assets/alpen_train.webp","assets/alpen_viaduct.webp"],"htmlFiles":["index.html"],"hasHtml":true}];
+    const PAGE_SIZE = 12;
+
     const state = {
       folders: FALLBACK_MANIFEST,
       filter: "all",
       query: "",
       sort: "az",
+      page: 1,
       density: localStorage.getItem("reference_density") || "comfortable",
       favorites: new Set(JSON.parse(localStorage.getItem("reference_favorites") || "[]")),
       sourceLabel: "Offline Manifest"
@@ -675,6 +768,10 @@
 
     const el = {
       grid: document.getElementById("grid"),
+      pagination: document.getElementById("pagination"),
+      prevPageBtn: document.getElementById("prevPageBtn"),
+      nextPageBtn: document.getElementById("nextPageBtn"),
+      pageInfo: document.getElementById("pageInfo"),
       stats: document.getElementById("stats"),
       sourcePill: document.getElementById("sourcePill"),
       searchInput: document.getElementById("searchInput"),
@@ -820,7 +917,21 @@
       }[c]));
     }
 
-    let previewObserver = null;
+    function getCoverGradient(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+      }
+      const palettes = [
+        "linear-gradient(135deg, #4f46e5 0%, #ec4899 100%)",
+        "linear-gradient(135deg, #7c3aed 0%, #22d3ee 100%)",
+        "linear-gradient(135deg, #db2777 0%, #f59e0b 100%)",
+        "linear-gradient(135deg, #0ea5e9 0%, #a855f7 100%)",
+        "linear-gradient(135deg, #10b981 0%, #3b82f6 100%)",
+        "linear-gradient(135deg, #9333ea 0%, #f43f5e 100%)"
+      ];
+      return palettes[Math.abs(hash) % palettes.length];
+    }
 
     function updatePreviewScales() {
       document.querySelectorAll(".card-preview").forEach(box => {
@@ -829,33 +940,80 @@
       });
     }
 
-    function setupPreviewObserver() {
-      if (previewObserver) previewObserver.disconnect();
-      previewObserver = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          const iframe = entry.target.querySelector("iframe[data-src]");
-          if (!iframe) continue;
-          if (entry.isIntersecting) {
-            if (!iframe.getAttribute("src")) {
-              iframe.setAttribute("src", iframe.dataset.src);
-            }
-          } else if (iframe.getAttribute("src")) {
-            iframe.removeAttribute("src");
-          }
-        }
-      }, { rootMargin: "400px 0px" });
+    // Hover-only live iframe (max 1 active at a time)
+    let hoverTimer = null;
+    let activeHoverCard = null;
 
-      document.querySelectorAll(".card-preview").forEach(box => previewObserver.observe(box));
+    function unloadActiveIframe() {
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+      if (activeHoverCard) {
+        const existing = activeHoverCard.querySelector("iframe.live-hover-iframe");
+        if (existing) existing.remove();
+        activeHoverCard = null;
+      }
     }
+
+    function scheduleHoverIframe(card) {
+      const url = card.dataset.htmlUrl;
+      if (!url) return;
+      if (activeHoverCard === card && card.querySelector("iframe.live-hover-iframe")) return;
+      unloadActiveIframe();
+      activeHoverCard = card;
+      hoverTimer = setTimeout(() => {
+        if (activeHoverCard !== card) return;
+        const box = card.querySelector(".card-preview");
+        if (!box) return;
+        const iframe = document.createElement("iframe");
+        iframe.className = "live-hover-iframe";
+        iframe.src = url;
+        iframe.title = card.dataset.folder || "Preview";
+        iframe.tabIndex = -1;
+        box.appendChild(iframe);
+      }, 120);
+    }
+
+    el.grid.addEventListener("pointerenter", e => {
+      const card = e.target.closest(".card[data-html-url]");
+      if (card) scheduleHoverIframe(card);
+    }, true);
+
+    el.grid.addEventListener("pointerleave", e => {
+      const card = e.target.closest(".card[data-html-url]");
+      if (card && !card.contains(e.relatedTarget)) {
+        unloadActiveIframe();
+      }
+    }, true);
+
+    el.grid.addEventListener("focusin", e => {
+      const card = e.target.closest(".card[data-html-url]");
+      if (card) scheduleHoverIframe(card);
+    });
+
+    el.grid.addEventListener("focusout", e => {
+      const card = e.target.closest(".card[data-html-url]");
+      if (card && !card.contains(e.relatedTarget)) {
+        unloadActiveIframe();
+      }
+    });
 
     window.addEventListener("resize", updatePreviewScales);
 
     function render() {
+      unloadActiveIframe();
       const total = state.folders.length;
       const withHtml = state.folders.filter(f => f.hasHtml).length;
       const noHtml = total - withHtml;
       const favCount = state.folders.filter(f => state.favorites.has(f.name)).length;
       const filtered = getFilteredFolders();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (state.page > totalPages) state.page = totalPages;
+      if (state.page < 1) state.page = 1;
+
+      const start = (state.page - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
 
       el.favTabBtn.textContent = `Favorites (${favCount})`;
       el.sourcePill.textContent = state.sourceLabel;
@@ -863,12 +1021,17 @@
         (filtered.length !== total ? ` · Showing ${filtered.length}` : "");
 
       if (filtered.length === 0) {
-        if (previewObserver) previewObserver.disconnect();
+        el.pagination.style.display = "none";
         el.grid.innerHTML = `<div class="empty-state">No folders match your current filter.</div>`;
         return;
       }
 
-      el.grid.innerHTML = filtered.map(folder => {
+      el.pagination.style.display = totalPages > 1 ? "flex" : "none";
+      el.pageInfo.textContent = `Page ${state.page} of ${totalPages}`;
+      el.prevPageBtn.disabled = state.page <= 1;
+      el.nextPageBtn.disabled = state.page >= totalPages;
+
+      el.grid.innerHTML = pageItems.map(folder => {
         const keyFiles = pickKeyFiles(folder);
         const extra = folder.files.length - keyFiles.length;
         const primaryHtml = folder.hasHtml ? folder.htmlFiles[0] : null;
@@ -876,14 +1039,16 @@
           ? `./${encodeURIComponent(folder.name)}/${primaryHtml.split("/").map(encodeURIComponent).join("/")}`
           : `./${encodeURIComponent(folder.name)}/`;
         const previewHtml = primaryHtml
-          ? `<iframe data-src="${targetUrl}" title="${escapeHtml(folder.name)}" loading="lazy" tabindex="-1"></iframe>`
+          ? `<div class="card-cover" style="background: ${getCoverGradient(folder.name)};">
+               <div class="card-cover-title">${escapeHtml(folder.name)}</div>
+               <div class="card-cover-sub">Hover to preview</div>
+             </div>`
           : `<div class="card-placeholder"><span>No HTML Preview</span><span>${folder.files.length} file${folder.files.length === 1 ? "" : "s"}</span></div>`;
-
         const hasPrompt = folder.files.some(f => /^prompt\.md$/i.test(f));
         const isStarred = state.favorites.has(folder.name);
 
         return `
-          <a class="card" href="${targetUrl}" target="_blank" rel="noopener">
+          <a class="card" href="${targetUrl}" target="_blank" rel="noopener" data-folder="${escapeHtml(folder.name)}" ${primaryHtml ? `data-html-url="${targetUrl}"` : ""}>
             <div class="card-preview">${previewHtml}</div>
             <div class="card-top">
               <div class="card-title">${escapeHtml(folder.name)}</div>
@@ -907,7 +1072,6 @@
       }).join("");
 
       updatePreviewScales();
-      setupPreviewObserver();
     }
 
     // Card action buttons (Star & Copy Prompt)
@@ -947,7 +1111,21 @@
       }
     });
 
-    // Surprise Me, Sort, Density
+    // Pagination, Surprise Me, Sort, Density
+    el.prevPageBtn.addEventListener("click", () => {
+      if (state.page > 1) {
+        state.page--;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    el.nextPageBtn.addEventListener("click", () => {
+      state.page++;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     el.surpriseBtn.addEventListener("click", () => {
       const htmlFolders = state.folders.filter(f => f.hasHtml);
       if (htmlFolders.length === 0) return;
@@ -958,6 +1136,7 @@
 
     el.sortSelect.addEventListener("change", () => {
       state.sort = el.sortSelect.value;
+      state.page = 1;
       render();
     });
 
@@ -979,6 +1158,7 @@
       el.repoInput.value = "";
       el.repoModal.classList.remove("open");
       state.folders = FALLBACK_MANIFEST;
+      state.page = 1;
       syncFromGitHub();
     });
     el.repoForm.addEventListener("submit", e => {
@@ -990,18 +1170,21 @@
         localStorage.removeItem("reference_repo_override");
       }
       el.repoModal.classList.remove("open");
+      state.page = 1;
       syncFromGitHub();
     });
 
     // Search & Tabs
     el.searchInput.addEventListener("input", () => {
       state.query = el.searchInput.value;
+      state.page = 1;
       el.searchClear.classList.toggle("visible", state.query.length > 0);
       render();
     });
     el.searchClear.addEventListener("click", () => {
       el.searchInput.value = "";
       state.query = "";
+      state.page = 1;
       el.searchClear.classList.remove("visible");
       render();
       el.searchInput.focus();
@@ -1012,6 +1195,7 @@
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.filter = btn.dataset.filter;
+        state.page = 1;
         render();
       });
     });
@@ -1024,6 +1208,7 @@
           if (el.searchInput.value) {
             el.searchInput.value = "";
             state.query = "";
+            state.page = 1;
             el.searchClear.classList.remove("visible");
             render();
           } else {
